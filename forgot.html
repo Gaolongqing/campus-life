@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="荔园圈 · 找回密码">
+  <title>找回密码 · 荔园圈</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <script>
+    (function () {
+      try {
+        var p = localStorage.getItem('sy_theme_preference') || 'system';
+        var dark = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/auth.css">
+</head>
+<body data-page="forgot">
+  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+
+  <div class="cl-app">
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <div class="cl-app-body">
+      <header id="cl-topbar" class="cl-topbar"></header>
+      <main id="cl-main" class="cl-main">
+        <div class="auth-page">
+          <section class="auth-card" aria-label="找回密码">
+            <div class="cl-page-head">
+              <div>
+                <h1 class="cl-page-title">找回密码</h1>
+                <p class="cl-page-sub">P0 骨架占位 · 负责人：何宇迪（B）</p>
+              </div>
+            </div>
+            <div class="cl-placeholder">
+              <h2>找回密码页待实现（P1 · 12/21–12/27）</h2>
+              <p>输入学号 → 校验账号存在 → 设置新密码（6–32 位且同时含字母和数字）→ 确认重置 → 引导回登录页。纯前端演示环境没有短信/邮箱验证，页面上需注明「仅课程演示用」。</p>
+              <p><strong>数据接口：</strong><code>SY.store.resetPasswordByStudentId(studentId, newPassword)</code>（重置后同时清除登录失败冻结状态）。</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="login.html">← 返回登录</a>
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">回首页</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+  </div>
+
+  <div id="cl-overlays"></div>
+
+  <script src="js/seed.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

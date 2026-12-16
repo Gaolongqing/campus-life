@@ -1,0 +1,18 @@
+/* ============================================================
+   荔园圈 · 个人主页 / 用户主页样式（css/pages/profile.css）
+   负责人：邓文锐（D）｜ profile.html / user.html?id=
+   P0 空壳：仅占位，P1 在此实现封面、资料卡、Tab、相册墙、关注列表等样式。
+   ============================================================ */
+
+.prof-layout {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.prof-header-card {
+  padding: 22px;
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-lg);
+  box-shadow: var(--cl-shadow-sm);
+}

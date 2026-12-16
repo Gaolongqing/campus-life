@@ -1,0 +1,18 @@
+/* ============================================================
+   荔园圈 · 发现页样式（css/pages/discover.css）
+   负责人：组员 E（待补姓名）｜ discover.html（?q= 搜索 / ?topic= 话题）
+   P0 空壳：仅占位，P1 在此实现搜索栏、话题筛选、搜索结果高亮、签到日历等样式。
+   ============================================================ */
+
+.disc-layout {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.disc-panel {
+  padding: 20px;
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-lg);
+  box-shadow: var(--cl-shadow-sm);
+}

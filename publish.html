@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="荔园圈 · 发布动态">
+  <title>发布动态 · 荔园圈</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <script>
+    (function () {
+      try {
+        var p = localStorage.getItem('sy_theme_preference') || 'system';
+        var dark = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/publish.css">
+</head>
+<body data-page="publish">
+  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+
+  <div class="cl-app">
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <div class="cl-app-body">
+      <header id="cl-topbar" class="cl-topbar"></header>
+      <main id="cl-main" class="cl-main">
+        <div class="pub-layout">
+          <div class="cl-page-head">
+            <div>
+              <h1 class="cl-page-title">发布动态</h1>
+              <p class="cl-page-sub">P0 骨架占位 · 负责人：张逸（C）</p>
+            </div>
+          </div>
+          <section class="pub-card" aria-label="发布占位">
+            <div class="cl-placeholder">
+              <h2>动态发布页待实现（P1 · 12/21–12/27）</h2>
+              <p>正文（≤1000 字，带字数统计）、多图上传（<code>&lt;input type="file" multiple&gt;</code>，最多 9 张，经 <code>SY.ui.compressImage</code> 压缩为最长边 1080px / JPEG 0.78 的 dataURL）、图片链接添加、拖拽调序与「设为封面」、<code>#话题#</code> 解析（最多 5 个）、可见范围（公开 / 仅互关好友 / 仅自己）、存草稿（<code>SY.store.saveDraft</code>）与自动恢复草稿。</p>
+              <p><strong>编辑模式：</strong>访问 <code>publish.html?id=p01</code> 时回填动态并调用 <code>SY.store.updatePost(id, patch)</code>。</p>
+              <p><strong>权限：</strong>仅学生 / 管理员可进入；未登录跳转 <code>login.html?next=publish.html</code>（由 B 提供的统一守卫工具或本页自行判断）。</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="post.html?id=p01">查看详情页占位</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+  </div>
+
+  <div id="cl-overlays"></div>
+
+  <script src="js/seed.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/publish.js"></script>
+</body>
+</html>

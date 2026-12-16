@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     荔园圈 · 页面模板（docs/page-template.html）
+     用法：复制本文件为 <你的页面>.html 后按注释修改 4 处：
+       1. <title>、meta description
+       2. body 的 data-page
+       3. 引入的页面 CSS（css/pages/xxx.css）
+       4. 引入的页面脚本（js/xxx.js），并改 mountShell 的 active
+     注意：不要修改 css/tokens.css、base.css、components.css、js/store.js、js/ui.js
+     这些是公共资产，由高龙青（A）统一维护。
+     ============================================================ -->
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="荔园圈 · 页面描述">
+  <title>页面标题 · 荔园圈</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+  <!-- 防主题闪烁（FOUC）：必须保留，且放在所有 CSS 之前 -->
+  <script>
+    (function () {
+      try {
+        var p = localStorage.getItem('sy_theme_preference') || 'system';
+        var dark = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- CSS 引入顺序固定：tokens → base → components → pages/xxx -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <!-- 把 xxx 换成你的页面样式：auth / publish / post / profile / discover / admin / feed -->
+  <link rel="stylesheet" href="css/pages/feed.css">
+</head>
+<!-- 把 home 换成你的页面标识：login / register / forgot / publish / post / profile / user / discover / admin -->
+<body data-page="home">
+  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+
+  <!-- 壳层三件套：不要改动 id，内容由 SY.ui.mountShell({ active }) 注入 -->
+  <div class="cl-app">
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+
+    <div class="cl-app-body">
+      <header id="cl-topbar" class="cl-topbar"></header>
+
+      <main id="cl-main" class="cl-main">
+        <!-- ↓↓↓ 在这里写你的页面内容 ↓↓↓ -->
+        <div class="cl-page-head">
+          <div>
+            <h1 class="cl-page-title">页面标题</h1>
+            <p class="cl-page-sub">一句简短的说明</p>
+          </div>
+        </div>
+
+        <section class="cl-placeholder">
+          <h2>页面内容区域</h2>
+          <p>页面专属 class 请加统一前缀（feed- / auth- / pub- / post- / prof- / disc- / admin-）。</p>
+        </section>
+        <!-- ↑↑↑ 页面内容结束 ↑↑↑ -->
+      </main>
+    </div>
+
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+  </div>
+
+  <div id="cl-overlays"></div>
+
+  <!-- JS 引入顺序固定：seed → store → ui → （可选 checkin）→ 你的页面脚本 -->
+  <script src="js/seed.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <!-- 把 feed 换成你的页面脚本：auth / publish / post / profile / discover / admin / feed -->
+  <script src="js/feed.js"></script>
+</body>
+</html>

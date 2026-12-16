@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 静态检查（JS 语法 / 页面壳层 / 本地资源引用 / 禁止本机绝对路径）
+        run: |
+          python3 - <<'PY'
+          import os, re, sys, subprocess
+
+          errors = []
+
+          # 1) JS 语法检查（node --check）
+          for root, dirs, files in os.walk('js'):
+              for f in sorted(files):
+                  if f.endswith('.js'):
+                      p = os.path.join(root, f)
+                      r = subprocess.run(['node', '--check', p], capture_output=True, text=True)
+                      if r.returncode != 0:
+                          errors.append(f'[JS 语法] {p}: {r.stderr.strip()}')
+
+          # 2) 根目录每个页面必须保留壳层容器，且本地资源引用存在
+          required_ids = ['cl-sidebar', 'cl-topbar', 'cl-main', 'cl-bottomnav', 'cl-overlays']
+          for f in sorted(os.listdir('.')):
+              if not f.endswith('.html'):
+                  continue
+              html = open(f, encoding='utf-8').read()
+              for rid in required_ids:
+                  if f'id="{rid}"' not in html:
+                      errors.append(f'[壳层] {f}: 缺少 id="{rid}" 容器')
+              for m in re.finditer(r'(?:href|src)="([^"]+)"', html):
+                  url = m.group(1)
+                  if url.startswith(('http://', 'https://', '#', 'data:', 'mailto:', 'javascript:', 'tel:')):
+                      continue
+                  path = url.split('?')[0].split('#')[0]
+                  if not path:
+                      continue
+                  if not os.path.exists(path):
+                      errors.append(f'[资源] {f}: 引用的本地资源不存在 -> {url}')
+
+          # 3) 仓库文本中禁止出现本机绝对路径
+          bad_patterns = [r'C:\\Users\\', r'C:/Users/', r'/Users/[A-Za-z0-9]', r'/home/[A-Za-z0-9]']
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules', 'assets', '.github')]
+              for f in files:
+                  if not f.endswith(('.html', '.css', '.js', '.md', '.yml', '.yaml', '.svg')):
+                      continue
+                  p = os.path.join(root, f)
+                  text = open(p, encoding='utf-8', errors='ignore').read()
+                  for pat in bad_patterns:
+                      if re.search(pat, text):
+                          errors.append(f'[路径] {p}: 包含本机绝对路径，请改为相对路径')
+
+          if errors:
+              print('CI 检查未通过：')
+              print('\n'.join(errors))
+              sys.exit(1)
+          print('CI 检查全部通过：JS 语法、页面壳层、资源引用、路径均正常。')
+          PY

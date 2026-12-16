@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="荔园圈 Logo">
+  <defs>
+    <linearGradient id="cl-logo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f27163"/>
+      <stop offset="1" stop-color="#d63d33"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="url(#cl-logo-bg)"/>
+  <g fill="#ffffff">
+    <path d="M32 11a21 21 0 0 1 18.2 10.5l-9.1 5.3A10.5 10.5 0 0 0 32 21.5z" opacity=".95"/>
+    <path d="M53 32a21 21 0 0 1-10.5 18.2l-5.3-9.1A10.5 10.5 0 0 0 42.5 32z" opacity=".8"/>
+    <path d="M32 53a21 21 0 0 1-18.2-10.5l9.1-5.3A10.5 10.5 0 0 0 32 42.5z" opacity=".66"/>
+    <path d="M11 32a21 21 0 0 1 10.5-18.2l5.3 9.1A10.5 10.5 0 0 0 21.5 32z" opacity=".85"/>
+  </g>
+  <circle cx="32" cy="32" r="6.2" fill="#e0483e"/>
+  <circle cx="32" cy="32" r="2.4" fill="#ffffff" opacity=".9"/>
+</svg>

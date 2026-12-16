@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="荔园圈 · 登录">
+  <title>登录 · 荔园圈</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <script>
+    (function () {
+      try {
+        var p = localStorage.getItem('sy_theme_preference') || 'system';
+        var dark = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/auth.css">
+</head>
+<body data-page="login">
+  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+
+  <div class="cl-app">
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <div class="cl-app-body">
+      <header id="cl-topbar" class="cl-topbar"></header>
+      <main id="cl-main" class="cl-main">
+        <div class="auth-page">
+          <section class="auth-card" aria-label="登录">
+            <div class="cl-page-head">
+              <div>
+                <h1 class="cl-page-title">登录荔园圈</h1>
+                <p class="cl-page-sub">P0 骨架占位 · 负责人：何宇迪（B）</p>
+              </div>
+            </div>
+            <div class="cl-placeholder">
+              <h2>登录页待实现（P1 · 12/21–12/27）</h2>
+              <p>学号 + 密码登录、密码可见切换、「记住我（7 天）」、连续输错 5 次冻结 5 分钟提示、<code>?next=</code> 登录后回跳。页面级守卫：已登录访问本页应跳回首页。</p>
+              <p><strong>数据接口：</strong><code>SY.store.login({ studentId, password, remember })</code>；监听 <code>SY.store.on('auth', fn)</code> 同步登录态。</p>
+              <p><strong>演示账号：</strong><code>admin / Campus@2027</code>（管理员）、<code>2024150101 / Campus@2027</code>（林小满）、<code>2024150102 / Campus@2027</code>（陈屿）。</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="register.html">去注册页</a>
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="forgot.html">忘记密码</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+  </div>
+
+  <div id="cl-overlays"></div>
+
+  <script src="js/seed.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

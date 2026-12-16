@@ -1,0 +1,52 @@
+# 荔园圈 · 代码所有者（CODEOWNERS）
+# 说明：组员 GitHub 用户名补全后，把对应成员用户名替换到 TODO 处。
+# 规则：涉及某路径的 PR 会自动请求对应 owner review；涉及公共层必须由组长 @Gaolongqing review。
+
+# 默认所有文件由组长把关
+*                               @Gaolongqing
+
+# 公共层（仅 A 维护，其他人只读调用）
+/css/tokens.css                 @Gaolongqing
+/css/base.css                   @Gaolongqing
+/css/components.css             @Gaolongqing
+/js/seed.js                     @Gaolongqing
+/js/store.js                    @Gaolongqing
+/js/ui.js                       @Gaolongqing
+/assets/                        @Gaolongqing
+/docs/                          @Gaolongqing
+/.github/                       @Gaolongqing
+
+# B · 用户系统（何宇迪）—— TODO：补上 GitHub 用户名
+/login.html                     @Gaolongqing
+/register.html                  @Gaolongqing
+/forgot.html                    @Gaolongqing
+/css/pages/auth.css             @Gaolongqing
+/js/auth.js                     @Gaolongqing
+
+# C · 动态发布与详情（张逸）—— TODO：补上 GitHub 用户名
+/publish.html                   @Gaolongqing
+/post.html                      @Gaolongqing
+/css/pages/publish.css          @Gaolongqing
+/css/pages/post.css             @Gaolongqing
+/js/publish.js                  @Gaolongqing
+/js/post.js                     @Gaolongqing
+
+# D · 个人主页与社交（邓文锐）—— TODO：补上 GitHub 用户名
+/profile.html                   @Gaolongqing
+/user.html                      @Gaolongqing
+/css/pages/profile.css          @Gaolongqing
+/js/profile.js                  @Gaolongqing
+
+# E · 发现页与管理员后台（组员 E）—— TODO：补上 GitHub 用户名
+/discover.html                  @Gaolongqing
+/admin.html                     @Gaolongqing
+/css/pages/discover.css         @Gaolongqing
+/css/pages/admin.css            @Gaolongqing
+/js/discover.js                 @Gaolongqing
+/js/admin.js                    @Gaolongqing
+
+# A · 首页信息流（高龙青）
+/index.html                     @Gaolongqing
+/css/pages/feed.css             @Gaolongqing
+/js/feed.js                     @Gaolongqing
+/js/checkin.js                  @Gaolongqing

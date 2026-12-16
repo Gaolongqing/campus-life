@@ -1,0 +1,21 @@
+/* ============================================================
+   荔园圈 · 用户系统页面样式（css/pages/auth.css）
+   负责人：何宇迪（B）｜ login.html / register.html / forgot.html
+   P0 空壳：仅占位，P1 在此实现登录/注册/找回密码的专属样式。
+   ============================================================ */
+
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+.auth-card {
+  width: min(420px, 100%);
+  padding: 28px 26px;
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-lg);
+  box-shadow: var(--cl-shadow-md);
+}

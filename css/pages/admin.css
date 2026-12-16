@@ -1,0 +1,18 @@
+/* ============================================================
+   荔园圈 · 管理员后台样式（css/pages/admin.css）
+   负责人：组员 E（待补姓名）｜ admin.html（仅 role=admin 可进入）
+   P0 空壳：仅占位，P1 在此实现数据概览、用户管理、动态管理等表格样式。
+   ============================================================ */
+
+.admin-layout {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.admin-panel {
+  padding: 20px;
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-lg);
+  box-shadow: var(--cl-shadow-sm);
+}

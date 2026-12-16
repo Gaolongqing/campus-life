@@ -1,0 +1,18 @@
+/* ============================================================
+   荔园圈 · 动态详情页样式（css/pages/post.css）
+   负责人：张逸（C）｜ post.html?id=
+   P0 空壳：仅占位，P1 在此实现大图、评论列表、评论输入等样式。
+   ============================================================ */
+
+.post-layout {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.post-detail-card {
+  padding: 22px;
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-lg);
+  box-shadow: var(--cl-shadow-sm);
+}

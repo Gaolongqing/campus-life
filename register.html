@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="荔园圈 · 注册">
+  <title>注册 · 荔园圈</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <script>
+    (function () {
+      try {
+        var p = localStorage.getItem('sy_theme_preference') || 'system';
+        var dark = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/auth.css">
+</head>
+<body data-page="register">
+  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+
+  <div class="cl-app">
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <div class="cl-app-body">
+      <header id="cl-topbar" class="cl-topbar"></header>
+      <main id="cl-main" class="cl-main">
+        <div class="auth-page">
+          <section class="auth-card" aria-label="注册">
+            <div class="cl-page-head">
+              <div>
+                <h1 class="cl-page-title">注册新账号</h1>
+                <p class="cl-page-sub">P0 骨架占位 · 负责人：何宇迪（B）</p>
+              </div>
+            </div>
+            <div class="cl-placeholder">
+              <h2>注册页待实现（P1 · 12/21–12/27）</h2>
+              <p>学号（5–20 位字母数字，唯一）、昵称（2–16 字符，唯一）、密码（6–32 位且同时含字母和数字）、确认密码、可选兴趣标签；实时校验与错误提示；注册成功自动登录并回跳首页。</p>
+              <p><strong>数据接口：</strong><code>SY.store.register({ studentId, password, nickname, tags })</code>；密码加盐 SHA-256 存储由数据层完成，页面只负责校验与提示。</p>
+              <p><strong>说明：</strong>页面级守卫：已登录访问本页应跳回首页。</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="login.html">已有账号，去登录</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+  </div>
+
+  <div id="cl-overlays"></div>
+
+  <script src="js/seed.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,433 @@
+/* ============================================================
+   荔园圈 · 首页信息流（css/pages/feed.css）
+   负责人：高龙青（A）
+   前两层 Grid：主列（最大 640px 时间流）+ 右栏（300px 发现与推荐）
+   ============================================================ */
+
+.cl-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, var(--cl-feed-max)) var(--cl-rail-w);
+  gap: 24px;
+  align-items: start;
+  justify-content: center;
+}
+
+.cl-feed-col {
+  min-width: 0;
+}
+
+.cl-rail {
+  position: sticky;
+  top: calc(var(--cl-topbar-h) + 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ---------- 游客欢迎条 ---------- */
+.feed-guest-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, var(--cl-primary-soft), var(--cl-gold-soft));
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-md);
+}
+.feed-guest-text {
+  flex: 1;
+  min-width: 180px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--cl-ink-2);
+}
+.feed-guest-text strong {
+  color: var(--cl-ink);
+  font-weight: 700;
+}
+.feed-guest-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- 新内容跑马灯 ---------- */
+.feed-marquee {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 8px 0 14px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-pill);
+  box-shadow: var(--cl-shadow-sm);
+}
+.feed-marquee:empty {
+  display: none;
+}
+.feed-marquee-label {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cl-primary);
+}
+.feed-marquee-label .cl-ic {
+  width: 14px;
+  height: 14px;
+}
+.feed-marquee-track {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.feed-marquee-inner {
+  display: flex;
+  width: max-content;
+  animation: feed-marquee-scroll 26s linear infinite;
+}
+.feed-marquee:hover .feed-marquee-inner {
+  animation-play-state: paused;
+}
+.feed-marquee-group {
+  display: inline-flex;
+  gap: 28px;
+  padding-right: 28px;
+  white-space: nowrap;
+}
+.feed-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--cl-ink-2);
+}
+.feed-marquee-item:hover {
+  color: var(--cl-primary);
+}
+.feed-marquee-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cl-ink-3);
+}
+.feed-marquee-item.is-new .feed-marquee-dot {
+  background: var(--cl-primary);
+}
+.feed-marquee-item.is-new {
+  color: var(--cl-ink);
+  font-weight: 600;
+}
+.feed-marquee-newtag {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--cl-primary);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+@keyframes feed-marquee-scroll {
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- 工具条：Tab + 排序 ---------- */
+.feed-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.feed-toolbar .cl-select {
+  width: 128px;
+  height: 36px;
+  padding-left: 12px;
+  font-size: 13px;
+}
+
+/* ---------- 列表尾部 ---------- */
+.feed-sentinel {
+  height: 1px;
+}
+.feed-end {
+  padding: 18px 0 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--cl-ink-3);
+}
+.feed-loader {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0;
+}
+.feed-loader-dot {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--cl-border-strong);
+  border-top-color: var(--cl-primary);
+  border-radius: 50%;
+  animation: feed-spin 0.8s linear infinite;
+}
+@keyframes feed-spin {
+  to { transform: rotate(360deg); }
+}
+
+.cl-card-title-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cl-card-title-main .cl-ic {
+  width: 17px;
+  height: 17px;
+  color: var(--cl-primary);
+}
+
+/* ---------- 右栏：热门推荐榜单 ---------- */
+.feed-rank-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-radius: 10px;
+  transition: background var(--cl-dur-fast);
+}
+.feed-rank-item:hover {
+  background: var(--cl-surface-muted);
+}
+.feed-rank-no {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--cl-surface-muted);
+  color: var(--cl-ink-3);
+  font-size: 12px;
+  font-weight: 700;
+}
+.feed-rank-item:nth-child(1) .feed-rank-no {
+  background: var(--cl-primary);
+  color: #fff;
+}
+.feed-rank-item:nth-child(2) .feed-rank-no {
+  background: var(--cl-gold);
+  color: #fff;
+}
+.feed-rank-item:nth-child(3) .feed-rank-no {
+  background: var(--cl-ink-2);
+  color: #fff;
+}
+.feed-rank-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--cl-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed-rank-heat {
+  flex: none;
+  font-size: 11px;
+  color: var(--cl-ink-3);
+}
+
+/* ---------- 右栏：热门话题 ---------- */
+.feed-topic-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  transition: background var(--cl-dur-fast);
+}
+.feed-topic-item:hover {
+  background: var(--cl-surface-muted);
+}
+.feed-topic-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cl-ink);
+}
+.feed-topic-name::before {
+  content: "#";
+  margin-right: 3px;
+  color: var(--cl-primary);
+}
+.feed-topic-count {
+  font-size: 12px;
+  color: var(--cl-ink-3);
+}
+
+/* ---------- 右栏：推荐关注 ---------- */
+.feed-user-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 2px;
+}
+.feed-user-info {
+  flex: 1;
+  min-width: 0;
+}
+.feed-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cl-ink);
+}
+.feed-user-name:hover {
+  color: var(--cl-primary);
+}
+.feed-user-desc {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--cl-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed-rail-empty {
+  padding: 10px 4px;
+  font-size: 12px;
+  color: var(--cl-ink-3);
+}
+
+/* ---------- 右栏：每日签到卡（checkin.js 渲染） ---------- */
+.checkin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.checkin-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.checkin-title .cl-ic {
+  width: 17px;
+  height: 17px;
+  color: var(--cl-gold);
+}
+.checkin-streak {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.checkin-streak-num {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--cl-ink);
+}
+.checkin-streak-label {
+  font-size: 12px;
+  color: var(--cl-ink-3);
+}
+.checkin-days {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.checkin-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--cl-ink-3);
+}
+.checkin-day-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--cl-border-strong);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 10px;
+  transition: background var(--cl-dur-fast), border-color var(--cl-dur-fast), box-shadow var(--cl-dur-fast);
+}
+.checkin-day.is-checked .checkin-day-dot {
+  background: var(--cl-success);
+  border-color: var(--cl-success);
+  color: #fff;
+}
+.checkin-day.is-today .checkin-day-dot {
+  border-color: var(--cl-primary);
+  box-shadow: 0 0 0 3px var(--cl-primary-ring);
+}
+.checkin-day.is-today.is-checked .checkin-day-dot {
+  border-color: var(--cl-success);
+  box-shadow: 0 0 0 3px var(--cl-success-soft);
+}
+.checkin-day-dot .cl-ic {
+  width: 11px;
+  height: 11px;
+}
+.checkin-day-dot .cl-ic svg {
+  stroke-width: 2.6;
+}
+.checkin-btn {
+  width: 100%;
+}
+.checkin-meta {
+  margin-top: 8px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--cl-ink-3);
+}
+
+/* ---------- 断点 ---------- */
+@media (max-width: 1159px) {
+  .cl-home-grid {
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 899px) {
+  .cl-home-grid {
+    grid-template-columns: minmax(0, 660px);
+  }
+  .cl-home-rail {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .feed-toolbar .cl-select {
+    width: 112px;
+  }
+  .cl-tab {
+    padding: 0 13px;
+  }
+  .feed-guest-banner {
+    padding: 12px 14px;
+  }
+}

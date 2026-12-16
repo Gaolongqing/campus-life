@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="荔园圈 · 我的主页">
+  <title>我的主页 · 荔园圈</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <script>
+    (function () {
+      try {
+        var p = localStorage.getItem('sy_theme_preference') || 'system';
+        var dark = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/profile.css">
+</head>
+<body data-page="profile">
+  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+
+  <div class="cl-app">
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <div class="cl-app-body">
+      <header id="cl-topbar" class="cl-topbar"></header>
+      <main id="cl-main" class="cl-main">
+        <div class="prof-layout">
+          <div class="cl-page-head">
+            <div>
+              <h1 class="cl-page-title">我的主页</h1>
+              <p class="cl-page-sub">P0 骨架占位 · 负责人：邓文锐（D）</p>
+            </div>
+          </div>
+          <section class="prof-header-card" aria-label="个人主页占位">
+            <div class="cl-placeholder">
+              <h2>个人主页待实现（P1 · 12/21–12/27）</h2>
+              <p><strong>资料区：</strong>头像、昵称、学号、个性签名、兴趣标签、关注/粉丝数；「编辑资料」弹窗（修改昵称、头像上传裁剪或选择、签名、标签）调用 <code>SY.store.updateProfile(patch)</code>；「修改密码」调用 <code>SY.store.changePassword(old, new)</code>。</p>
+              <p><strong>内容 Tab：</strong>我的动态（<code>listPosts({scope:'self'})</code>）、我的收藏（<code>listPosts({scope:'favorites'})</code>，支持 <code>?tab=favorites</code> 直达）、我的相册（从自己动态的图片汇总）。</p>
+              <p><strong>权限：</strong>仅学生 / 管理员可进入；未登录跳转 <code>login.html?next=profile.html</code>。进入页面可调用 <code>SY.store.touchVisit()</code> 累计访问次数。</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="user.html?id=u01">查看他人主页占位</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+  </div>
+
+  <div id="cl-overlays"></div>
+
+  <script src="js/seed.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/profile.js"></script>
+</body>
+</html>

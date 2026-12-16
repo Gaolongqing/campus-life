@@ -1,0 +1,128 @@
+/* ============================================================
+   荔园圈 · 设计令牌（tokens.css）
+   沿用软工「拾影」v3.0 双主题体系，令牌前缀统一为 --cl-
+   浅色：Porcelain Sunlight ｜ 深色：Obsidian Studio
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* 表面与底色 */
+  --cl-bg: #f7f7f5;
+  --cl-surface: #ffffff;
+  --cl-surface-elevated: #ffffff;
+  --cl-surface-muted: #f2f2ef;
+  --cl-surface-paper: #fbfaf7;
+  --cl-border: rgba(24, 24, 27, 0.08);
+  --cl-border-strong: rgba(24, 24, 27, 0.14);
+
+  /* 文字 */
+  --cl-ink: #18181b;
+  --cl-ink-2: #52525b;
+  --cl-ink-3: #8e8e93;
+
+  /* 品牌与语义色 */
+  --cl-primary: #e0483e;
+  --cl-primary-hover: #c93a31;
+  --cl-primary-soft: rgba(224, 72, 62, 0.10);
+  --cl-primary-ring: rgba(224, 72, 62, 0.26);
+  --cl-gold: #b87a14;
+  --cl-gold-soft: rgba(184, 122, 20, 0.12);
+  --cl-danger: #c81e2b;
+  --cl-danger-soft: rgba(200, 30, 43, 0.10);
+  --cl-success: #1f7a5c;
+  --cl-success-soft: rgba(31, 122, 92, 0.12);
+  --cl-ink-btn: #18181b;
+  --cl-ink-btn-ink: #ffffff;
+
+  /* 玻璃与遮罩 */
+  --cl-glass: rgba(255, 255, 255, 0.74);
+  --cl-overlay: rgba(24, 24, 27, 0.44);
+
+  /* 阴影 */
+  --cl-shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.05), 0 4px 12px rgba(24, 24, 27, 0.04);
+  --cl-shadow-md: 0 8px 28px rgba(24, 24, 27, 0.10);
+  --cl-shadow-lg: 0 24px 64px rgba(24, 24, 27, 0.18);
+
+  /* 字体 */
+  --cl-font-sans: "SF Pro Text", "SF Pro Display", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --cl-font-serif: "Noto Serif SC", "Songti SC", Georgia, "SimSun", serif;
+  --cl-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* 圆角 */
+  --cl-radius-xs: 6px;
+  --cl-radius-sm: 10px;
+  --cl-radius-md: 16px;
+  --cl-radius-lg: 22px;
+  --cl-radius-pill: 999px;
+
+  /* 动效 */
+  --cl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cl-dur-fast: 160ms;
+  --cl-dur: 260ms;
+
+  /* 布局尺寸 */
+  --cl-sidebar-w: 232px;
+  --cl-topbar-h: 64px;
+  --cl-content-max: 1280px;
+  --cl-feed-max: 640px;
+  --cl-rail-w: 300px;
+
+  /* 层级 */
+  --cl-z-topbar: 40;
+  --cl-z-sidebar: 50;
+  --cl-z-dropdown: 60;
+  --cl-z-modal: 80;
+  --cl-z-toast: 90;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --cl-bg: #111113;
+  --cl-surface: #1a1a1e;
+  --cl-surface-elevated: #232328;
+  --cl-surface-muted: #222227;
+  --cl-surface-paper: #1c1b19;
+  --cl-border: rgba(255, 255, 255, 0.09);
+  --cl-border-strong: rgba(255, 255, 255, 0.16);
+
+  --cl-ink: #f5f5f7;
+  --cl-ink-2: #a1a1aa;
+  --cl-ink-3: #71717a;
+
+  --cl-primary: #f06457;
+  --cl-primary-hover: #f47c70;
+  --cl-primary-soft: rgba(240, 100, 87, 0.14);
+  --cl-primary-ring: rgba(240, 100, 87, 0.32);
+  --cl-gold: #e6a93b;
+  --cl-gold-soft: rgba(230, 169, 59, 0.14);
+  --cl-danger: #ff6b72;
+  --cl-danger-soft: rgba(255, 107, 114, 0.14);
+  --cl-success: #3ec497;
+  --cl-success-soft: rgba(62, 196, 151, 0.14);
+  --cl-ink-btn: #f5f5f7;
+  --cl-ink-btn-ink: #18181b;
+
+  --cl-glass: rgba(26, 26, 30, 0.72);
+  --cl-overlay: rgba(0, 0, 0, 0.58);
+
+  --cl-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.28);
+  --cl-shadow-md: 0 10px 32px rgba(0, 0, 0, 0.45);
+  --cl-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.6);
+}
+
+/* 平板：侧栏收窄为图标轨 */
+@media (max-width: 1179px) {
+  :root {
+    --cl-sidebar-w: 74px;
+  }
+}
+
+/* 手机：侧栏隐藏，改为底部导航 */
+@media (max-width: 767px) {
+  :root {
+    --cl-sidebar-w: 0px;
+    --cl-topbar-h: 56px;
+  }
+}
