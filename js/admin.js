@@ -1,6 +1,6 @@
 /* ============================================================
    荔园圈 · 管理员后台脚本（js/admin.js）
-   负责人：组员 E（姓名待补）｜ admin.html
+   负责人：曾子煜（E）｜ admin.html
    P0 仅挂载公共壳层；P1 实现：
      - 角色守卫：仅 role === 'admin' 可进入；游客跳 login.html?next=admin.html；学生无权限空状态
      - 数据概览：SY.store.adminStats()
