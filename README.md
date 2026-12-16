@@ -77,9 +77,9 @@ python -m http.server 8080
 campus-life/
 ├── index.html                 # 首页信息流（A 高龙青）
 ├── login.html / register.html / forgot.html   # 用户系统（B 何宇迪）
-├── publish.html / post.html   # 动态发布与详情（C 张逸）
+├── publish.html / post.html   # 动态发布与详情（C 曾子煜 · 核心模块）
 ├── profile.html / user.html   # 个人主页与用户主页（D 邓文锐）
-├── discover.html / admin.html # 发现页与管理员后台（E 曾子煜）
+├── discover.html / admin.html # 发现页与管理员后台（E 张逸）
 ├── css/
 │   ├── tokens.css             # 设计令牌：双主题 --cl-*（公共，A 维护）
 │   ├── base.css               # reset / 排版 / 可访问性（公共）
@@ -147,8 +147,8 @@ campus-life/
 |---|---|---|---|---|
 | A | 高龙青（组长） | 2024150179 | 公共框架 + 首页信息流 | `feat/feed` |
 | B | 何宇迪 | 2024150081 | 用户系统（注册 / 登录 / 找回密码） | `feat/auth` |
-| C | 张逸 | 2024150149 | 动态发布与详情（含评论、话题、可见范围） | `feat/publish` |
+| C | 曾子煜 | 2024150078 | 动态发布与详情（核心模块：图文发布 / 九宫格 / 详情评论 / 话题 / 可见范围） | `feat/publish` |
 | D | 邓文锐 | 2024150054 | 个人主页与社交关系（关注 / 收藏 / 转发 / 相册墙） | `feat/social` |
-| E | 曾子煜 | 2024150078 | 发现页与管理员后台 | `feat/discover-admin` |
+| E | 张逸 | 2024150149 | 发现页与管理员后台 | `feat/discover-admin` |
 
 > 仅用于《基于Web的编程》课程大作业演示与学习交流。

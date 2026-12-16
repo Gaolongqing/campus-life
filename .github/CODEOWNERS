@@ -23,7 +23,7 @@
 /css/pages/auth.css             @Gaolongqing
 /js/auth.js                     @Gaolongqing
 
-# C · 动态发布与详情（张逸）—— TODO：补上 GitHub 用户名
+# C · 动态发布与详情（曾子煜 · 核心模块，公共层技术协办）—— TODO：GitHub 用户名待补
 /publish.html                   @Gaolongqing
 /post.html                      @Gaolongqing
 /css/pages/publish.css          @Gaolongqing
@@ -37,7 +37,7 @@
 /css/pages/profile.css          @Gaolongqing
 /js/profile.js                  @Gaolongqing
 
-# E · 发现页与管理员后台（曾子煜）—— TODO：GitHub 用户名待补
+# E · 发现页与管理员后台（张逸）—— TODO：补上 GitHub 用户名
 /discover.html                  @Gaolongqing
 /admin.html                     @Gaolongqing
 /css/pages/discover.css         @Gaolongqing
