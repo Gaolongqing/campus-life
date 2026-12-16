@@ -1,6 +1,6 @@
 # 荔园圈 · 代码所有者（CODEOWNERS）
 # 规则：涉及某路径的 PR 会自动请求对应 owner review；涉及公共层必须由组长 @Gaolongqing review。
-# 成员对应：A 高龙青 @Gaolongqing ｜ B 何宇迪 @heshao218 ｜ C 曾子煜 @awu123-create ｜ D 邓文锐 @AblazeVase69188 ｜ E 张逸 @toolate041
+# 成员对应：A 高龙青 @Gaolongqing ｜ B 何宇迪 @heshao218 ｜ C 曾子煜 @awu123-create ｜ D 邓文锐 @rainbow-dance ｜ E 张逸 @toolate041
 
 # 默认所有文件由组长把关
 *                               @Gaolongqing
@@ -31,11 +31,11 @@
 /js/publish.js                  @awu123-create
 /js/post.js                     @awu123-create
 
-# D · 个人主页与社交（邓文锐 @AblazeVase69188）
-/profile.html                   @AblazeVase69188
-/user.html                      @AblazeVase69188
-/css/pages/profile.css          @AblazeVase69188
-/js/profile.js                  @AblazeVase69188
+# D · 个人主页与社交（邓文锐 @rainbow-dance）
+/profile.html                   @rainbow-dance
+/user.html                      @rainbow-dance
+/css/pages/profile.css          @rainbow-dance
+/js/profile.js                  @rainbow-dance
 
 # E · 发现页与管理员后台（张逸 @toolate041）
 /discover.html                  @toolate041
