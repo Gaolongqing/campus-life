@@ -1,11 +1,11 @@
 # 荔园圈 · 代码所有者（CODEOWNERS）
-# 说明：组员 GitHub 用户名补全后，把对应成员用户名替换到 TODO 处。
 # 规则：涉及某路径的 PR 会自动请求对应 owner review；涉及公共层必须由组长 @Gaolongqing review。
+# 成员对应：A 高龙青 @Gaolongqing ｜ B 何宇迪 @heshao218 ｜ C 曾子煜 @awu123-create ｜ D 邓文锐 @AblazeVase69188 ｜ E 张逸 @toolate041
 
 # 默认所有文件由组长把关
 *                               @Gaolongqing
 
-# 公共层（仅 A 维护，其他人只读调用）
+# 公共层（仅 A 维护，其他人只读调用；曾子煜任技术协办）
 /css/tokens.css                 @Gaolongqing
 /css/base.css                   @Gaolongqing
 /css/components.css             @Gaolongqing
@@ -16,36 +16,36 @@
 /docs/                          @Gaolongqing
 /.github/                       @Gaolongqing
 
-# B · 用户系统（何宇迪）—— TODO：补上 GitHub 用户名
-/login.html                     @Gaolongqing
-/register.html                  @Gaolongqing
-/forgot.html                    @Gaolongqing
-/css/pages/auth.css             @Gaolongqing
-/js/auth.js                     @Gaolongqing
+# B · 用户系统（何宇迪 @heshao218）
+/login.html                     @heshao218
+/register.html                  @heshao218
+/forgot.html                    @heshao218
+/css/pages/auth.css             @heshao218
+/js/auth.js                     @heshao218
 
-# C · 动态发布与详情（曾子煜 · 核心模块，公共层技术协办）—— TODO：GitHub 用户名待补
-/publish.html                   @Gaolongqing
-/post.html                      @Gaolongqing
-/css/pages/publish.css          @Gaolongqing
-/css/pages/post.css             @Gaolongqing
-/js/publish.js                  @Gaolongqing
-/js/post.js                     @Gaolongqing
+# C · 动态发布与详情（曾子煜 @awu123-create · 核心模块，公共层技术协办）
+/publish.html                   @awu123-create
+/post.html                      @awu123-create
+/css/pages/publish.css          @awu123-create
+/css/pages/post.css             @awu123-create
+/js/publish.js                  @awu123-create
+/js/post.js                     @awu123-create
 
-# D · 个人主页与社交（邓文锐）—— TODO：补上 GitHub 用户名
-/profile.html                   @Gaolongqing
-/user.html                      @Gaolongqing
-/css/pages/profile.css          @Gaolongqing
-/js/profile.js                  @Gaolongqing
+# D · 个人主页与社交（邓文锐 @AblazeVase69188）
+/profile.html                   @AblazeVase69188
+/user.html                      @AblazeVase69188
+/css/pages/profile.css          @AblazeVase69188
+/js/profile.js                  @AblazeVase69188
 
-# E · 发现页与管理员后台（张逸）—— TODO：补上 GitHub 用户名
-/discover.html                  @Gaolongqing
-/admin.html                     @Gaolongqing
-/css/pages/discover.css         @Gaolongqing
-/css/pages/admin.css            @Gaolongqing
-/js/discover.js                 @Gaolongqing
-/js/admin.js                    @Gaolongqing
+# E · 发现页与管理员后台（张逸 @toolate041）
+/discover.html                  @toolate041
+/admin.html                     @toolate041
+/css/pages/discover.css         @toolate041
+/css/pages/admin.css            @toolate041
+/js/discover.js                 @toolate041
+/js/admin.js                    @toolate041
 
-# A · 首页信息流（高龙青）
+# A · 首页信息流（高龙青 @Gaolongqing）
 /index.html                     @Gaolongqing
 /css/pages/feed.css             @Gaolongqing
 /js/feed.js                     @Gaolongqing
