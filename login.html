@@ -30,21 +30,53 @@
       <main id="cl-main" class="cl-main">
         <div class="auth-page">
           <section class="auth-card" aria-label="登录">
-            <div class="cl-page-head">
-              <div>
-                <h1 class="cl-page-title">登录荔园圈</h1>
-                <p class="cl-page-sub">P0 骨架占位 · 负责人：何宇迪（B）</p>
-              </div>
+            <div class="auth-head">
+              <img class="auth-logo" src="/assets/logo.svg" alt="" width="44" height="44">
+              <h1 class="auth-title">登录荔园圈</h1>
+              <p class="auth-sub">欢迎回来，继续分享你的校园生活</p>
             </div>
-            <div class="cl-placeholder">
-              <h2>登录页待实现（P1 · 12/21–12/27）</h2>
-              <p>学号 + 密码登录、密码可见切换、「记住我（7 天）」、连续输错 5 次冻结 5 分钟提示、<code>?next=</code> 登录后回跳。页面级守卫：已登录访问本页应跳回首页。</p>
-              <p><strong>数据接口：</strong><code>store.login({ studentId, password, remember })</code>；监听 <code>store.on('auth', fn)</code> 同步登录态。</p>
-              <p><strong>演示账号：</strong><code>admin / Campus@2027</code>（管理员）、<code>2024150101 / Campus@2027</code>（林小满）、<code>2024150102 / Campus@2027</code>（陈屿）。</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="register.html">去注册页</a>
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="forgot.html">忘记密码</a>
+
+            <div class="auth-alert auth-alert--error" id="login-alert" role="alert" hidden></div>
+
+            <form class="auth-form" id="login-form" novalidate>
+              <div class="cl-field" data-field="studentId">
+                <label class="cl-label" for="login-student-id">学号</label>
+                <input class="cl-input" id="login-student-id" name="studentId" type="text" autocomplete="username" maxlength="20" placeholder="请输入学号（管理员输入 admin）" aria-describedby="login-student-id-error">
+                <p class="cl-field-error" id="login-student-id-error" hidden></p>
+              </div>
+
+              <div class="cl-field" data-field="password">
+                <label class="cl-label" for="login-password">密码</label>
+                <div class="auth-input-wrap">
+                  <input class="cl-input" id="login-password" name="password" type="password" autocomplete="current-password" maxlength="32" placeholder="请输入密码" aria-describedby="login-password-error">
+                  <button type="button" class="auth-eye" id="login-eye" aria-label="显示密码" aria-pressed="false">
+                    <svg class="auth-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="auth-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+                  </button>
+                </div>
+                <p class="cl-field-error" id="login-password-error" hidden></p>
+              </div>
+
+              <div class="auth-row">
+                <label class="auth-check">
+                  <input type="checkbox" id="login-remember" name="remember">
+                  <span>记住我（7 天内免登录）</span>
+                </label>
+                <a class="cl-link auth-small-link" id="login-forgot-link" href="forgot.html">忘记密码？</a>
+              </div>
+
+              <button type="submit" class="cl-btn cl-btn--primary cl-btn--lg auth-submit" id="login-submit">登录</button>
+            </form>
+
+            <div class="auth-divider"><span>还没有账号？</span></div>
+            <a class="cl-btn cl-btn--ghost auth-submit" href="register.html">立即注册</a>
+
+            <div class="auth-demo" aria-label="演示账号">
+              <div class="auth-demo-title">演示账号（密码均为 Campus@2027，点击快速填入）</div>
+              <div class="auth-demo-list">
+                <button type="button" class="auth-demo-btn" data-demo-student="admin" data-demo-pass="Campus@2027">管理员 admin</button>
+                <button type="button" class="auth-demo-btn" data-demo-student="2024150101" data-demo-pass="Campus@2027">林小满 2024150101</button>
+                <button type="button" class="auth-demo-btn" data-demo-student="2024150102" data-demo-pass="Campus@2027">陈屿 2024150102</button>
               </div>
             </div>
           </section>
