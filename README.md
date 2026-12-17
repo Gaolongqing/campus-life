@@ -97,10 +97,11 @@ campus-life/
 │   ├── avatars/a01–a07.jpg    # 种子头像
 │   └── seed/s01–s17.jpg       # 种子配图
 ├── docs/
-│   ├── 方案.md                # 完整方案 v0.2（分工、排期、F01–F30）
+│   ├── 方案.md                # 完整方案 v0.6（分工、排期、F01–F30）
 │   ├── 数据契约.md            # 数据模型 + store 接口说明（写代码先看这个）
 │   ├── 设计规范.md            # 令牌 / 布局 / 组件 / 命名规范
 │   ├── 分工与验收对照.md      # 5 人分工、F01–F30 验收表、协作流程、报告要求
+│   ├── contributing.md        # 分支与 PR 规则（对齐软工「拾影」）
 │   ├── page-template.html     # 新页面模板（复制到根目录改 4 处即可）
 │   └── report-shots/          # 各人报告截图目录
 └── .github/
@@ -124,7 +125,7 @@ campus-life/
 
 3. **改页面**：复制 `docs/page-template.html` 到根目录 → 改标题、`data-page`、页面 CSS / JS 引用 → 在 `js/你的脚本.js` 的 `init()` 里 `SY.ui.mountShell({ active: 'xxx' })` 后写业务逻辑。
 4. **只改自己的文件**：公共层（`css/tokens.css`、`base.css`、`components.css`、`js/seed.js`、`store.js`、`ui.js`）与 `assets/` 由 A 维护，需要改动先提需求。
-5. **提交与 PR**：commit 遵循 `feat(scope): 简述`（如 `feat(auth): 登录页记住我`）；推送后在 GitHub 发起 PR 到 `main`，按模板填写并自测通过 CI；每周日 21:00 合并窗口统一合并。
+5. **提交与 PR**：commit 遵循 `feat(scope): 简述`（如 `feat(auth): 登录页记住我`）；推送后在 GitHub 发起 PR 到 `main`，按模板填写「改动内容 / 自测结果 / 接口与配置」；作者自测通过、解决冲突且 CI 通过后可自行合并（必需审批 0 人，可按需邀请他人审查，规则见 `docs/contributing.md`）；每周日 21:00 合并窗口 + 站会集中联调。
 6. **截图**：放到 `docs/report-shots/<姓名或代号>/`，每张截图提交前逐张检查内容正确、数据与报告文字一致。
 
 ---
@@ -133,7 +134,8 @@ campus-life/
 
 | 文档 | 内容 |
 |---|---|
-| [docs/方案.md](docs/方案.md) | 完整项目方案 v0.2：选题分析、架构、页面与权限、F01–F30、5 人分工、排期、报告与答辩口径 |
+| [docs/方案.md](docs/方案.md) | 完整项目方案 v0.6：选题分析、架构、页面与权限、F01–F30、5 人分工、排期、报告与答辩口径 |
+| [docs/contributing.md](docs/contributing.md) | 分支与 Pull Request 规则（对齐软工「拾影」：PR 必需审批 0 人、作者自测通过可自行合并） |
 | [docs/数据契约.md](docs/数据契约.md) | `localStorage` 键、数据模型、全部 `SY.store` 接口签名与返回值、可见性规则、种子数据、安全与编码约定 |
 | [docs/设计规范.md](docs/设计规范.md) | 双主题令牌表、响应式断点、公共组件与用法、命名规范、各模块视觉要点、与软工拾影的沿用对照 |
 | [docs/分工与验收对照.md](docs/分工与验收对照.md) | 5 位成员任务清单与报告截图清单、F01–F30 验收对照、排期、协作流程、报告格式要求 |
