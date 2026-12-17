@@ -116,8 +116,14 @@ import { listPosts } from '../post/data.js';
     if (!already) {
       db.checkins[uid].push(today);
       db.checkins[uid].sort();
+      var prevActive = me ? me.lastActiveAt : undefined;
       if (me) me.lastActiveAt = now();
-      await persist();
+      if (!await persist()) {
+        var pos = db.checkins[uid].indexOf(today);
+        if (pos > -1) db.checkins[uid].splice(pos, 1);
+        if (me) me.lastActiveAt = prevActive;
+        return fail('保存失败：本地存储空间不足');
+      }
     }
     var stats = calcCheckinStats(db.checkins[uid], today);
     return ok(Object.assign({ already: already, today: today }, stats));

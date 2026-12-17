@@ -211,7 +211,8 @@ import { core } from '../core/store-core.js';
 
   function requireLogin(message) {
     if (store.currentUser()) return true;
-    var next = location.pathname.split('/').pop() + location.search;
+    var seg = location.pathname.split('/').pop() || '';
+    var next = (/\.html$/i.test(seg) ? seg : 'index.html') + location.search;
     modal({
       title: '登录后即可继续',
       bodyHtml: '<p style="margin:0">' + esc(message || '登录后即可参与互动。') + '</p>',

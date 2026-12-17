@@ -60,7 +60,7 @@ v2 基座已具备：
 
 ## 4. 本地运行
 
-需要 Node.js 22+（开发环境使用 v22.23.2）与 npm。
+需要 Node.js `^20.19.0 || >=22.12.0`（Vite 8 要求；推荐 Node.js 22 LTS，开发环境使用 v22.23.2）与 npm，可先执行 `node -v` 自查。
 
 ```bash
 npm install          # 安装 Vite / ESLint / fake-indexeddb

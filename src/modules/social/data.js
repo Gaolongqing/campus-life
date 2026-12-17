@@ -38,7 +38,10 @@ import { core } from '../../core/store-core.js';
     if (!target) return fail('用户不存在');
     if (!isFollowRow(db, me.id, targetId)) {
       db.follows.push({ followerId: me.id, followeeId: targetId, createdAt: now() });
-      await persist();
+      if (!await persist()) {
+        db.follows.pop();
+        return fail('保存失败：本地存储空间不足');
+      }
     }
     return ok({ following: true });
   }
@@ -47,9 +50,15 @@ import { core } from '../../core/store-core.js';
     var db = loadDb();
     var me = currentUserRaw();
     if (!me) return fail('请先登录');
-    var before = db.follows.length;
-    db.follows = db.follows.filter(function (f) { return !(f.followerId === me.id && f.followeeId === targetId); });
-    if (db.follows.length !== before) await persist();
+    var before = db.follows;
+    var next = before.filter(function (f) { return !(f.followerId === me.id && f.followeeId === targetId); });
+    if (next.length !== before.length) {
+      db.follows = next;
+      if (!await persist()) {
+        db.follows = before;
+        return fail('保存失败：本地存储空间不足');
+      }
+    }
     return ok({ following: false });
   }
 
