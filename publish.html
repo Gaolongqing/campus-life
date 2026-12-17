@@ -38,8 +38,8 @@
           <section class="pub-card" aria-label="发布占位">
             <div class="cl-placeholder">
               <h2>动态发布页待实现（P1 · 12/21–12/27）</h2>
-              <p>正文（≤1000 字，带字数统计）、多图上传（<code>&lt;input type="file" multiple&gt;</code>，最多 9 张，经 <code>SY.ui.compressImage</code> 压缩为最长边 1080px / JPEG 0.78 的 dataURL）、图片链接添加、拖拽调序与「设为封面」、<code>#话题#</code> 解析（最多 5 个）、可见范围（公开 / 仅互关好友 / 仅自己）、存草稿（<code>SY.store.saveDraft</code>）与自动恢复草稿。</p>
-              <p><strong>编辑模式：</strong>访问 <code>publish.html?id=p01</code> 时回填动态并调用 <code>SY.store.updatePost(id, patch)</code>。</p>
+              <p>正文（≤1000 字，带字数统计）、多图上传（<code>&lt;input type="file" multiple&gt;</code>，最多 9 张，经 <code>ui.compressImage</code> 压缩为最长边 1080px / JPEG 0.78 的 dataURL）、图片链接添加、拖拽调序与「设为封面」、<code>#话题#</code> 解析（最多 5 个）、可见范围（公开 / 仅互关好友 / 仅自己）、存草稿（<code>store.saveDraft</code>）与自动恢复草稿。</p>
+              <p><strong>编辑模式：</strong>访问 <code>publish.html?id=p01</code> 时回填动态并调用 <code>store.updatePost(id, patch)</code>。</p>
               <p><strong>权限：</strong>仅学生 / 管理员可进入；未登录跳转 <code>login.html?next=publish.html</code>（由 B 提供的统一守卫工具或本页自行判断）。</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>

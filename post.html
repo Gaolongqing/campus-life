@@ -38,8 +38,8 @@
           <section class="post-detail-card" aria-label="详情占位">
             <div class="cl-placeholder">
               <h2>动态详情页待实现（P1 · 12/21–12/27）</h2>
-              <p>通过 <code>?id=</code> 读取动态：<code>SY.store.getPost(id)</code>；展示作者信息、正文、配图大图（点击放大）、话题、发布时间、可见范围标识；点赞 / 收藏 / 转发（调用 <code>SY.ui</code> 公共交互或 <code>SY.store.toggleLike / toggleFavorite / repost</code>）。</p>
-              <p><strong>评论区：</strong>评论列表（<code>post.comments</code>，含作者、时间、文字与图片评论）、发表文字/图片评论（<code>SY.store.addComment</code>）、删除自己的评论或自己动态下的评论（<code>SY.store.deleteComment</code>）。</p>
+              <p>通过 <code>?id=</code> 读取动态：<code>store.getPost(id)</code>；展示作者信息、正文、配图大图（点击放大）、话题、发布时间、可见范围标识；点赞 / 收藏 / 转发（调用 <code>ui.*</code> 公共交互或 <code>store.toggleLike / toggleFavorite / repost</code>）。</p>
+              <p><strong>评论区：</strong>评论列表（<code>post.comments</code>，含作者、时间、文字与图片评论）、发表文字/图片评论（<code>store.addComment</code>）、删除自己的评论或自己动态下的评论（<code>store.deleteComment</code>）。</p>
               <p><strong>权限：</strong>游客仅可看公开动态；好友可见仅互关 + 本人；仅自己可见仅本人；管理员可查看并下架。无权限或不存在时展示友好空状态。</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>

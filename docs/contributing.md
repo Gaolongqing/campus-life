@@ -6,7 +6,7 @@
 2. 首次开始前在仓库根目录执行 `npm install`（需要 Node.js `^20.19.0 || >=22.12.0`，推荐 22 LTS，可用 `node -v` 自查）；之后用 `npm run dev` 启动本地开发服务器（默认 `http://localhost:5173/`）。v2 使用 ES Module + Vite，不能再直接双击 HTML 以 `file://` 打开。
 3. 在分支上提交单一目标的修改。提交信息简述目的，例如 `feat(auth): 登录页记住我`、`fix(post): 修复九宫格末行错位`、`docs: 补充工程化说明`。检查暂存差异，确认本地配置、账号凭据、无关产物（`node_modules/`、`dist/`）未被跟踪。
 4. 提交前至少运行 `npm run verify`（等价于 `npm run lint && npm run check && npm test && npm run build`）；同时用 Chrome/Edge 在 `npm run dev` 下核对浅色/深色/跟随系统、1440/1280/1024/768/390 宽度、游客态与登录态、控制台无报错。向 `main` 发起 PR，按模板填写改动内容、自测结果、接口或配置影响。
-5. 日常改动通过 PR 进入 `main`。作者完成相关自测、解决冲突和阻断问题，且 CI 检查 `check` 通过后，可自行合并。**必需审批人数为 0**，成员可按需邀请他人审查；`.github/CODEOWNERS` 会自动请求对应模块负责人 review 作提醒，但不阻塞合并。
+5. 日常改动通过 PR 进入 `main`。作者完成相关自测、解决冲突和阻断问题，且 CI 全量检查（lint → check → test → build）通过后，可自行合并。**必需审批人数为 0**，成员可按需邀请他人审查；`.github/CODEOWNERS` 会自动请求对应模块负责人 review 作提醒，但不阻塞合并。
 6. 合并方式支持 Merge commit / Squash / Rebase；合并后不自动删除源分支（长期模块分支保留），临时分支可手动删除；组员在合并后更新本地 `main`（`git checkout main && git pull`）再继续工作。
 7. 目录与边界：
    - 每个成员只改自己的模块目录：`src/modules/auth/`（B）、`src/modules/post/`（C）、`src/modules/social/`（D）、`src/modules/discover-admin/`（E）、`src/modules/feed/`（A），以及对应的根 HTML。

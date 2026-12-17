@@ -39,7 +39,7 @@
             <div class="cl-placeholder">
               <h2>登录页待实现（P1 · 12/21–12/27）</h2>
               <p>学号 + 密码登录、密码可见切换、「记住我（7 天）」、连续输错 5 次冻结 5 分钟提示、<code>?next=</code> 登录后回跳。页面级守卫：已登录访问本页应跳回首页。</p>
-              <p><strong>数据接口：</strong><code>SY.store.login({ studentId, password, remember })</code>；监听 <code>SY.store.on('auth', fn)</code> 同步登录态。</p>
+              <p><strong>数据接口：</strong><code>store.login({ studentId, password, remember })</code>；监听 <code>store.on('auth', fn)</code> 同步登录态。</p>
               <p><strong>演示账号：</strong><code>admin / Campus@2027</code>（管理员）、<code>2024150101 / Campus@2027</code>（林小满）、<code>2024150102 / Campus@2027</code>（陈屿）。</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>

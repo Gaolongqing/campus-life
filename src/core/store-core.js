@@ -26,6 +26,7 @@ const VALID_VISIBILITY = ['public', 'friends', 'private'];
 const MAX_CONTENT = 1000;
 const MAX_IMAGES = 9;
 const MAX_TOPICS = 5;
+const MAX_TAGS = 5;
 const MAX_COMMENT = 300;
 const MAX_LOGIN_FAIL = 5;
 const LOCK_MS = 5 * 60 * 1000;
@@ -381,7 +382,7 @@ function normalizeTags(input) {
     if (t.length > 12) t = t.slice(0, 12);
     if (out.indexOf(t) === -1) out.push(t);
   });
-  return out.slice(0, 8);
+  return out.slice(0, MAX_TAGS);
 }
 function protectedAccount(u) { return !u || u.role === 'admin' || u.id === 'u_admin'; }
 
@@ -444,7 +445,7 @@ function resetDb() {
 
 /* 供各领域模块导入的共享内核句柄 */
 const core = {
-  KEYS, VALID_VISIBILITY, MAX_CONTENT, MAX_IMAGES, MAX_TOPICS, MAX_COMMENT,
+  KEYS, VALID_VISIBILITY, MAX_CONTENT, MAX_IMAGES, MAX_TOPICS, MAX_TAGS, MAX_COMMENT,
   MAX_LOGIN_FAIL, LOCK_MS, IMAGE_SRC_RE, DAY_MS,
   now, clone, genId, ok, fail, emit, on, off, onPublic, offPublic,
   hashPassword, genSalt,

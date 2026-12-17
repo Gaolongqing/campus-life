@@ -1,6 +1,6 @@
 /* ============================================================
    荔园圈 · feed 模块 · 每日签到卡片（src/modules/feed/checkin.js）
-   负责人：高龙青（A）｜ 首页右栏签到卡片，基于 SY.store.checkin / getCheckin
+   负责人：高龙青（A）｜ 首页右栏签到卡片，基于 store.checkin / getCheckin
    ============================================================ */
 
 import { store } from '../../core/index.js';
