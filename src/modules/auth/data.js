@@ -59,6 +59,7 @@ async function register(data) {
   delete result.session;
   if (sessionEpoch() === startEpoch) {
     if (!writeSession(session)) return fail('账号已注册，但登录状态保存失败，请直接登录');
+    advanceSessionEpoch();
     broadcastAuth('register', session);
     emit('auth', { user: result.user, source: 'local', reason: 'register' });
   }
@@ -124,6 +125,7 @@ async function login(data) {
   delete result.session;
   if (sessionEpoch() === startEpoch) {
     if (!writeSession(session)) return fail('登录状态保存失败，请清理浏览器存储空间后重试');
+    advanceSessionEpoch();
     broadcastAuth('login', session);
     emit('auth', { user: result.user, source: 'local', reason: 'login' });
   }

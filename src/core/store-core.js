@@ -51,6 +51,7 @@ let _syncInstalled = false;
 let _helloResolve = null;
 let _helloTimer = null;
 let _helloActive = false;
+let _helloSent = false;
 let _helloEpoch = 0;
 let _pendingVisits = Object.create(null);
 let _pendingActive = Object.create(null);
@@ -354,10 +355,14 @@ function handleSyncMessage(message) {
     return;
   }
   if (message.type === 'session-sync' && message.targetTabId === TAB_ID) {
-    if (!_helloActive || _sessionEpoch !== _helloEpoch || readSession()) return;
+    if (!_helloSent || _sessionEpoch !== _helloEpoch || readSession()) return;
     if (validSyncSession(message.session) && message.session.remember === false) {
-      writeSession(message.session);
-      if (_helloResolve) _helloResolve(message.session);
+      if (_helloActive) {
+        writeSession(message.session);
+        if (_helloResolve) _helloResolve(message.session);
+      } else {
+        scheduleRemoteAuth({ tabId: message.tabId, action: 'session-sync', session: message.session });
+      }
     }
   }
 }
@@ -460,6 +465,7 @@ function initStore(opts) {
     });
 
     if (!readSession() && _channel) {
+      _helloSent = true;
       _helloActive = true;
       _helloEpoch = _sessionEpoch;
       await new Promise(function (resolve) {
@@ -475,7 +481,7 @@ function initStore(opts) {
         }
         _helloResolve = finish;
         postSync({ type: 'session-hello', tabId: TAB_ID });
-        _helloTimer = setTimeout(finish, 20);
+        _helloTimer = setTimeout(finish, 80);
       });
     }
     _isReady = true;
