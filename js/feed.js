@@ -37,7 +37,7 @@
 
     ui.mountShell({ active: 'home' });
     state.viewer = store.currentUser();
-    state.seenAt = Number(localStorage.getItem(store.KEYS.SEEN) || 0) || 0;
+    state.seenAt = ui.getSeenAt();
 
     els.list = $('feed-list');
     els.sentinel = $('feed-sentinel');
@@ -79,7 +79,7 @@
       console.error('[feed] 初始化跑马灯失败', e);
     }
     await loadPage(1, false);
-    try { localStorage.setItem(store.KEYS.SEEN, String(Date.now())); } catch (e) { /* ignore */ }
+    ui.setSeenAt(Date.now());
   }
 
   /* ---------------- 游客欢迎条 ---------------- */
