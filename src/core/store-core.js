@@ -168,7 +168,7 @@ function sha256Hex(str) {
         return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('00' + b.toString(16)).slice(-2); }).join('');
       }).catch(function () { return sha256HexSync(str); });
     }
-  } catch (e) { /* ignore */ }
+  } catch { /* ignore */ }
   return Promise.resolve(sha256HexSync(str));
 }
 function hashPassword(salt, password) { return sha256Hex(String(salt) + ':' + String(password)); }
@@ -194,7 +194,7 @@ function normalizeImageSrc(src) {
 }
 function normalizeLegacyImage(src) {
   if (typeof src !== 'string') return src;
-  try { return normalizeImageSrc(src); } catch (e) { return src; }
+  try { return normalizeImageSrc(src); } catch { return src; }
 }
 function normalizeDb(db) {
   db.users = db.users || [];
@@ -264,7 +264,7 @@ function withLock(fn) {
 }
 function postSync(message) {
   if (!_channel) return;
-  try { _channel.postMessage(message); } catch (e) { /* 通道关闭不影响本地数据 */ }
+  try { _channel.postMessage(message); } catch { /* 通道关闭不影响本地数据 */ }
 }
 function stampRevision(revision) {
   const existing = Number(localGet(KEYS.REVISION));
@@ -381,7 +381,7 @@ function ensureSync() {
       _channel.onmessage = function (event) {
         try { handleSyncMessage(event.data); } catch (e) { console.error('[SY.store] sync error:', e); }
       };
-    } catch (e) { _channel = null; }
+    } catch { _channel = null; }
   }
   if (typeof root.addEventListener === 'function') {
     root.addEventListener('storage', function (event) {
@@ -645,6 +645,7 @@ function publicUser(u) {
   const c = clone(u);
   if (_pendingVisits[c.id]) c.visitCount = (c.visitCount || 0) + _pendingVisits[c.id];
   if (_pendingActive[c.id] && _pendingActive[c.id] > (c.lastActiveAt || 0)) c.lastActiveAt = _pendingActive[c.id];
+  if (c.banned && !isUserBanned(c, now())) c.banned = null;
   delete c.passwordHash;
   delete c.salt;
   delete c.loginFail;
@@ -673,7 +674,7 @@ function isUserBanned(u, t) {
 function parseStoredSession(raw, remember, t) {
   if (raw === null || raw === '') return null;
   let session;
-  try { session = JSON.parse(raw); } catch (e) { return null; }
+  try { session = JSON.parse(raw); } catch { return null; }
   if (!session || typeof session.userId !== 'string' || !session.userId || session.remember !== remember ||
       typeof session.loginAt !== 'number' || !Number.isFinite(session.loginAt) || session.loginAt <= 0 || session.loginAt > t + 5 * 60 * 1000) return null;
   if (remember && t - session.loginAt >= SESSION_TTL) return null;
@@ -736,12 +737,14 @@ function currentUserRaw(db) {
 }
 function currentUser() { return publicUser(currentUserRaw()); }
 function resolveViewerId(db, viewerId) {
-  if (viewerId !== undefined) {
-    const explicit = findUserIn(db, viewerId);
-    return explicit && !isUserBanned(explicit, now()) ? explicit.id : null;
+  if (viewerId === undefined) {
+    const user = currentUserRaw(db);
+    return user ? user.id : null;
   }
-  const user = currentUserRaw(db);
-  return user ? user.id : null;
+  if (viewerId === null) return null;
+  if (typeof viewerId !== 'string' || !viewerId) return null;
+  const me = currentUserRaw(db);
+  return me && me.id === viewerId ? me.id : null;
 }
 
 /* ---------------- 校验与归一化工具 ---------------- */
@@ -806,6 +809,7 @@ function normalizeWordList(input, max) {
 function normalizeTopics(input) { return normalizeWordList(input, MAX_TOPICS); }
 function normalizeTags(input) { return normalizeWordList(input, MAX_TAGS); }
 function normalizeImages(input) {
+  if (input !== undefined && input !== null && !Array.isArray(input)) return { error: '图片列表格式不合法' };
   if (!Array.isArray(input)) return { images: [] };
   if (input.length > MAX_IMAGES) return { error: '最多上传 ' + MAX_IMAGES + ' 张图片' };
   const out = [];
@@ -815,7 +819,7 @@ function normalizeImages(input) {
     if (typeof src !== 'string' || !src) continue;
     if (src.length > 4 * 1024 * 1024) return { error: '第 ' + (i + 1) + ' 张图片体积过大，请压缩后再试' };
     let normalized;
-    try { normalized = normalizeImageSrc(src); } catch (e) {
+    try { normalized = normalizeImageSrc(src); } catch {
       return { error: '第 ' + (i + 1) + ' 张图片地址不合法（仅支持本地上传或 http/https 链接）' };
     }
     const kind = (item && item.kind) || (/^data:image\//i.test(normalized) ? 'upload' : 'link');
@@ -873,6 +877,7 @@ const core = {
   hashPassword, genSalt,
   initStore, ready, storageMode, prepareRead, mutate, resetDemo, loadDb,
   findUserIn, findPostIn, publicUser, isUserBanned,
+  isPlainObject,
   addPendingVisit, setPendingActive, clearPendingActive,
   readSession, writeSession, clearSessionStorage, sessionUserId, currentUserRaw, currentUser,
   broadcastAuth, sessionEpoch, advanceSessionEpoch,

@@ -6,7 +6,7 @@ import { core } from '../../core/store-core.js';
 import { listPosts } from '../post/data.js';
 
 const {
-  now, ok, fail, prepareRead, mutate, findUserIn, publicUser,
+  now, ok, fail, prepareRead, mutate, publicUser,
   currentUserRaw, resolveViewerId
 } = core;
 
@@ -70,67 +70,76 @@ function shiftDayKey(key, delta) {
   date.setDate(date.getDate() + delta);
   return dayKey(date);
 }
+function cleanCheckinDates(dates, todayKey) {
+  const cleaned = (Array.isArray(dates) ? dates : []).filter(function (key) {
+    return typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key) &&
+      dayKey(dateFromKey(key)) === key && key <= todayKey;
+  });
+  return Array.from(new Set(cleaned)).sort();
+}
 function calcCheckinStats(dates, todayKey) {
-  const set = {};
-  (dates || []).forEach(function (key) { set[key] = true; });
-  const checkedToday = !!set[todayKey];
+  const cleaned = cleanCheckinDates(dates, todayKey);
+  const set = new Set(cleaned);
+  const checkedToday = set.has(todayKey);
   let streak = 0;
   let cursor = checkedToday ? todayKey : shiftDayKey(todayKey, -1);
-  while (set[cursor]) { streak++; cursor = shiftDayKey(cursor, -1); }
+  while (set.has(cursor)) { streak++; cursor = shiftDayKey(cursor, -1); }
   let longest = 0, run = 0, prev = null;
-  (dates || []).slice().sort().forEach(function (key) {
+  cleaned.forEach(function (key) {
     if (prev && shiftDayKey(prev, 1) === key) run++;
     else run = 1;
     if (run > longest) longest = run;
     prev = key;
   });
-  return { checkedToday: checkedToday, streak: streak, total: (dates || []).length, longest: longest };
+  return { checkedToday: checkedToday, streak: streak, total: cleaned.length, longest: longest };
 }
 
 async function checkin(userId) {
   try {
     return await mutate(function (db, ctx) {
-      let uid = userId;
-      let me = null;
-      if (uid) {
-        if (!findUserIn(db, uid)) return fail('用户不存在');
-      } else {
-        me = currentUserRaw(db);
-        if (!me) return fail('登录后才能签到');
-        uid = me.id;
-      }
       const today = dayKey(new Date());
-      db.checkins[uid] = db.checkins[uid] || [];
-      const already = db.checkins[uid].indexOf(today) > -1;
-      if (!already) {
-        db.checkins[uid].push(today);
-        db.checkins[uid].sort();
-        if (me) me.lastActiveAt = now();
-      } else {
-        ctx.skipCommit();
+      const me = currentUserRaw(db);
+      if (!me) return fail('登录后才能签到');
+      if (userId !== undefined) {
+        if (typeof userId !== 'string' || !userId.trim()) return fail('签到参数不合法');
+        if (userId.trim() !== me.id) return fail('只能为当前登录账号签到');
       }
-      return ok(Object.assign({ already: already, today: today }, calcCheckinStats(db.checkins[uid], today)));
+      const dates = cleanCheckinDates(db.checkins[me.id], today);
+      const already = dates.indexOf(today) > -1;
+      if (already) {
+        ctx.skipCommit();
+      } else {
+        dates.push(today);
+        dates.sort();
+        db.checkins[me.id] = dates;
+        me.lastActiveAt = now();
+      }
+      return ok(Object.assign({ already: already, today: today }, calcCheckinStats(dates, today)));
     }, { reason: 'checkin' });
-  } catch (e) {
+  } catch {
     return fail('保存失败：本地存储空间不足');
   }
 }
 
 async function getCheckin(userId) {
   const db = await prepareRead();
-  const uid = userId !== undefined ? resolveViewerId(db, userId) : resolveViewerId(db, undefined);
+  const me = currentUserRaw(db);
+  let uid = me ? me.id : null;
+  if (userId !== undefined) {
+    if (!me || typeof userId !== 'string' || userId.trim() !== me.id) return fail('无权查看他人签到记录');
+    uid = me.id;
+  }
   const today = dayKey(new Date());
-  const dates = (uid && db.checkins[uid]) ? db.checkins[uid].slice() : [];
+  const dates = cleanCheckinDates(uid && db.checkins[uid], today);
   const stats = calcCheckinStats(dates, today);
-  const set = {};
-  dates.forEach(function (key) { set[key] = true; });
+  const set = new Set(dates);
   const calendar = [];
   for (let i = 27; i >= 0; i--) {
     const key = shiftDayKey(today, -i);
     const date = dateFromKey(key);
-    calendar.push({ date: key, day: date.getDate(), checked: !!set[key], isToday: key === today });
+    calendar.push({ date: key, day: date.getDate(), checked: set.has(key), isToday: key === today });
   }
   return ok(Object.assign({ calendar: calendar, today: today }, stats));
 }
 
-export { search, getHotTopics, checkin, getCheckin };
+export { search, getHotTopics, checkin, getCheckin, cleanCheckinDates, dayKey };

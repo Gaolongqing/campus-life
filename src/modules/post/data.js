@@ -6,31 +6,52 @@
 import { core } from '../../core/store-core.js';
 
 const {
-  VALID_VISIBILITY, MAX_CONTENT, MAX_COMMENT,
+  VALID_VISIBILITY, MAX_CONTENT, MAX_COMMENT, KEYS,
   now, clone, genId, ok, fail, prepareRead, mutate,
-  findUserIn, findPostIn, publicUser, currentUserRaw,
+  findUserIn, findPostIn, publicUser, currentUserRaw, isPlainObject,
   normalizeTopics, normalizeImages, normalizeImageSrc,
   isAdminUser, canViewPostIn, hotScore,
   enrichPost, enrichComment, resolveViewerId
 } = core;
 
+function parsePositiveInt(value) {
+  const parsed = typeof value === 'number'
+    ? (Number.isInteger(value) ? value : Math.floor(value))
+    : (typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : NaN;
+}
+
 async function listPosts(opts) {
   opts = opts || {};
+  const scope = opts.scope === undefined || opts.scope === '' ? 'all' : opts.scope;
+  if (['all', 'following', 'self', 'user', 'favorites'].indexOf(scope) === -1) return fail('无效的动态查询范围');
+  const parsedPage = parsePositiveInt(opts.page);
+  const parsedSize = parsePositiveInt(opts.size);
+  const page = Number.isFinite(parsedPage) ? parsedPage : 1;
+  const size = Number.isFinite(parsedSize) ? Math.min(50, parsedSize) : 6;
+  let targetUserId = '';
+  if (scope === 'user') {
+    if (typeof opts.userId !== 'string' || !opts.userId.trim()) return fail('缺少目标用户 ID');
+    targetUserId = opts.userId.trim();
+  }
+  const missingTopic = opts.topic === undefined || opts.topic === null ||
+    (typeof opts.topic === 'string' && !opts.topic.trim()) ||
+    (Array.isArray(opts.topic) && opts.topic.length === 0);
+  const normalizedTopic = missingTopic ? [] : normalizeTopics(opts.topic);
+  if (!missingTopic && normalizedTopic.length === 0) {
+    return { ok: true, items: [], total: 0, hasMore: false, page: page, size: size };
+  }
+  const topic = normalizedTopic.length ? normalizedTopic[0].toLowerCase() : '';
   const db = await prepareRead();
   const t = now();
-  const scope = opts.scope || 'all';
   const sort = opts.sort === 'hot' ? 'hot' : 'latest';
-  const page = Math.max(1, parseInt(opts.page, 10) || 1);
-  const size = Math.max(1, Math.min(50, parseInt(opts.size, 10) || 6));
   const viewerId = resolveViewerId(db, opts.viewerId);
   const viewer = viewerId ? findUserIn(db, viewerId) : null;
   const admin = isAdminUser(viewer);
-  const includeHidden = !!opts.includeHidden && admin;
+  const includeHidden = opts.includeHidden === true && admin;
   const keyword = String(opts.keyword || '').trim().toLowerCase();
-  const normalizedTopic = normalizeTopics(opts.topic);
-  const topic = normalizedTopic.length ? normalizedTopic[0].toLowerCase() : '';
 
-  if ((scope === 'following' || scope === 'favorites') && !viewerId) {
+  if ((scope === 'following' || scope === 'favorites' || scope === 'self') && !viewerId) {
     return { ok: true, items: [], total: 0, hasMore: false, page: page, size: size };
   }
   const followingSet = {};
@@ -43,7 +64,7 @@ async function listPosts(opts) {
     if (includeHidden && p.status !== 'normal' && p.status !== 'taken_down') return false;
     if (scope === 'following' && !followingSet[p.authorId]) return false;
     if (scope === 'self' && p.authorId !== viewerId) return false;
-    if (scope === 'user' && p.authorId !== opts.userId) return false;
+    if (scope === 'user' && p.authorId !== targetUserId) return false;
     if (scope === 'favorites' && p.favorites.indexOf(viewerId) === -1) return false;
     if (topic && !(p.topics || []).some(function (item) { return String(item).toLowerCase() === topic; })) return false;
     if (keyword) {
@@ -73,7 +94,7 @@ async function getPost(id, viewerId) {
   const viewer = uid ? findUserIn(db, uid) : null;
   const admin = isAdminUser(viewer);
   if (post.status === 'taken_down' && !admin) return fail('该动态已被管理员下架', { forbidden: true });
-  if (!canViewPostIn(db, post, uid)) return fail('无权查看该动态（仅作者或互关好友可见）', { forbidden: true });
+  if (!admin && !canViewPostIn(db, post, uid)) return fail('无权查看该动态（仅作者或互关好友可见）', { forbidden: true });
   const author = findUserIn(db, post.authorId);
   const item = clone(post);
   item.author = publicUser(author);
@@ -83,7 +104,10 @@ async function getPost(id, viewerId) {
     post: item, author: publicUser(author),
     liked: !!(viewer && post.likes.indexOf(viewer.id) > -1),
     favorited: !!(viewer && post.favorites.indexOf(viewer.id) > -1),
-    canDelete: !!(viewer && (viewer.id === post.authorId || admin)), canView: true
+    reposted: !!(viewer && (post.reposts || []).some(function (r) { return r.userId === viewer.id; })),
+    canEdit: !!(viewer && viewer.id === post.authorId && post.status === 'normal'),
+    canDelete: !!(viewer && (post.status === 'normal' ? (viewer.id === post.authorId || admin) : admin)),
+    canView: true
   });
 }
 
@@ -113,7 +137,7 @@ async function createPost(data) {
       me.lastActiveAt = t;
       return ok({ post: enrichPost(db, post) });
     }, { reason: 'create-post' });
-  } catch (e) {
+  } catch {
     return fail('本地存储空间不足，请减少图片数量或压缩后再试');
   }
 }
@@ -149,7 +173,7 @@ async function updatePost(id, patch) {
       post.updatedAt = now();
       return ok({ post: enrichPost(db, post) });
     }, { reason: 'update-post' });
-  } catch (e) {
+  } catch {
     return fail('保存失败：本地存储空间不足');
   }
 }
@@ -162,11 +186,13 @@ async function deletePost(id) {
       const index = db.posts.findIndex(function (post) { return post.id === id; });
       if (index === -1) return fail('动态不存在或已被删除');
       const post = db.posts[index];
-      if (post.authorId !== me.id && !isAdminUser(me)) return fail('只能删除自己的动态');
+      const admin = isAdminUser(me);
+      if (post.status === 'taken_down' && !admin) return fail('已下架动态仅管理员可删除');
+      if (post.authorId !== me.id && !admin) return fail('只能删除自己的动态');
       db.posts.splice(index, 1);
       return ok({ id: id });
     }, { reason: 'delete-post' });
-  } catch (e) {
+  } catch {
     return fail('删除失败：本地存储空间不足');
   }
 }
@@ -185,7 +211,7 @@ async function toggleLike(id) {
       else { post.likes.push(me.id); liked = true; }
       return ok({ liked: liked, likeCount: post.likes.length });
     }, { reason: 'like' });
-  } catch (e) {
+  } catch {
     return fail('保存失败：本地存储空间不足');
   }
 }
@@ -204,7 +230,7 @@ async function toggleFavorite(id) {
       else { post.favorites.push(me.id); favorited = true; }
       return ok({ favorited: favorited, favoriteCount: post.favorites.length });
     }, { reason: 'favorite' });
-  } catch (e) {
+  } catch {
     return fail('保存失败：本地存储空间不足');
   }
 }
@@ -223,7 +249,7 @@ async function repost(id) {
       else { post.reposts.push({ userId: me.id, createdAt: now() }); reposted = true; }
       return ok({ reposted: reposted, repostCount: post.reposts.length });
     }, { reason: 'repost' });
-  } catch (e) {
+  } catch {
     return fail('保存失败：本地存储空间不足');
   }
 }
@@ -237,20 +263,21 @@ async function addComment(id, content, image) {
       if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
       if (!canViewPostIn(db, post, me.id)) return fail('无权评论该动态');
       const text = String(content || '').trim();
+      if (image !== undefined && image !== null && image !== '' && typeof image !== 'string') return fail('评论图片地址不合法');
       const rawImage = typeof image === 'string' ? image : '';
       if (text.length > MAX_COMMENT) return fail('评论最多 ' + MAX_COMMENT + ' 字');
       if (text.length > 150 && rawImage) return fail('带图评论的文字请控制在 150 字以内');
       let img = '';
       if (rawImage) {
         if (rawImage.length > 1.5 * 1024 * 1024) return fail('评论图片体积过大，请更换一张');
-        try { img = normalizeImageSrc(rawImage); } catch (e) { return fail('评论图片地址不合法'); }
+        try { img = normalizeImageSrc(rawImage); } catch { return fail('评论图片地址不合法'); }
       }
       if (!text && !img) return fail('评论内容不能为空');
       const comment = { id: genId('c'), authorId: me.id, content: text, image: img, createdAt: now() };
       post.comments.push(comment);
       return ok({ comment: enrichComment(db, comment), commentCount: post.comments.length });
     }, { reason: 'comment' });
-  } catch (e) {
+  } catch {
     return fail('评论失败：本地存储空间不足');
   }
 }
@@ -265,13 +292,52 @@ async function deleteComment(postId, commentId) {
       const index = post.comments.findIndex(function (comment) { return comment.id === commentId; });
       if (index === -1) return fail('评论不存在或已被删除');
       const comment = post.comments[index];
-      if (comment.authorId !== me.id && post.authorId !== me.id && !isAdminUser(me)) return fail('无权删除这条评论');
+      const admin = isAdminUser(me);
+      if (post.status === 'taken_down' && !admin) return fail('已下架动态的评论仅管理员可删除');
+      if (comment.authorId !== me.id && post.authorId !== me.id && !admin) return fail('无权删除这条评论');
       post.comments.splice(index, 1);
       return ok({ commentCount: post.comments.length });
     }, { reason: 'delete-comment' });
-  } catch (e) {
+  } catch {
     return fail('删除失败：本地存储空间不足');
   }
 }
 
-export { listPosts, getPost, createPost, updatePost, deletePost, toggleLike, toggleFavorite, repost, addComment, deleteComment };
+function saveDraft(uid, draft) {
+  if (typeof uid !== 'string' || !uid.trim()) return false;
+  if (draft !== undefined && draft !== null && !isPlainObject(draft)) return false;
+  try {
+    return core.localSet(KEYS.DRAFT_PREFIX + uid.trim(), JSON.stringify(draft || {}));
+  } catch {
+    return false;
+  }
+}
+
+function getDraft(uid) {
+  if (typeof uid !== 'string' || !uid.trim()) return null;
+  const key = KEYS.DRAFT_PREFIX + uid.trim();
+  const raw = core.localGet(key);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!isPlainObject(parsed)) {
+      core.localRemove(key);
+      return null;
+    }
+    return parsed;
+  } catch {
+    core.localRemove(key);
+    return null;
+  }
+}
+
+function clearDraft(uid) {
+  if (typeof uid !== 'string' || !uid.trim()) return false;
+  core.localRemove(KEYS.DRAFT_PREFIX + uid.trim());
+  return true;
+}
+
+export {
+  listPosts, getPost, createPost, updatePost, deletePost, toggleLike,
+  toggleFavorite, repost, addComment, deleteComment, saveDraft, getDraft, clearDraft
+};
