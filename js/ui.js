@@ -11,6 +11,7 @@ window.SY = window.SY || {};
   'use strict';
 
   var THEME_KEY = 'sy_theme_preference';
+  var SEEN_KEY = 'sy_seen_at';
   var THEME_ORDER = ['light', 'dark', 'system'];
 
   /* ---------------- 图标库（内联 SVG，统一 currentColor 描边） ---------------- */
@@ -87,6 +88,14 @@ window.SY = window.SY || {};
     for (var i = 0; i < name.length; i++) sum += name.charCodeAt(i);
     var color = AVATAR_PALETTE[sum % AVATAR_PALETTE.length];
     return '<span class="' + cls + '" style="--cl-avatar-bg:' + color + '" aria-hidden="true">' + esc(name.slice(0, 1)) + '</span>';
+  }
+
+  /* ---------------- 界面状态（已读时间） ---------------- */
+  function getSeenAt() {
+    try { return Number(localStorage.getItem(SEEN_KEY) || 0) || 0; } catch (e) { return 0; }
+  }
+  function setSeenAt(ts) {
+    try { localStorage.setItem(SEEN_KEY, String(ts || Date.now())); } catch (e) { /* ignore */ }
   }
 
   /* ---------------- 主题 ---------------- */
@@ -619,6 +628,8 @@ window.SY = window.SY || {};
     getThemePref: getThemePref,
     applyTheme: applyTheme,
     themeMeta: themeMeta,
+    getSeenAt: getSeenAt,
+    setSeenAt: setSeenAt,
     toast: toast,
     modal: modal,
     confirmDialog: confirmDialog,

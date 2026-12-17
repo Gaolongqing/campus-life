@@ -13,7 +13,7 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 静态检查（JS 语法 / 页面壳层 / 本地资源引用 / 禁止本机绝对路径）
+      - name: 静态检查（JS 语法 / 页面壳层 / 本地资源引用 / 绝对路径 / 数据层边界）
         run: |
           python3 - <<'PY'
           import os, re, sys, subprocess
@@ -61,9 +61,35 @@ jobs:
                       if re.search(pat, text):
                           errors.append(f'[路径] {p}: 包含本机绝对路径，请改为相对路径')
 
+          # 4) 数据层边界：页面脚本（js/*.js，界面基础层 ui.js 与数据层入口 store.js 除外）禁止直接访问 localStorage/sessionStorage
+          for f in sorted(os.listdir('js')):
+              if not f.endswith('.js') or f in ('ui.js', 'store.js'):
+                  continue
+              p = os.path.join('js', f)
+              text = open(p, encoding='utf-8').read()
+              for kw in ('localStorage', 'sessionStorage'):
+                  if kw in text:
+                      errors.append(f'[边界] {p}: 页面脚本禁止直接使用 {kw}，业务数据请走 SY.store.*，界面状态请走 SY.ui.*')
+
+          # 5) store 模块引入齐全且顺序正确（core → auth → posts → social → discover → admin → store.js）
+          store_modules = [
+              'js/store/core.js', 'js/store/auth.js', 'js/store/posts.js',
+              'js/store/social.js', 'js/store/discover.js', 'js/store/admin.js', 'js/store.js',
+          ]
+          for f in sorted(os.listdir('.')):
+              if not f.endswith('.html'):
+                  continue
+              html = open(f, encoding='utf-8').read()
+              positions = [html.find(f'src="{m}"') for m in store_modules]
+              missing = [m for m, pos in zip(store_modules, positions) if pos == -1]
+              if missing:
+                  errors.append(f'[数据层] {f}: 缺少脚本引入 {missing}')
+              elif positions != sorted(positions):
+                  errors.append(f'[数据层] {f}: store 模块引入顺序不符合 core → auth → posts → social → discover → admin → store.js')
+
           if errors:
               print('CI 检查未通过：')
               print('\n'.join(errors))
               sys.exit(1)
-          print('CI 检查全部通过：JS 语法、页面壳层、资源引用、路径均正常。')
+          print('CI 检查全部通过：JS 语法、页面壳层、资源引用、路径、数据层边界与脚本顺序均正常。')
           PY

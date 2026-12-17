@@ -10,6 +10,7 @@
 /css/base.css                   @Gaolongqing
 /css/components.css             @Gaolongqing
 /js/seed.js                     @Gaolongqing
+/js/store/                      @Gaolongqing
 /js/store.js                    @Gaolongqing
 /js/ui.js                       @Gaolongqing
 /assets/                        @Gaolongqing

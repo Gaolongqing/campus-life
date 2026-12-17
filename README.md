@@ -33,7 +33,7 @@
 P0 已具备：
 
 - 设计令牌 `css/tokens.css`（双主题 `--cl-*`）+ 基础样式 + 公共组件（侧栏 232/74、毛玻璃顶栏、移动端底部导航、按钮、头像、chip、动态卡片、九宫格、Toast、Modal、下拉菜单、骨架屏、空状态）。
-- 数据层 `js/store.js`：账号（注册 / 登录 / 记住我 / 5 次冻结 / 改密 / 找回 / 封禁 / 重置资料）、动态（发布 / 编辑 / 删除 / 点赞 / 收藏 / 转发 / 评论 / 可见范围 / 热门排序）、社交（关注 / 取关 / 粉丝 / 互关 / 推荐）、搜索、话题、签到、管理员统计与下架、草稿、重置演示数据。
+- 数据层 `js/store/`（入口 `js/store.js`）：核心 `core.js` + 六个领域模块 `auth / posts / social / discover / admin`，对外 45 个 `SY.store` 接口与存储键保持不变。账号（注册 / 登录 / 记住我 / 5 次冻结 / 改密 / 找回 / 封禁 / 重置资料）、动态（发布 / 编辑 / 删除 / 点赞 / 收藏 / 转发 / 评论 / 可见范围 / 热门排序）、社交（关注 / 取关 / 粉丝 / 互关 / 推荐）、搜索、话题、签到、管理员统计与下架、草稿、重置演示数据。
 - 种子数据 `js/seed.js`：8 个账号（1 管理员 + 7 学生）、18 条校园动态（含纯文字、多图、好友可见、仅自己可见）、19 条关注关系（7 对互关）、31 条评论；17 张种子配图 + 7 张头像。
 - 首页信息流：全站 / 关注 Tab、最新 / 最热排序、骨架屏、`IntersectionObserver` 无限加载、游客欢迎条、NEW 标记 + 最新动态跑马灯、右栏（每日签到卡 / 热门推荐 Top5 / 热门话题 / 推荐关注）。
 - 每个页面的空壳占位（login / register / forgot / publish / post / profile / user / discover / admin），每个占位页都写清了负责人与待实现要点。
@@ -87,7 +87,8 @@ campus-life/
 │   └── pages/                 # 页面专属样式：feed / auth / publish / post / profile / discover / admin
 ├── js/
 │   ├── seed.js                # 种子数据（公共）
-│   ├── store.js               # 数据层：REST 风格 async 接口 + localStorage（公共）
+│   ├── store.js               # 数据层入口：最后加载并清理内部句柄（公共）
+│   ├── store/                 # 数据层领域模块：core / auth / posts / social / discover / admin（公共）
 │   ├── ui.js                  # 公共 UI：mountShell / postCard / toast / modal / 事件委托（公共）
 │   ├── checkin.js             # 首页签到卡（A）
 │   ├── feed.js                # 首页信息流（A）
@@ -98,6 +99,7 @@ campus-life/
 │   └── seed/s01–s17.jpg       # 种子配图
 ├── docs/
 │   ├── 方案.md                # 完整方案 v0.6（分工、排期、F01–F30）
+│   ├── 架构说明.md            # 分层、目录职责、数据层领域拆分、边界规则与分工对应
 │   ├── 数据契约.md            # 数据模型 + store 接口说明（写代码先看这个）
 │   ├── 设计规范.md            # 令牌 / 布局 / 组件 / 命名规范
 │   ├── 分工与验收对照.md      # 5 人分工、F01–F30 验收表、协作流程、报告要求
@@ -107,7 +109,7 @@ campus-life/
 └── .github/
     ├── pull_request_template.md
     ├── CODEOWNERS
-    └── workflows/ci.yml       # JS 语法 + 页面壳层 + 资源引用 + 绝对路径检查
+    └── workflows/ci.yml       # JS 语法 + 页面壳层 + 资源引用 + 绝对路径 + 数据层边界检查
 ```
 
 ---
@@ -124,7 +126,7 @@ campus-life/
    ```
 
 3. **改页面**：复制 `docs/page-template.html` 到根目录 → 改标题、`data-page`、页面 CSS / JS 引用 → 在 `js/你的脚本.js` 的 `init()` 里 `SY.ui.mountShell({ active: 'xxx' })` 后写业务逻辑。
-4. **只改自己的文件**：公共层（`css/tokens.css`、`base.css`、`components.css`、`js/seed.js`、`store.js`、`ui.js`）与 `assets/` 由 A 维护，需要改动先提需求。
+4. **只改自己的文件**：公共层（`css/tokens.css`、`base.css`、`components.css`、`js/seed.js`、`js/store/*`、`js/store.js`、`js/ui.js`）与 `assets/` 由 A 维护，需要改动先提需求；业务数据只走 `SY.store.*`，界面能力走 `SY.ui.*`。
 5. **提交与 PR**：commit 遵循 `feat(scope): 简述`（如 `feat(auth): 登录页记住我`）；推送后在 GitHub 发起 PR 到 `main`，按模板填写「改动内容 / 自测结果 / 接口与配置」；作者自测通过、解决冲突且 CI 通过后可自行合并（必需审批 0 人，可按需邀请他人审查，规则见 `docs/contributing.md`）；每周日 21:00 合并窗口 + 站会集中联调。
 6. **截图**：放到 `docs/report-shots/<姓名或代号>/`，每张截图提交前逐张检查内容正确、数据与报告文字一致。
 
@@ -135,6 +137,7 @@ campus-life/
 | 文档 | 内容 |
 |---|---|
 | [docs/方案.md](docs/方案.md) | 完整项目方案 v0.6：选题分析、架构、页面与权限、F01–F30、5 人分工、排期、报告与答辩口径 |
+| [docs/架构说明.md](docs/架构说明.md) | 总体分层、目录职责、数据层领域拆分、边界规则、5 人分工对应与选型说明 |
 | [docs/contributing.md](docs/contributing.md) | 分支与 Pull Request 规则（对齐软工「拾影」：PR 必需审批 0 人、作者自测通过可自行合并） |
 | [docs/数据契约.md](docs/数据契约.md) | `localStorage` 键、数据模型、全部 `SY.store` 接口签名与返回值、可见性规则、种子数据、安全与编码约定 |
 | [docs/设计规范.md](docs/设计规范.md) | 双主题令牌表、响应式断点、公共组件与用法、命名规范、各模块视觉要点、与软工拾影的沿用对照 |
