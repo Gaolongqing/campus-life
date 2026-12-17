@@ -30,20 +30,70 @@
       <main id="cl-main" class="cl-main">
         <div class="auth-page">
           <section class="auth-card" aria-label="找回密码">
-            <div class="cl-page-head">
-              <div>
-                <h1 class="cl-page-title">找回密码</h1>
-                <p class="cl-page-sub">P0 骨架占位 · 负责人：何宇迪（B）</p>
-              </div>
+            <div class="auth-head">
+              <img class="auth-logo" src="/assets/logo.svg" alt="" width="44" height="44">
+              <h1 class="auth-title">找回密码</h1>
+              <p class="auth-sub">通过学号重置登录密码</p>
             </div>
-            <div class="cl-placeholder">
-              <h2>找回密码页待实现（P1 · 12/21–12/27）</h2>
-              <p>输入学号 → 校验账号存在 → 设置新密码（6–32 位且同时含字母和数字）→ 确认重置 → 引导回登录页。纯前端演示环境没有短信/邮箱验证，页面上需注明「仅课程演示用」。</p>
-              <p><strong>数据接口：</strong><code>store.resetPasswordByStudentId(studentId, newPassword)</code>（重置后同时清除登录失败冻结状态）。</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="login.html">← 返回登录</a>
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">回首页</a>
+
+            <div class="auth-note" role="note">
+              <strong>仅课程演示</strong>：纯前端环境没有短信 / 邮箱验证，输入学号即可直接设置新密码。
+            </div>
+
+            <ol class="auth-steps" id="forgot-steps" aria-label="重置步骤">
+              <li class="is-active" data-step="1"><span class="auth-step-num">1</span><span>填写学号</span></li>
+              <li data-step="2"><span class="auth-step-num">2</span><span>设置新密码</span></li>
+              <li data-step="3"><span class="auth-step-num">3</span><span>重置成功</span></li>
+            </ol>
+
+            <div class="auth-alert auth-alert--error" id="forgot-alert" role="alert" hidden></div>
+
+            <form class="auth-form" id="forgot-form" novalidate>
+              <div class="cl-field" data-field="studentId">
+                <label class="cl-label" for="forgot-student-id">学号</label>
+                <input class="cl-input" id="forgot-student-id" name="studentId" type="text" autocomplete="username" maxlength="20" placeholder="请输入要找回密码的学号" aria-describedby="forgot-student-id-error">
+                <p class="cl-field-error" id="forgot-student-id-error" hidden></p>
               </div>
+
+              <div class="cl-field" data-field="newPassword">
+                <label class="cl-label" for="forgot-password">新密码</label>
+                <div class="auth-input-wrap">
+                  <input class="cl-input" id="forgot-password" name="newPassword" type="password" autocomplete="new-password" maxlength="32" placeholder="6–32 位，需同时包含字母和数字" aria-describedby="forgot-password-error">
+                  <button type="button" class="auth-eye" id="forgot-eye" aria-label="显示密码" aria-pressed="false">
+                    <svg class="auth-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="auth-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+                  </button>
+                </div>
+                <p class="cl-field-error" id="forgot-password-error" hidden></p>
+              </div>
+
+              <div class="cl-field" data-field="confirmPassword">
+                <label class="cl-label" for="forgot-confirm">确认新密码</label>
+                <div class="auth-input-wrap">
+                  <input class="cl-input" id="forgot-confirm" name="confirmPassword" type="password" autocomplete="new-password" maxlength="32" placeholder="请再次输入新密码" aria-describedby="forgot-confirm-error">
+                  <button type="button" class="auth-eye" id="forgot-confirm-eye" aria-label="显示密码" aria-pressed="false">
+                    <svg class="auth-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="auth-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+                  </button>
+                </div>
+                <p class="cl-field-error" id="forgot-confirm-error" hidden></p>
+              </div>
+
+              <button type="submit" class="cl-btn cl-btn--primary cl-btn--lg auth-submit" id="forgot-submit">重置密码</button>
+            </form>
+
+            <div class="auth-success" id="forgot-success" hidden>
+              <div class="auth-success-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              </div>
+              <h2 class="auth-success-title">密码重置成功</h2>
+              <p class="auth-success-desc" id="forgot-success-desc">请使用新密码登录，登录失败冻结状态也已一并清除。</p>
+              <a class="cl-btn cl-btn--primary cl-btn--lg auth-submit" href="login.html">返回登录页</a>
+            </div>
+
+            <div class="auth-foot-links">
+              <a class="cl-link" href="login.html">← 返回登录</a>
+              <a class="cl-link" href="index.html">回首页</a>
             </div>
           </section>
         </div>

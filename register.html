@@ -29,28 +29,123 @@
       <header id="cl-topbar" class="cl-topbar"></header>
       <main id="cl-main" class="cl-main">
         <div class="auth-page">
-          <section class="auth-card" aria-label="注册">
-            <div class="cl-page-head">
-              <div>
-                <h1 class="cl-page-title">注册新账号</h1>
-                <p class="cl-page-sub">P0 骨架占位 · 负责人：何宇迪（B）</p>
-              </div>
+          <section class="auth-card auth-card--wide" aria-label="注册">
+            <div class="auth-head">
+              <img class="auth-logo" src="/assets/logo.svg" alt="" width="44" height="44">
+              <h1 class="auth-title">注册新账号</h1>
+              <p class="auth-sub">加入荔园圈，认识志同道合的同学</p>
             </div>
-            <div class="cl-placeholder">
-              <h2>注册页待实现（P1 · 12/21–12/27）</h2>
-              <p>学号（5–20 位字母数字，唯一）、昵称（2–16 字符，唯一）、密码（6–32 位且同时含字母和数字）、确认密码、可选兴趣标签；实时校验与错误提示；注册成功自动登录并回跳首页。</p>
-              <p><strong>数据接口：</strong><code>store.register({ studentId, password, nickname, tags })</code>；密码加盐 SHA-256 存储由数据层完成，页面只负责校验与提示。</p>
-              <p><strong>说明：</strong>页面级守卫：已登录访问本页应跳回首页。</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="login.html">已有账号，去登录</a>
+
+            <div class="auth-alert auth-alert--error" id="register-alert" role="alert" hidden></div>
+
+            <form class="auth-form" id="register-form" novalidate>
+              <div class="auth-avatar-block">
+                <div class="auth-avatar-preview" id="avatar-preview" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                </div>
+                <div class="auth-avatar-actions">
+                  <label class="cl-btn cl-btn--ghost cl-btn--sm" for="avatar-file">选择头像</label>
+                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="avatar-remove" hidden>移除</button>
+                  <input class="cl-sr-only" id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
+                </div>
+                <p class="auth-hint">选填，支持 JPG / PNG / WebP，选择后可拖动、缩放裁剪为 1:1</p>
               </div>
-            </div>
+
+              <div class="cl-field" data-field="studentId">
+                <label class="cl-label" for="reg-student-id">学号 <span class="auth-required" aria-hidden="true">*</span></label>
+                <input class="cl-input" id="reg-student-id" name="studentId" type="text" autocomplete="username" maxlength="20" placeholder="5–20 位字母或数字，作为登录账号" aria-describedby="reg-student-id-error">
+                <p class="cl-field-error" id="reg-student-id-error" hidden></p>
+              </div>
+
+              <div class="cl-field" data-field="nickname">
+                <label class="cl-label" for="reg-nickname">昵称 <span class="auth-required" aria-hidden="true">*</span></label>
+                <input class="cl-input" id="reg-nickname" name="nickname" type="text" autocomplete="nickname" maxlength="16" placeholder="2–16 个字符，全站唯一" aria-describedby="reg-nickname-error">
+                <p class="cl-field-error" id="reg-nickname-error" hidden></p>
+              </div>
+
+              <div class="cl-field" data-field="password">
+                <label class="cl-label" for="reg-password">密码 <span class="auth-required" aria-hidden="true">*</span></label>
+                <div class="auth-input-wrap">
+                  <input class="cl-input" id="reg-password" name="password" type="password" autocomplete="new-password" maxlength="32" placeholder="6–32 位，需同时包含字母和数字" aria-describedby="reg-password-error">
+                  <button type="button" class="auth-eye" id="reg-eye" aria-label="显示密码" aria-pressed="false">
+                    <svg class="auth-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="auth-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+                  </button>
+                </div>
+                <div class="auth-strength" id="pwd-strength" hidden>
+                  <span class="auth-strength-bar" data-bar="1"></span>
+                  <span class="auth-strength-bar" data-bar="2"></span>
+                  <span class="auth-strength-bar" data-bar="3"></span>
+                  <span class="auth-strength-text" id="pwd-strength-text">密码强度：弱</span>
+                </div>
+                <p class="cl-field-error" id="reg-password-error" hidden></p>
+              </div>
+
+              <div class="cl-field" data-field="confirmPassword">
+                <label class="cl-label" for="reg-confirm">确认密码 <span class="auth-required" aria-hidden="true">*</span></label>
+                <div class="auth-input-wrap">
+                  <input class="cl-input" id="reg-confirm" name="confirmPassword" type="password" autocomplete="new-password" maxlength="32" placeholder="请再次输入密码" aria-describedby="reg-confirm-error">
+                  <button type="button" class="auth-eye" id="reg-confirm-eye" aria-label="显示密码" aria-pressed="false">
+                    <svg class="auth-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="auth-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+                  </button>
+                </div>
+                <p class="cl-field-error" id="reg-confirm-error" hidden></p>
+              </div>
+
+              <div class="cl-field" data-field="bio">
+                <div class="auth-label-row">
+                  <label class="cl-label" for="reg-bio">个性签名 <span class="auth-optional">选填</span></label>
+                  <span class="auth-counter" id="bio-count">0/120</span>
+                </div>
+                <textarea class="cl-textarea auth-bio" id="reg-bio" name="bio" maxlength="120" rows="2" placeholder="介绍一下你自己吧，比如学院、社团、爱好…" aria-describedby="reg-bio-error"></textarea>
+                <p class="cl-field-error" id="reg-bio-error" hidden></p>
+              </div>
+
+              <div class="cl-field" data-field="tags">
+                <div class="auth-label-row">
+                  <span class="cl-label" id="reg-tags-label">兴趣标签 <span class="auth-optional">选填</span></span>
+                  <span class="auth-counter" id="tag-count">0/5</span>
+                </div>
+                <div class="auth-tags" id="selected-tags" role="list" aria-live="polite" aria-labelledby="reg-tags-label"></div>
+                <div class="auth-tag-suggest" id="tag-suggest" aria-label="推荐标签"></div>
+                <div class="auth-tag-add">
+                  <input class="cl-input" id="tag-input" type="text" maxlength="12" placeholder="自定义标签，回车或点添加" aria-label="自定义兴趣标签">
+                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="tag-add">添加</button>
+                </div>
+                <p class="cl-field-error" id="tags-error" hidden></p>
+                <p class="auth-hint">最多选择 5 个标签，每个不超过 12 个字符</p>
+              </div>
+
+              <button type="submit" class="cl-btn cl-btn--primary cl-btn--lg auth-submit" id="register-submit">注册并进入荔园圈</button>
+            </form>
+
+            <div class="auth-divider"><span>已有账号？</span></div>
+            <a class="cl-btn cl-btn--ghost auth-submit" href="login.html">去登录</a>
           </section>
         </div>
       </main>
     </div>
     <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+  </div>
+
+  <div class="auth-crop" id="avatar-crop" hidden>
+    <div class="auth-crop-backdrop" data-crop-cancel></div>
+    <div class="auth-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="crop-title">
+      <h2 class="auth-crop-title" id="crop-title">裁剪头像</h2>
+      <p class="auth-crop-sub">拖动图片调整位置，滑动滑块缩放</p>
+      <div class="auth-crop-stage">
+        <canvas id="crop-canvas" width="288" height="288"></canvas>
+      </div>
+      <label class="auth-crop-range" for="crop-zoom">
+        <span>缩放</span>
+        <input id="crop-zoom" type="range" min="1" max="3" step="0.01" value="1">
+      </label>
+      <div class="auth-crop-actions">
+        <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="crop-cancel">取消</button>
+        <button type="button" class="cl-btn cl-btn--primary cl-btn--sm" id="crop-confirm">确定</button>
+      </div>
+    </div>
   </div>
 
   <div id="cl-overlays"></div>
