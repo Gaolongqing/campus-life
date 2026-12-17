@@ -1,7 +1,7 @@
 /* ============================================================
-   荔园圈 · discover-admin 模块 · 数据层（src/modules/discover-admin/admin-data.js）
-   负责人：高龙青（A）｜ 公共层，仅 A 维护，其他成员只读调用
-   说明：导出本领域接口，由 src/core/index.js 统一装配到 SY.store；对外 API 名称与行为保持不变；
+   荔园圈 · discover-admin 模块 · 后台数据层（src/modules/discover-admin/admin-data.js）
+   负责人：张逸（E）｜ 本领域接口由模块负责人维护；公共核心 src/core 只读调用
+   说明：导出本领域接口，由 src/core/index.js 统一装配到 store；对外 API 名称与行为保持不变；
         内部共享能力由 src/core/store-core.js 提供；持久化统一走 core.persist（IndexedDB 优先）。
    ============================================================ */
 

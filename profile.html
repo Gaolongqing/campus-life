@@ -38,9 +38,9 @@
           <section class="prof-header-card" aria-label="个人主页占位">
             <div class="cl-placeholder">
               <h2>个人主页待实现（P1 · 12/21–12/27）</h2>
-              <p><strong>资料区：</strong>头像、昵称、学号、个性签名、兴趣标签、关注/粉丝数；「编辑资料」弹窗（修改昵称、头像上传裁剪或选择、签名、标签）调用 <code>SY.store.updateProfile(patch)</code>；「修改密码」调用 <code>SY.store.changePassword(old, new)</code>。</p>
+              <p><strong>资料区：</strong>头像、昵称、学号、个性签名、兴趣标签、关注/粉丝数；「编辑资料」弹窗（修改昵称、头像上传裁剪或选择、签名、标签）调用 <code>store.updateProfile(patch)</code>；「修改密码」调用 <code>store.changePassword(old, new)</code>。</p>
               <p><strong>内容 Tab：</strong>我的动态（<code>listPosts({scope:'self'})</code>）、我的收藏（<code>listPosts({scope:'favorites'})</code>，支持 <code>?tab=favorites</code> 直达）、我的相册（从自己动态的图片汇总）。</p>
-              <p><strong>权限：</strong>仅学生 / 管理员可进入；未登录跳转 <code>login.html?next=profile.html</code>。进入页面可调用 <code>SY.store.touchVisit()</code> 累计访问次数。</p>
+              <p><strong>权限：</strong>仅学生 / 管理员可进入；未登录跳转 <code>login.html?next=profile.html</code>。进入页面可调用 <code>store.touchVisit()</code> 累计访问次数。</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
                 <a class="cl-btn cl-btn--ghost cl-btn--sm" href="user.html?id=u01">查看他人主页占位</a>
