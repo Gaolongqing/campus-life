@@ -40,7 +40,7 @@
               <h2>发现页待实现（P1 · 12/21–12/27）</h2>
               <p><strong>搜索：</strong>读取 <code>?q=</code>，输入防抖 300ms 调用 <code>SY.store.search(keyword)</code> 或 <code>listPosts({keyword})</code>；结果中的关键词高亮（用 <code>SY.ui.esc</code> 转义后再拼高亮标签）；空结果展示空状态。</p>
               <p><strong>话题：</strong>读取 <code>?topic=</code>，调用 <code>SY.store.getHotTopics()</code> 与 <code>listPosts({topic})</code>；点击话题 chip 筛选对应动态。</p>
-              <p><strong>每日签到日历：</strong>调用 <code>SY.store.getCheckin()</code> 渲染近 28 天日历与连续天数；点击签到调用 <code>SY.store.checkin()</code>（首页右栏已有轻量版签到卡可参考 <code>js/checkin.js</code>）。</p>
+              <p><strong>每日签到日历：</strong>调用 <code>SY.store.getCheckin()</code> 渲染近 28 天日历与连续天数；点击签到调用 <code>SY.store.checkin()</code>（首页右栏已有轻量版签到卡可参考 <code>src/modules/feed/checkin.js</code>）。</p>
               <p><strong>权限：</strong>游客可只读浏览；学生 / 管理员登录后可使用全部功能。</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>

@@ -71,9 +71,17 @@ import { core } from '../../core/store-core.js';
     if (!isAdminUser(me)) return fail('无权限：仅管理员可下架动态');
     var post = findPostIn(db, id);
     if (!post) return fail('动态不存在');
+    var prevStatus = post.status;
+    var hadReason = Object.prototype.hasOwnProperty.call(post, 'takedownReason');
+    var prevReason = post.takedownReason;
     post.status = 'taken_down';
     post.takedownReason = String(reason || '违反社区规范').slice(0, 60);
-    await persist();
+    if (!await persist()) {
+      post.status = prevStatus;
+      if (hadReason) post.takedownReason = prevReason;
+      else delete post.takedownReason;
+      return fail('保存失败：本地存储空间不足');
+    }
     return ok({ post: enrichPost(db, post) });
   }
 
@@ -83,9 +91,16 @@ import { core } from '../../core/store-core.js';
     if (!isAdminUser(me)) return fail('无权限：仅管理员可恢复动态');
     var post = findPostIn(db, id);
     if (!post) return fail('动态不存在');
+    var prevStatus = post.status;
+    var hadReason = Object.prototype.hasOwnProperty.call(post, 'takedownReason');
+    var prevReason = post.takedownReason;
     post.status = 'normal';
     delete post.takedownReason;
-    await persist();
+    if (!await persist()) {
+      post.status = prevStatus;
+      if (hadReason) post.takedownReason = prevReason;
+      return fail('保存失败：本地存储空间不足');
+    }
     return ok({ post: enrichPost(db, post) });
   }
 

@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "荔园圈 —— 深大人的校园生活交友平台（HTML5 + CSS3 + 原生 JS + Vite 工程化）",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -132,31 +132,40 @@ import { core } from '../../core/store-core.js';
     var db = loadDb();
     var me = currentUserRaw();
     if (!me) return fail('请先登录');
+    /* 先全部校验到局部变量，任一失败不修改内存状态 */
+    var next = {};
     if (patch.nickname !== undefined) {
       var nickname = String(patch.nickname || '').trim();
       var err = validateNickname(nickname, db, me.id);
       if (err) return fail(err);
-      me.nickname = nickname;
+      next.nickname = nickname;
     }
     if (patch.avatar !== undefined) {
       var avatar = String(patch.avatar || '');
       if (avatar && !IMAGE_SRC_RE.test(avatar)) return fail('头像地址不合法');
       if (avatar.length > 1.5 * 1024 * 1024) return fail('头像体积过大，请更换一张图片');
-      me.avatar = avatar;
+      next.avatar = avatar;
     }
     if (patch.bio !== undefined) {
       var bio = String(patch.bio || '').trim();
       if (bio.length > 120) return fail('个性签名最多 120 字');
-      me.bio = bio;
+      next.bio = bio;
     }
-    if (patch.tags !== undefined) me.tags = normalizeTags(patch.tags);
-    if (!await persist()) return fail('保存失败，请稍后重试');
+    if (patch.tags !== undefined) next.tags = normalizeTags(patch.tags);
+    var old = { nickname: me.nickname, avatar: me.avatar, bio: me.bio, tags: (me.tags || []).slice() };
+    Object.assign(me, next);
+    if (!await persist()) {
+      me.nickname = old.nickname;
+      me.avatar = old.avatar;
+      me.bio = old.bio;
+      me.tags = old.tags;
+      return fail('保存失败，请稍后重试');
+    }
     emit('auth', { user: publicUser(me) });
     return ok({ user: publicUser(me) });
   }
 
   async function changePassword(oldPassword, newPassword) {
-    var db = loadDb();
     var me = currentUserRaw();
     if (!me) return fail('请先登录');
     if (!oldPassword) return fail('请输入当前密码');
@@ -164,10 +173,16 @@ import { core } from '../../core/store-core.js';
     if (err) return fail(err);
     var oldHash = await hashPassword(me.salt, String(oldPassword));
     if (oldHash !== me.passwordHash) return fail('当前密码不正确');
+    var prevSalt = me.salt, prevHash = me.passwordHash;
     var salt = genSalt();
+    var nextHash = await hashPassword(salt, String(newPassword));
     me.salt = salt;
-    me.passwordHash = await hashPassword(salt, String(newPassword));
-    await persist();
+    me.passwordHash = nextHash;
+    if (!await persist()) {
+      me.salt = prevSalt;
+      me.passwordHash = prevHash;
+      return fail('保存失败，请稍后重试');
+    }
     return ok();
   }
 
@@ -183,11 +198,18 @@ import { core } from '../../core/store-core.js';
     }
     if (!user) return fail('未找到该学号对应的账号');
     if (user.role === 'admin') return fail('管理员账号不支持自助重置密码');
+    var prev = { salt: user.salt, hash: user.passwordHash, loginFail: user.loginFail };
     var salt = genSalt();
+    var nextHash = await hashPassword(salt, String(newPassword));
     user.salt = salt;
-    user.passwordHash = await hashPassword(salt, String(newPassword));
+    user.passwordHash = nextHash;
     user.loginFail = { count: 0, lockedUntil: 0 };
-    await persist();
+    if (!await persist()) {
+      user.salt = prev.salt;
+      user.passwordHash = prev.hash;
+      user.loginFail = prev.loginFail;
+      return fail('保存失败，请稍后重试');
+    }
     return ok({ user: publicUser(user) });
   }
 
@@ -218,10 +240,14 @@ import { core } from '../../core/store-core.js';
     var target = findUserIn(db, userId);
     if (!target) return fail('用户不存在');
     if (protectedAccount(target)) return fail('不能封禁管理员账号');
+    var prev = target.banned;
     var until = 0;
     if (days && Number(days) > 0) until = now() + Number(days) * DAY_MS;
     target.banned = { active: true, reason: String(reason || '违反社区规范').slice(0, 60), until: until };
-    await persist();
+    if (!await persist()) {
+      target.banned = prev;
+      return fail('保存失败，请稍后重试');
+    }
     return ok({ user: publicUser(target) });
   }
 
@@ -231,8 +257,12 @@ import { core } from '../../core/store-core.js';
     if (!isAdminUser(me)) return fail('无权限：仅管理员可执行此操作');
     var target = findUserIn(db, userId);
     if (!target) return fail('用户不存在');
+    var prev = target.banned;
     target.banned = null;
-    await persist();
+    if (!await persist()) {
+      target.banned = prev;
+      return fail('保存失败，请稍后重试');
+    }
     return ok({ user: publicUser(target) });
   }
 
@@ -243,10 +273,16 @@ import { core } from '../../core/store-core.js';
     var target = findUserIn(db, userId);
     if (!target) return fail('用户不存在');
     if (protectedAccount(target)) return fail('不能重置管理员资料');
+    var prev = { avatar: target.avatar, bio: target.bio, tags: (target.tags || []).slice() };
     target.avatar = '';
     target.bio = '';
     target.tags = [];
-    await persist();
+    if (!await persist()) {
+      target.avatar = prev.avatar;
+      target.bio = prev.bio;
+      target.tags = prev.tags;
+      return fail('保存失败，请稍后重试');
+    }
     return ok({ user: publicUser(target) });
   }
 

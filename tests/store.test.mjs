@@ -127,6 +127,26 @@ test('动态：发布、详情、点赞、收藏、转发、评论与关注', as
   assert.equal(myStats.following, 1);
 });
 
+test('个人资料：updateProfile 校验失败不修改内存，也不会被后续持久化写入', async () => {
+  const before = store.currentUser();
+  const failed = await store.updateProfile({ nickname: '新的昵称', bio: 'x'.repeat(121) });
+  assert.equal(failed.ok, false);
+  assert.match(failed.error, /120/);
+  assert.equal(store.currentUser().nickname, before.nickname);
+
+  // 触发一次其他写操作，确认失败请求没有污染后续落库结果
+  const liked = await store.toggleLike(createdPostId);
+  assert.equal(liked.ok, true);
+  const persisted = await createIndexedDbAdapter({ indexedDB: globalThis.indexedDB }).load();
+  assert.equal(persisted.users.find(u => u.id === before.id).nickname, before.nickname);
+
+  const updated = await store.updateProfile({ nickname: '新昵称OK', bio: '合法签名' });
+  assert.equal(updated.ok, true, updated.error);
+  assert.equal(store.currentUser().nickname, '新昵称OK');
+  const restored = await store.updateProfile({ nickname: before.nickname, bio: before.bio });
+  assert.equal(restored.ok, true, restored.error);
+});
+
 test('发现与后台：搜索、热门话题、签到、草稿、重置演示', async () => {
   const searched = await store.search('测试动态', { page: 1, size: 10 });
   assert.equal(searched.ok, true);

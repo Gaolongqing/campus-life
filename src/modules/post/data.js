@@ -202,7 +202,10 @@ import { core } from '../../core/store-core.js';
     var post = db.posts[idx];
     if (post.authorId !== me.id && !isAdminUser(me)) return fail('只能删除自己的动态');
     db.posts.splice(idx, 1);
-    await persist();
+    if (!await persist()) {
+      db.posts.splice(idx, 0, post);
+      return fail('删除失败：本地存储空间不足');
+    }
     return ok({ id: id });
   }
 
@@ -213,11 +216,15 @@ import { core } from '../../core/store-core.js';
     var post = findPostIn(db, id);
     if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
     if (!canViewPostIn(db, post, me.id)) return fail('无权操作该动态');
+    var oldLikes = post.likes.slice();
     var i = post.likes.indexOf(me.id);
     var liked;
     if (i > -1) { post.likes.splice(i, 1); liked = false; }
     else { post.likes.push(me.id); liked = true; }
-    await persist();
+    if (!await persist()) {
+      post.likes = oldLikes;
+      return fail('保存失败：本地存储空间不足');
+    }
     return ok({ liked: liked, likeCount: post.likes.length });
   }
 
@@ -228,11 +235,15 @@ import { core } from '../../core/store-core.js';
     var post = findPostIn(db, id);
     if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
     if (!canViewPostIn(db, post, me.id)) return fail('无权操作该动态');
+    var oldFavorites = post.favorites.slice();
     var i = post.favorites.indexOf(me.id);
     var favorited;
     if (i > -1) { post.favorites.splice(i, 1); favorited = false; }
     else { post.favorites.push(me.id); favorited = true; }
-    await persist();
+    if (!await persist()) {
+      post.favorites = oldFavorites;
+      return fail('保存失败：本地存储空间不足');
+    }
     return ok({ favorited: favorited, favoriteCount: post.favorites.length });
   }
 
@@ -243,12 +254,16 @@ import { core } from '../../core/store-core.js';
     var post = findPostIn(db, id);
     if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
     if (!canViewPostIn(db, post, me.id)) return fail('无权操作该动态');
+    var oldReposts = post.reposts.slice();
     var idx = -1;
     for (var i = 0; i < post.reposts.length; i++) if (post.reposts[i].userId === me.id) { idx = i; break; }
     var reposted;
     if (idx > -1) { post.reposts.splice(idx, 1); reposted = false; }
     else { post.reposts.push({ userId: me.id, createdAt: now() }); reposted = true; }
-    await persist();
+    if (!await persist()) {
+      post.reposts = oldReposts;
+      return fail('保存失败：本地存储空间不足');
+    }
     return ok({ reposted: reposted, repostCount: post.reposts.length });
   }
 
@@ -289,7 +304,10 @@ import { core } from '../../core/store-core.js';
     var c = post.comments[idx];
     if (c.authorId !== me.id && post.authorId !== me.id && !isAdminUser(me)) return fail('无权删除这条评论');
     post.comments.splice(idx, 1);
-    await persist();
+    if (!await persist()) {
+      post.comments.splice(idx, 0, c);
+      return fail('删除失败：本地存储空间不足');
+    }
     return ok({ commentCount: post.comments.length });
   }
 
