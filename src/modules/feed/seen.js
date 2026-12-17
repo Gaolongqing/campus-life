@@ -3,9 +3,10 @@
 import { core } from '../../core/store-core.js';
 
 export function getSeenAt() {
-  return Number(core.localGet(core.KEYS.SEEN) || 0) || 0;
+  const value = Number(core.localGet(core.KEYS.SEEN));
+  return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
 export function setSeenAt(ts) {
-  core.localSet(core.KEYS.SEEN, String(ts || Date.now()));
+  core.localSet(core.KEYS.SEEN, ts == null ? String(Date.now()) : String(ts));
 }
