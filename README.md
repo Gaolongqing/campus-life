@@ -96,7 +96,7 @@ campus-life/
 │   │   ├── storage.js          # IndexedDB 适配器 + localStorage 回退 + Web Storage 封装
 │   │   ├── store-core.js       # 常量、事件总线、密码哈希、校验、可见性、持久化核心
 │   │   ├── seed.js             # 种子数据工厂 createSeed(now)
-│   │   └── index.js            # 装配 5 个模块的数据接口 → SY.store
+│   │   └── index.js            # 装配 5 个模块的数据接口 → store
 │   ├── components/
 │   │   └── ui.js               # 公共 UI：mountShell / postCard / toast / modal / 事件委托 / 图片压缩
 │   └── modules/                # 按 5 人职责垂直切分：数据 + 页面 + 样式都归本人
@@ -157,7 +157,7 @@ campus-life/
 |---|---|
 | [docs/架构说明.md](docs/架构说明.md) | 总体分层、目录职责、5 个垂直模块、IndexedDB 适配器、边界规则与选型说明 |
 | [docs/contributing.md](docs/contributing.md) | 分支与 Pull Request 规则（对齐软工「拾影」：PR 必需审批 0 人、作者自测通过可自行合并） |
-| [docs/数据契约.md](docs/数据契约.md) | IndexedDB / Web Storage 键、数据模型、全部 `SY.store` 接口签名与返回值、可见性规则、种子数据、安全与编码约定 |
+| [docs/数据契约.md](docs/数据契约.md) | IndexedDB / Web Storage 键、数据模型、全部 `store` 接口签名与返回值、可见性规则、种子数据、安全与编码约定 |
 | [docs/设计规范.md](docs/设计规范.md) | 双主题令牌表、响应式断点、公共组件与用法、命名规范、各模块视觉要点 |
 | [docs/分工与验收对照.md](docs/分工与验收对照.md) | 5 位成员任务清单与报告截图清单、F01–F30 验收对照、排期、协作流程、报告格式要求 |
 | [docs/方案.md](docs/方案.md) | 完整项目方案：选题分析、页面与权限、F01–F30、5 人分工、排期、报告与答辩口径 |
