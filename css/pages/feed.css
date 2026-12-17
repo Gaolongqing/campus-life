@@ -16,8 +16,7 @@
 }
 
 .cl-rail {
-  position: sticky;
-  top: calc(var(--cl-topbar-h) + 20px);
+  /* 随页面一起滚动：不吸顶，避免缩放或矮屏下右栏高于视口时底部卡片被钉住无法看到 */
   display: flex;
   flex-direction: column;
   gap: 14px;
