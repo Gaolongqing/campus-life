@@ -17,7 +17,6 @@ const store = {
   off: core.offPublic,
   ready: core.ready,
   storageMode: core.storageMode,
-  resetDb: core.resetDb,
   ...authApi,
   ...postApi,
   ...socialApi,

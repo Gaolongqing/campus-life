@@ -25,7 +25,18 @@ export function localRemove(key) {
   try { root.localStorage.removeItem(key); } catch (e) { /* ignore */ }
 }
 export function localKeys() {
-  try { return Object.keys(root.localStorage); } catch (e) { return []; }
+  try {
+    const storage = root.localStorage;
+    if (storage && typeof storage.length === 'number' && typeof storage.key === 'function') {
+      const keys = [];
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (key !== null) keys.push(String(key));
+      }
+      return keys;
+    }
+    return Object.keys(storage);
+  } catch (e) { return []; }
 }
 export function sessionGet(key) {
   try { return root.sessionStorage.getItem(key); } catch (e) { return null; }
@@ -66,7 +77,18 @@ export function createIndexedDbAdapter(opts) {
   let dbPromise = null;
 
   function getDb() {
-    if (!dbPromise) dbPromise = openIdb(indexedDBImpl, dbName);
+    if (!dbPromise) {
+      dbPromise = openIdb(indexedDBImpl, dbName).then(function (db) {
+        db.onversionchange = function () {
+          try { db.close(); } catch (e) { /* ignore */ }
+          dbPromise = null;
+        };
+        return db;
+      }, function (err) {
+        dbPromise = null;
+        throw err;
+      });
+    }
     return dbPromise;
   }
 
@@ -82,20 +104,45 @@ export function createIndexedDbAdapter(opts) {
         });
       });
     },
-    save: function (data) {
+    save: function (data, saveOpts) {
+      const expectedRevision = saveOpts && saveOpts.expectedRevision;
       return getDb().then(function (db) {
         return new Promise(function (resolve, reject) {
           let tx;
+          let settled = false;
+          function rejectOnce(error) {
+            if (settled) return;
+            settled = true;
+            reject(error);
+          }
           try {
             tx = db.transaction(DB_STORE, 'readwrite');
-            tx.objectStore(DB_STORE).put(data, key);
+            const objectStore = tx.objectStore(DB_STORE);
+            if (typeof expectedRevision === 'number') {
+              const req = objectStore.get(key);
+              req.onsuccess = function () {
+                const existing = req.result;
+                const revision = (existing && existing.meta && existing.meta.revision) || 0;
+                if (revision !== expectedRevision) {
+                  const error = new Error('数据库版本冲突，请基于最新数据重试');
+                  error.code = 'REV_CONFLICT';
+                  try { tx.abort(); } catch (e) { /* ignore */ }
+                  rejectOnce(error);
+                  return;
+                }
+                objectStore.put(data, key);
+              };
+              req.onerror = function () { rejectOnce(req.error || new Error('IndexedDB 版本检查失败')); };
+            } else {
+              objectStore.put(data, key);
+            }
           } catch (e) {
-            reject(e);
+            rejectOnce(e);
             return;
           }
-          tx.oncomplete = function () { resolve(true); };
-          tx.onerror = function () { reject(tx.error || new Error('IndexedDB 写入失败')); };
-          tx.onabort = function () { reject(tx.error || new Error('IndexedDB 写入被中止')); };
+          tx.oncomplete = function () { settled = true; resolve(true); };
+          tx.onerror = function () { rejectOnce(tx.error || new Error('IndexedDB 写入失败')); };
+          tx.onabort = function () { rejectOnce(tx.error || new Error('IndexedDB 写入被中止')); };
         });
       });
     },
@@ -125,10 +172,38 @@ export function createLocalDbAdapter(opts) {
     name: 'localStorage',
     load: function () {
       const raw = localGet(key);
-      if (!raw) return Promise.resolve(null);
-      try { return Promise.resolve(JSON.parse(raw)); } catch (e) { return Promise.resolve(null); }
+      if (raw === null || raw === '') return Promise.resolve(null);
+      try { return Promise.resolve(JSON.parse(raw)); } catch (e) {
+        const error = new Error('本地数据库已损坏，请重置演示数据或联系管理员');
+        error.code = 'DB_CORRUPT';
+        error.cause = e;
+        return Promise.reject(error);
+      }
     },
-    save: function (data) {
+    save: function (data, saveOpts) {
+      const expectedRevision = saveOpts && saveOpts.expectedRevision;
+      if (typeof expectedRevision === 'number') {
+        const raw = localGet(key);
+        if (raw !== null && raw !== '') {
+          let existing;
+          try { existing = JSON.parse(raw); } catch (e) {
+            const error = new Error('本地数据库已损坏，请重置演示数据或联系管理员');
+            error.code = 'DB_CORRUPT';
+            error.cause = e;
+            return Promise.reject(error);
+          }
+          const revision = (existing && existing.meta && existing.meta.revision) || 0;
+          if (revision !== expectedRevision) {
+            const error = new Error('数据库版本冲突，请基于最新数据重试');
+            error.code = 'REV_CONFLICT';
+            return Promise.reject(error);
+          }
+        } else if (expectedRevision !== 0) {
+          const error = new Error('数据库版本冲突，请基于最新数据重试');
+          error.code = 'REV_CONFLICT';
+          return Promise.reject(error);
+        }
+      }
       if (localSet(key, JSON.stringify(data))) return Promise.resolve(true);
       return Promise.reject(new Error('localStorage 写入失败（可能超出容量）'));
     },
