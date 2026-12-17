@@ -1,15 +1,15 @@
 /* ============================================================
-   荔园圈 · 数据层 · 搜索 / 话题 / 签到（js/store/discover.js）
+   荔园圈 · discover-admin 模块 · 数据层（src/modules/discover-admin/discover-data.js）
    负责人：高龙青（A）｜ 公共层，仅 A 维护，其他成员只读调用
-   说明：只向 SY.store 挂载本领域接口，对外 API 名称与行为保持不变；
-        内部共享函数由 js/store/core.js 提供。
+   说明：导出本领域接口，由 src/core/index.js 统一装配到 SY.store；对外 API 名称与行为保持不变；
+        内部共享能力由 src/core/store-core.js 提供；持久化统一走 core.persist（IndexedDB 优先）。
    ============================================================ */
 
-(function () {
-  'use strict';
+import { core } from '../../core/store-core.js';
+import { listPosts } from '../post/data.js';
 
-  var core = window.SY._storeCore;
-  var store = window.SY.store;
+
+
   var KEYS = core.KEYS, VALID_VISIBILITY = core.VALID_VISIBILITY, MAX_CONTENT = core.MAX_CONTENT,
       MAX_IMAGES = core.MAX_IMAGES, MAX_TOPICS = core.MAX_TOPICS, MAX_COMMENT = core.MAX_COMMENT,
       MAX_LOGIN_FAIL = core.MAX_LOGIN_FAIL, LOCK_MS = core.LOCK_MS, IMAGE_SRC_RE = core.IMAGE_SRC_RE,
@@ -35,7 +35,7 @@
     var kw = String(keyword || '').trim();
     var db = loadDb();
     var viewerId = resolveViewerId(db, opts.viewerId);
-    var postsRes = await store.listPosts({ scope: 'all', keyword: kw, sort: opts.sort || 'latest', page: opts.page || 1, size: opts.size || 10, viewerId: viewerId });
+    var postsRes = await listPosts({ scope: 'all', keyword: kw, sort: opts.sort || 'latest', page: opts.page || 1, size: opts.size || 10, viewerId: viewerId });
     var lower = kw.toLowerCase();
     var users = db.users.filter(function (u) {
       if (u.role === 'admin') return false;
@@ -117,7 +117,7 @@
       db.checkins[uid].push(today);
       db.checkins[uid].sort();
       if (me) me.lastActiveAt = now();
-      persist();
+      await persist();
     }
     var stats = calcCheckinStats(db.checkins[uid], today);
     return ok(Object.assign({ already: already, today: today }, stats));
@@ -145,9 +145,4 @@
     return ok(Object.assign({ calendar: calendar, today: today }, stats));
   }
 
-  /* 挂载到 SY.store */
-  store.search = search;
-  store.getHotTopics = getHotTopics;
-  store.checkin = checkin;
-  store.getCheckin = getCheckin;
-})();
+export { search, getHotTopics, checkin, getCheckin };

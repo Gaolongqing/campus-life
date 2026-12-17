@@ -1,17 +1,14 @@
 /* ============================================================
-   荔园圈 · 公共 UI 层（js/ui.js）
+   荔园圈 · 公共 UI 组件（src/components/ui.js）
    负责人：高龙青（A）｜ 全员只调用、不修改本文件
    提供：主题切换、壳层注入（侧栏/顶栏/底栏）、头像、动态卡片、
         Toast、Modal、确认框、登录引导、骨架屏、空状态、图片压缩
    ============================================================ */
 
-window.SY = window.SY || {};
-
-(function () {
-  'use strict';
+import { store } from '../core/index.js';
+import { core } from '../core/store-core.js';
 
   var THEME_KEY = 'sy_theme_preference';
-  var SEEN_KEY = 'sy_seen_at';
   var THEME_ORDER = ['light', 'dark', 'system'];
 
   /* ---------------- 图标库（内联 SVG，统一 currentColor 描边） ---------------- */
@@ -90,18 +87,10 @@ window.SY = window.SY || {};
     return '<span class="' + cls + '" style="--cl-avatar-bg:' + color + '" aria-hidden="true">' + esc(name.slice(0, 1)) + '</span>';
   }
 
-  /* ---------------- 界面状态（已读时间） ---------------- */
-  function getSeenAt() {
-    try { return Number(localStorage.getItem(SEEN_KEY) || 0) || 0; } catch (e) { return 0; }
-  }
-  function setSeenAt(ts) {
-    try { localStorage.setItem(SEEN_KEY, String(ts || Date.now())); } catch (e) { /* ignore */ }
-  }
-
   /* ---------------- 主题 ---------------- */
   function getThemePref() {
     try {
-      var v = localStorage.getItem(THEME_KEY);
+      var v = core.localGet(THEME_KEY);
       return (v === 'light' || v === 'dark' || v === 'system') ? v : 'system';
     } catch (e) { return 'system'; }
   }
@@ -221,7 +210,7 @@ window.SY = window.SY || {};
   }
 
   function requireLogin(message) {
-    if (SY.store.currentUser()) return true;
+    if (store.currentUser()) return true;
     var next = location.pathname.split('/').pop() + location.search;
     modal({
       title: '登录后即可继续',
@@ -249,7 +238,7 @@ window.SY = window.SY || {};
 
   function postCard(post, opts) {
     opts = opts || {};
-    var viewer = SY.store.currentUser();
+    var viewer = store.currentUser();
     var author = post.author || { id: post.authorId, nickname: '未知用户', avatar: '' };
     var isOwn = !!(viewer && viewer.id === post.authorId);
     var liked = !!(viewer && (post.likes || []).indexOf(viewer.id) > -1);
@@ -417,7 +406,7 @@ window.SY = window.SY || {};
     var active = opts.active || 'home';
     applyTheme();
     initThemeWatcher();
-    var me = SY.store.currentUser();
+    var me = store.currentUser();
     var sidebarEl = document.getElementById('cl-sidebar');
     var topbarEl = document.getElementById('cl-topbar');
     var bottomEl = document.getElementById('cl-bottomnav');
@@ -433,7 +422,7 @@ window.SY = window.SY || {};
         if (q && input) input.value = q;
       } catch (e) { /* ignore */ }
     }
-    if (me) { try { SY.store.touchActive(); } catch (e) { /* ignore */ } }
+    if (me) { try { store.touchActive(); } catch (e) { /* ignore */ } }
     document.documentElement.classList.add('cl-shell-ready');
   }
 
@@ -449,7 +438,7 @@ window.SY = window.SY || {};
   async function handleThemeCycle() {
     var cur = getThemePref();
     var next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
-    try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* ignore */ }
+    core.localSet(THEME_KEY, next);
     applyTheme(next);
     syncThemeButtons();
     toast('主题已切换为「' + themeMeta(next).label + '」');
@@ -501,7 +490,7 @@ window.SY = window.SY || {};
         closeAllMenus();
         var yes = await confirmDialog({ title: '退出登录？', message: '退出后将以游客身份继续浏览，随时可以重新登录。', confirmText: '退出登录', danger: true });
         if (!yes) return;
-        SY.store.logout();
+        store.logout();
         toast('已退出登录', 'success');
         setTimeout(function () { location.reload(); }, 350);
         return;
@@ -510,7 +499,7 @@ window.SY = window.SY || {};
       if (action === 'like') {
         if (!requireLogin('登录后才能点赞喜欢的内容。')) return;
         btn.disabled = true;
-        var res = await SY.store.toggleLike(id);
+        var res = await store.toggleLike(id);
         btn.disabled = false;
         if (!res.ok) { toast(res.error || '操作失败', 'error'); return; }
         btn.classList.toggle('is-liked', res.liked);
@@ -528,7 +517,7 @@ window.SY = window.SY || {};
       if (action === 'favorite') {
         if (!requireLogin('登录后才能收藏喜欢的动态。')) return;
         btn.disabled = true;
-        var fres = await SY.store.toggleFavorite(id);
+        var fres = await store.toggleFavorite(id);
         btn.disabled = false;
         if (!fres.ok) { toast(fres.error || '操作失败', 'error'); return; }
         btn.classList.toggle('is-active', fres.favorited);
@@ -542,7 +531,7 @@ window.SY = window.SY || {};
       if (action === 'repost') {
         if (!requireLogin('登录后才能转发动态。')) return;
         btn.disabled = true;
-        var rres = await SY.store.repost(id);
+        var rres = await store.repost(id);
         btn.disabled = false;
         if (!rres.ok) { toast(rres.error || '操作失败', 'error'); return; }
         btn.classList.toggle('is-active', rres.reposted);
@@ -557,7 +546,7 @@ window.SY = window.SY || {};
         if (!requireLogin('请先登录')) return;
         var okDel = await confirmDialog({ title: '删除这条动态？', message: '删除后无法恢复，相关的评论、点赞和收藏也会一并消失。', confirmText: '删除', danger: true });
         if (!okDel) return;
-        var dres = await SY.store.deletePost(id);
+        var dres = await store.deletePost(id);
         if (!dres.ok) { toast(dres.error || '删除失败', 'error'); return; }
         var card = btn.closest('.cl-postcard');
         if (card) card.parentNode.removeChild(card);
@@ -617,7 +606,7 @@ window.SY = window.SY || {};
   }
 
   /* ---------------- 导出 ---------------- */
-  window.SY.ui = {
+  const ui = {
     ICONS: ICONS,
     PLACEHOLDER_IMG: PLACEHOLDER_IMG,
     esc: esc,
@@ -628,8 +617,6 @@ window.SY = window.SY || {};
     getThemePref: getThemePref,
     applyTheme: applyTheme,
     themeMeta: themeMeta,
-    getSeenAt: getSeenAt,
-    setSeenAt: setSeenAt,
     toast: toast,
     modal: modal,
     confirmDialog: confirmDialog,
@@ -643,4 +630,10 @@ window.SY = window.SY || {};
     closeAllMenus: closeAllMenus,
     compressImage: compressImage
   };
-})();
+
+  if (typeof window !== 'undefined') {
+    window.SY = window.SY || {};
+    window.SY.ui = ui;
+  }
+
+  export { ui };

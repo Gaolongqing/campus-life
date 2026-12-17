@@ -1,5 +1,5 @@
 /* ============================================================
-   荔园圈 · 动态详情脚本（js/post.js）
+   荔园圈 · 动态详情脚本（src/modules/post/detail-page.js）
    负责人：曾子煜（C）｜ post.html?id=
    P0 仅挂载公共壳层；P1 实现：
      - 读取 ?id= → SY.store.getPost(id)；不存在/无权限展示空状态
@@ -9,14 +9,17 @@
      - 编辑 / 删除动态入口（作者本人）；管理员下架入口
    ============================================================ */
 
-(function () {
-  'use strict';
+import { store } from '../../core/index.js';
+import { ui } from '../../components/ui.js';
 
-  function init() {
-    SY.ui.mountShell({ active: '' });
+  async function init() {
+    await store.ready();
+    ui.mountShell({ active: '' });
     // TODO(C)：P1 在此实现详情页逻辑
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+  function boot() {
+    init().catch(function (e) { console.error('[page] 初始化失败', e); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();

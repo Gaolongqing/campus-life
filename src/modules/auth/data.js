@@ -1,15 +1,14 @@
 /* ============================================================
-   荔园圈 · 数据层 · 账号与资料（js/store/auth.js）
+   荔园圈 · auth 模块 · 数据层（src/modules/auth/data.js）
    负责人：高龙青（A）｜ 公共层，仅 A 维护，其他成员只读调用
-   说明：只向 SY.store 挂载本领域接口，对外 API 名称与行为保持不变；
-        内部共享函数由 js/store/core.js 提供。
+   说明：导出本领域接口，由 src/core/index.js 统一装配到 SY.store；对外 API 名称与行为保持不变；
+        内部共享能力由 src/core/store-core.js 提供；持久化统一走 core.persist（IndexedDB 优先）。
    ============================================================ */
 
-(function () {
-  'use strict';
+import { core } from '../../core/store-core.js';
 
-  var core = window.SY._storeCore;
-  var store = window.SY.store;
+
+
   var KEYS = core.KEYS, VALID_VISIBILITY = core.VALID_VISIBILITY, MAX_CONTENT = core.MAX_CONTENT,
       MAX_IMAGES = core.MAX_IMAGES, MAX_TOPICS = core.MAX_TOPICS, MAX_COMMENT = core.MAX_COMMENT,
       MAX_LOGIN_FAIL = core.MAX_LOGIN_FAIL, LOCK_MS = core.LOCK_MS, IMAGE_SRC_RE = core.IMAGE_SRC_RE,
@@ -65,7 +64,7 @@
       loginFail: { count: 0, lockedUntil: 0 }
     };
     db.users.push(user);
-    if (!persist(true)) {
+    if (!await persist(true)) {
       db.users.pop();
       return fail('本地存储空间不足，注册失败');
     }
@@ -102,11 +101,11 @@
       if (user.loginFail.count >= MAX_LOGIN_FAIL) {
         user.loginFail.count = 0;
         user.loginFail.lockedUntil = t + LOCK_MS;
-        persist(true);
+        await persist(true);
         emit('change');
         return fail('连续输错 5 次，账号已冻结 5 分钟', { lockedUntil: user.loginFail.lockedUntil });
       }
-      persist(true);
+      await persist(true);
       return fail('学号或密码不正确（还可尝试 ' + (MAX_LOGIN_FAIL - user.loginFail.count) + ' 次）');
     }
     /* 登录成功 */
@@ -115,7 +114,7 @@
     user.lastActiveAt = t;
     user.visitCount = (user.visitCount || 0) + 1;
     writeSession({ userId: user.id, loginAt: t, remember: !!data.remember });
-    persist(true);
+    await persist(true);
     emit('auth', { user: publicUser(user) });
     emit('change');
     return ok({ user: publicUser(user) });
@@ -151,7 +150,7 @@
       me.bio = bio;
     }
     if (patch.tags !== undefined) me.tags = normalizeTags(patch.tags);
-    if (!persist()) return fail('保存失败，请稍后重试');
+    if (!await persist()) return fail('保存失败，请稍后重试');
     emit('auth', { user: publicUser(me) });
     return ok({ user: publicUser(me) });
   }
@@ -168,7 +167,7 @@
     var salt = genSalt();
     me.salt = salt;
     me.passwordHash = await hashPassword(salt, String(newPassword));
-    persist();
+    await persist();
     return ok();
   }
 
@@ -188,7 +187,7 @@
     user.salt = salt;
     user.passwordHash = await hashPassword(salt, String(newPassword));
     user.loginFail = { count: 0, lockedUntil: 0 };
-    persist();
+    await persist();
     return ok({ user: publicUser(user) });
   }
 
@@ -222,7 +221,7 @@
     var until = 0;
     if (days && Number(days) > 0) until = now() + Number(days) * DAY_MS;
     target.banned = { active: true, reason: String(reason || '违反社区规范').slice(0, 60), until: until };
-    persist();
+    await persist();
     return ok({ user: publicUser(target) });
   }
 
@@ -233,7 +232,7 @@
     var target = findUserIn(db, userId);
     if (!target) return fail('用户不存在');
     target.banned = null;
-    persist();
+    await persist();
     return ok({ user: publicUser(target) });
   }
 
@@ -247,7 +246,7 @@
     target.avatar = '';
     target.bio = '';
     target.tags = [];
-    persist();
+    await persist();
     return ok({ user: publicUser(target) });
   }
 
@@ -267,19 +266,4 @@
     return true;
   }
 
-  /* 挂载到 SY.store */
-  store.register = register;
-  store.login = login;
-  store.logout = logout;
-  store.currentUser = currentUser;
-  store.updateProfile = updateProfile;
-  store.changePassword = changePassword;
-  store.resetPasswordByStudentId = resetPasswordByStudentId;
-  store.getUser = getUser;
-  store.listUsers = listUsers;
-  store.banUser = banUser;
-  store.unbanUser = unbanUser;
-  store.resetUserProfile = resetUserProfile;
-  store.touchActive = touchActive;
-  store.touchVisit = touchVisit;
-})();
+export { register, login, logout, currentUser, updateProfile, changePassword, resetPasswordByStudentId, getUser, listUsers, banUser, unbanUser, resetUserProfile, touchActive, touchVisit };

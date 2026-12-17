@@ -1,5 +1,5 @@
 /* ============================================================
-   荔园圈 · 发现页脚本（js/discover.js）
+   荔园圈 · 发现页脚本（src/modules/discover-admin/discover-page.js）
    负责人：张逸（E）｜ discover.html（?q= 搜索 / ?topic= 话题）
    P0 仅挂载公共壳层；P1 实现：
      - 读取 ?q= 与 ?topic=，同步顶栏搜索框
@@ -9,14 +9,17 @@
      - 28 天签到日历与连续天数（getCheckin / checkin）
    ============================================================ */
 
-(function () {
-  'use strict';
+import { store } from '../../core/index.js';
+import { ui } from '../../components/ui.js';
 
-  function init() {
-    SY.ui.mountShell({ active: 'discover' });
+  async function init() {
+    await store.ready();
+    ui.mountShell({ active: 'discover' });
     // TODO(E)：P1 在此实现发现页逻辑
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+  function boot() {
+    init().catch(function (e) { console.error('[page] 初始化失败', e); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();

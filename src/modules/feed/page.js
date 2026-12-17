@@ -1,15 +1,14 @@
 /* ============================================================
-   荔园圈 · 首页信息流（js/feed.js）
+   荔园圈 · feed 模块 · 首页信息流（src/modules/feed/page.js）
    负责人：高龙青（A）
    功能：全站/关注 Tab、最新/最热排序、骨架屏、无限加载（IntersectionObserver）、
         游客欢迎条、NEW 标记 + 最新动态跑马灯、右栏（签到/热门/话题/推荐关注）
    ============================================================ */
 
-(function () {
-  'use strict';
-
-  var store = null;
-  var ui = null;
+import { store } from '../../core/index.js';
+import { ui } from '../../components/ui.js';
+import { render as renderCheckinCard } from './checkin.js';
+import { getSeenAt, setSeenAt } from './seen.js';
 
   var state = {
     scope: 'all',
@@ -31,13 +30,11 @@
 
   function $(id) { return document.getElementById(id); }
 
-  function init() {
-    store = window.SY.store;
-    ui = window.SY.ui;
-
+  async function init() {
+    await store.ready();
     ui.mountShell({ active: 'home' });
     state.viewer = store.currentUser();
-    state.seenAt = ui.getSeenAt();
+    state.seenAt = getSeenAt();
 
     els.list = $('feed-list');
     els.sentinel = $('feed-sentinel');
@@ -79,7 +76,7 @@
       console.error('[feed] 初始化跑马灯失败', e);
     }
     await loadPage(1, false);
-    ui.setSeenAt(Date.now());
+    setSeenAt(Date.now());
   }
 
   /* ---------------- 游客欢迎条 ---------------- */
@@ -310,9 +307,7 @@
   /* ---------------- 右栏 ---------------- */
   function renderCheckin() {
     var el = $('rail-checkin');
-    if (el && window.SY.pages && window.SY.pages.checkin) {
-      window.SY.pages.checkin.render(el);
-    }
+    if (el) renderCheckinCard(el);
   }
 
   async function refreshRail() {
@@ -393,6 +388,8 @@
   }
 
   /* ---------------- 启动 ---------------- */
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+  function boot() {
+    init().catch(function (e) { console.error('[feed] 初始化失败', e); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();

@@ -1,15 +1,14 @@
 /* ============================================================
-   荔园圈 · 数据层 · 动态与互动（js/store/posts.js）
+   荔园圈 · post 模块 · 数据层（src/modules/post/data.js）
    负责人：高龙青（A）｜ 公共层，仅 A 维护，其他成员只读调用
-   说明：只向 SY.store 挂载本领域接口，对外 API 名称与行为保持不变；
-        内部共享函数由 js/store/core.js 提供。
+   说明：导出本领域接口，由 src/core/index.js 统一装配到 SY.store；对外 API 名称与行为保持不变；
+        内部共享能力由 src/core/store-core.js 提供；持久化统一走 core.persist（IndexedDB 优先）。
    ============================================================ */
 
-(function () {
-  'use strict';
+import { core } from '../../core/store-core.js';
 
-  var core = window.SY._storeCore;
-  var store = window.SY.store;
+
+
   var KEYS = core.KEYS, VALID_VISIBILITY = core.VALID_VISIBILITY, MAX_CONTENT = core.MAX_CONTENT,
       MAX_IMAGES = core.MAX_IMAGES, MAX_TOPICS = core.MAX_TOPICS, MAX_COMMENT = core.MAX_COMMENT,
       MAX_LOGIN_FAIL = core.MAX_LOGIN_FAIL, LOCK_MS = core.LOCK_MS, IMAGE_SRC_RE = core.IMAGE_SRC_RE,
@@ -147,7 +146,7 @@
     };
     db.posts.unshift(post);
     me.lastActiveAt = t;
-    if (!persist()) {
+    if (!await persist()) {
       db.posts.shift();
       return fail('本地存储空间不足，请减少图片数量或压缩后再试');
     }
@@ -186,7 +185,7 @@
     post.topics = topics;
     post.coverIndex = coverIndex;
     post.updatedAt = now();
-    if (!persist()) {
+    if (!await persist()) {
       Object.assign(post, old);
       return fail('保存失败：本地存储空间不足');
     }
@@ -203,7 +202,7 @@
     var post = db.posts[idx];
     if (post.authorId !== me.id && !isAdminUser(me)) return fail('只能删除自己的动态');
     db.posts.splice(idx, 1);
-    persist();
+    await persist();
     return ok({ id: id });
   }
 
@@ -218,7 +217,7 @@
     var liked;
     if (i > -1) { post.likes.splice(i, 1); liked = false; }
     else { post.likes.push(me.id); liked = true; }
-    persist();
+    await persist();
     return ok({ liked: liked, likeCount: post.likes.length });
   }
 
@@ -233,7 +232,7 @@
     var favorited;
     if (i > -1) { post.favorites.splice(i, 1); favorited = false; }
     else { post.favorites.push(me.id); favorited = true; }
-    persist();
+    await persist();
     return ok({ favorited: favorited, favoriteCount: post.favorites.length });
   }
 
@@ -249,7 +248,7 @@
     var reposted;
     if (idx > -1) { post.reposts.splice(idx, 1); reposted = false; }
     else { post.reposts.push({ userId: me.id, createdAt: now() }); reposted = true; }
-    persist();
+    await persist();
     return ok({ reposted: reposted, repostCount: post.reposts.length });
   }
 
@@ -271,7 +270,7 @@
     if (!text && !img) return fail('评论内容不能为空');
     var comment = { id: genId('c'), authorId: me.id, content: text, image: img, createdAt: now() };
     post.comments.push(comment);
-    if (!persist()) {
+    if (!await persist()) {
       post.comments.pop();
       return fail('评论失败：本地存储空间不足');
     }
@@ -290,19 +289,8 @@
     var c = post.comments[idx];
     if (c.authorId !== me.id && post.authorId !== me.id && !isAdminUser(me)) return fail('无权删除这条评论');
     post.comments.splice(idx, 1);
-    persist();
+    await persist();
     return ok({ commentCount: post.comments.length });
   }
 
-  /* 挂载到 SY.store */
-  store.listPosts = listPosts;
-  store.getPost = getPost;
-  store.createPost = createPost;
-  store.updatePost = updatePost;
-  store.deletePost = deletePost;
-  store.toggleLike = toggleLike;
-  store.toggleFavorite = toggleFavorite;
-  store.repost = repost;
-  store.addComment = addComment;
-  store.deleteComment = deleteComment;
-})();
+export { listPosts, getPost, createPost, updatePost, deletePost, toggleLike, toggleFavorite, repost, addComment, deleteComment };

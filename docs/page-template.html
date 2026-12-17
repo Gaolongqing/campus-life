@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <!-- ============================================================
-     荔园圈 · 页面模板（docs/page-template.html）
+     荔园圈 · 页面模板（docs/page-template.html，v2 工程化版）
      用法：复制本文件为 <你的页面>.html 后按注释修改 4 处：
        1. <title>、meta description
        2. body 的 data-page
-       3. 引入的页面 CSS（css/pages/xxx.css）
-       4. 引入的页面脚本（js/xxx.js），并改 mountShell 的 active
-     注意：不要修改 css/tokens.css、base.css、components.css、js/store/*、js/store.js、js/ui.js；页面脚本禁止直接读写 localStorage，业务数据走 SY.store.*，界面能力走 SY.ui.*
-     这些是公共资产，由高龙青（A）统一维护。
+       3. 引入的模块 CSS（/src/modules/<模块>/xxx.css）
+       4. 引入的模块入口脚本（/src/modules/<模块>/xxx-page.js），并改 mountShell 的 active
+     注意：不要修改 src/styles/*、src/core/*、src/components/ui.js；页面模块禁止直接读写 localStorage / IndexedDB，
+     业务数据通过 import { store } from '../../core/index.js' 访问，界面能力通过 import { ui } 访问。
+     公共层由高龙青（A）统一维护。
      ============================================================ -->
 <html lang="zh-CN" data-theme="light">
 <head>
@@ -15,7 +16,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="荔园圈 · 页面描述">
   <title>页面标题 · 荔园圈</title>
-  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
 
   <!-- 防主题闪烁（FOUC）：必须保留，且放在所有 CSS 之前 -->
   <script>
@@ -28,18 +29,18 @@
     })();
   </script>
 
-  <!-- CSS 引入顺序固定：tokens → base → components → pages/xxx -->
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <!-- 把 xxx 换成你的页面样式：auth / publish / post / profile / discover / admin / feed -->
-  <link rel="stylesheet" href="css/pages/feed.css">
+  <!-- CSS 引入顺序固定：tokens → base → shell → 模块私有样式 -->
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/shell.css">
+  <!-- 把模块/文件名换成你自己的样式：feed/feed.css、auth/auth.css、post/publish.css、post/post.css、social/profile.css、discover-admin/discover.css、discover-admin/admin.css -->
+  <link rel="stylesheet" href="/src/modules/feed/feed.css">
 </head>
 <!-- 把 home 换成你的页面标识：login / register / forgot / publish / post / profile / user / discover / admin -->
 <body data-page="home">
   <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
 
-  <!-- 壳层三件套：不要改动 id，内容由 SY.ui.mountShell({ active }) 注入 -->
+  <!-- 壳层：不要改动 id，内容由 ui.mountShell({ active }) 注入 -->
   <div class="cl-app">
     <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
 
@@ -68,17 +69,20 @@
 
   <div id="cl-overlays"></div>
 
-  <!-- JS 引入顺序固定：seed → store/core → auth → posts → social → discover → admin → store 入口 → ui → （可选 checkin）→ 你的页面脚本 -->
-  <script src="js/seed.js"></script>
-  <script src="js/store/core.js"></script>
-  <script src="js/store/auth.js"></script>
-  <script src="js/store/posts.js"></script>
-  <script src="js/store/social.js"></script>
-  <script src="js/store/discover.js"></script>
-  <script src="js/store/admin.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/ui.js"></script>
-  <!-- 把 feed 换成你的页面脚本：auth / publish / post / profile / discover / admin / feed -->
-  <script src="js/feed.js"></script>
+  <!-- 只保留一个 ES Module 入口；入口脚本模板：
+  import { store } from '../../core/index.js';
+  import { ui } from '../../components/ui.js';
+
+  async function init() {
+    await store.ready();
+    ui.mountShell({ active: 'home' });
+    // TODO：页面业务逻辑
+  }
+  function boot() { init().catch(function (e) { console.error('[page] 初始化失败', e); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  -->
+  <!-- 把路径换成你的模块入口：feed/page.js、auth/page.js、post/publish-page.js、post/detail-page.js、social/page.js、discover-admin/discover-page.js、discover-admin/admin-page.js -->
+  <script type="module" src="/src/modules/feed/page.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="荔园圈 · 动态详情">
   <title>动态详情 · 荔园圈</title>
-  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
     (function () {
       try {
@@ -15,10 +15,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/pages/post.css">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/shell.css">
+  <link rel="stylesheet" href="/src/modules/post/post.css">
 </head>
 <body data-page="post">
   <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
@@ -54,15 +54,6 @@
 
   <div id="cl-overlays"></div>
 
-  <script src="js/seed.js"></script>
-  <script src="js/store/core.js"></script>
-  <script src="js/store/auth.js"></script>
-  <script src="js/store/posts.js"></script>
-  <script src="js/store/social.js"></script>
-  <script src="js/store/discover.js"></script>
-  <script src="js/store/admin.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/post.js"></script>
+  <script type="module" src="/src/modules/post/detail-page.js"></script>
 </body>
 </html>
