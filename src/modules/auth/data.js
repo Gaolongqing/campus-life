@@ -1,320 +1,350 @@
 /* ============================================================
    荔园圈 · auth 模块 · 数据层（src/modules/auth/data.js）
-   负责人：何宇迪（B）｜ 本领域接口由模块负责人维护；公共核心 src/core 只读调用
-   说明：导出本领域接口，由 src/core/index.js 统一装配到 store；对外 API 名称与行为保持不变；
-        内部共享能力由 src/core/store-core.js 提供；持久化统一走 core.persist（IndexedDB 优先）。
+   所有写操作通过 core.mutate 在最新草稿上提交，不手工回滚内存对象。
    ============================================================ */
 
 import { core } from '../../core/store-core.js';
 
+const {
+  DAY_MS, MAX_LOGIN_FAIL, LOCK_MS,
+  now, genId, ok, fail, emit, hashPassword, genSalt,
+  prepareRead, mutate, loadDb, findUserIn, publicUser,
+  addPendingVisit, setPendingActive, clearPendingActive,
+  writeSession, clearSessionStorage, broadcastAuth, sessionEpoch, advanceSessionEpoch,
+  currentUserRaw, currentUser, isUserBanned,
+  validateStudentId, validatePassword, validateNickname,
+  normalizeImageSrc, normalizeTags, protectedAccount, isAdminUser
+} = core;
 
-
-  var KEYS = core.KEYS, VALID_VISIBILITY = core.VALID_VISIBILITY, MAX_CONTENT = core.MAX_CONTENT,
-      MAX_IMAGES = core.MAX_IMAGES, MAX_TOPICS = core.MAX_TOPICS, MAX_COMMENT = core.MAX_COMMENT,
-      MAX_LOGIN_FAIL = core.MAX_LOGIN_FAIL, LOCK_MS = core.LOCK_MS, IMAGE_SRC_RE = core.IMAGE_SRC_RE,
-      DAY_MS = core.DAY_MS, now = core.now, clone = core.clone, genId = core.genId, ok = core.ok,
-      fail = core.fail, emit = core.emit, hashPassword = core.hashPassword, genSalt = core.genSalt,
-      loadDb = core.loadDb, persist = core.persist, resetDb = core.resetDb, findUserIn = core.findUserIn,
-      findPostIn = core.findPostIn, publicUser = core.publicUser, readSession = core.readSession,
-      writeSession = core.writeSession, clearSessionStorage = core.clearSessionStorage,
-      sessionUserId = core.sessionUserId, currentUserRaw = core.currentUserRaw, currentUser = core.currentUser,
-      validateStudentId = core.validateStudentId, validatePassword = core.validatePassword,
-      validateNickname = core.validateNickname, normalizeTopics = core.normalizeTopics,
-      normalizeImages = core.normalizeImages, normalizeTags = core.normalizeTags,
-      protectedAccount = core.protectedAccount, isFollowRow = core.isFollowRow, isMutualIn = core.isMutualIn,
-      isAdminUser = core.isAdminUser, canViewPostIn = core.canViewPostIn, hotScore = core.hotScore,
-      enrichPost = core.enrichPost, enrichComment = core.enrichComment, resolveViewerId = core.resolveViewerId;
-
-  /* ============================================================
-     公开接口：账号与资料
-     ============================================================ */
-
-  async function register(data) {
-    data = data || {};
-    var db = loadDb();
-    var sid = String(data.studentId || '').trim();
-    var pwd = String(data.password || '');
-    var nickname = String(data.nickname || '').trim();
-    var err = validateStudentId(sid);
-    if (err) return fail(err);
-    err = validatePassword(pwd);
-    if (err) return fail(err);
-    err = validateNickname(nickname, db, null);
-    if (err) return fail(err);
-    for (var i = 0; i < db.users.length; i++) {
-      if (db.users[i].studentId.toLowerCase() === sid.toLowerCase()) return fail('该学号已注册，请直接登录');
-    }
-    var salt = genSalt();
-    var hash = await hashPassword(salt, pwd);
-    var t = now();
-    var user = {
-      id: genId('u'),
-      studentId: sid,
-      passwordHash: hash,
-      salt: salt,
-      nickname: nickname,
-      avatar: typeof data.avatar === 'string' ? data.avatar : '',
-      bio: String(data.bio || '').trim().slice(0, 120),
-      tags: normalizeTags(data.tags),
-      role: 'student',
-      createdAt: t,
-      lastActiveAt: t,
-      visitCount: 1,
-      banned: null,
-      loginFail: { count: 0, lockedUntil: 0 }
-    };
-    db.users.push(user);
-    if (!await persist(true)) {
-      db.users.pop();
-      return fail('本地存储空间不足，注册失败');
-    }
-    writeSession({ userId: user.id, loginAt: t, remember: false });
-    emit('auth', { user: publicUser(user) });
-    emit('change');
-    return ok({ user: publicUser(user) });
+async function register(data) {
+  data = data || {};
+  const startEpoch = sessionEpoch();
+  const sid = String(data.studentId || '').trim();
+  const pwd = String(data.password || '');
+  const nickname = String(data.nickname || '').trim();
+  let err = validateStudentId(sid);
+  if (err) return fail(err);
+  err = validatePassword(pwd);
+  if (err) return fail(err);
+  let avatar = '';
+  if (typeof data.avatar === 'string' && data.avatar) {
+    if (data.avatar.length > 1.5 * 1024 * 1024) return fail('头像体积过大，请更换一张图片');
+    try { avatar = normalizeImageSrc(data.avatar); } catch (e) { return fail('头像地址不合法'); }
   }
-
-  async function login(data) {
-    data = data || {};
-    var sid = String(data.studentId || '').trim();
-    var pwd = String(data.password || '');
-    if (!sid) return fail('请输入学号');
-    if (!pwd) return fail('请输入密码');
-    var db = loadDb();
-    var user = null;
-    for (var i = 0; i < db.users.length; i++) {
-      if (db.users[i].studentId.toLowerCase() === sid.toLowerCase()) { user = db.users[i]; break; }
-    }
-    if (!user) return fail('学号或密码不正确');
-    var t = now();
-    if (user.loginFail && user.loginFail.lockedUntil && user.loginFail.lockedUntil > t) {
-      var mins = Math.ceil((user.loginFail.lockedUntil - t) / 60000);
-      return fail('连续输错次数过多，账号已临时冻结，请 ' + mins + ' 分钟后再试', { lockedUntil: user.loginFail.lockedUntil });
-    }
-    if (user.banned && user.banned.active && (!user.banned.until || user.banned.until > t)) {
-      return fail('账号已被封禁：' + (user.banned.reason || '违反社区规范'), { banned: true });
-    }
-    var hash = await hashPassword(user.salt, pwd);
-    if (hash !== user.passwordHash) {
-      user.loginFail = user.loginFail || { count: 0, lockedUntil: 0 };
-      user.loginFail.count = (user.loginFail.count || 0) + 1;
-      if (user.loginFail.count >= MAX_LOGIN_FAIL) {
-        user.loginFail.count = 0;
-        user.loginFail.lockedUntil = t + LOCK_MS;
-        await persist(true);
-        emit('change');
-        return fail('连续输错 5 次，账号已冻结 5 分钟', { lockedUntil: user.loginFail.lockedUntil });
+  const salt = genSalt();
+  const hash = await hashPassword(salt, pwd);
+  let result;
+  try {
+    result = await mutate(function (db) {
+      const nicknameError = validateNickname(nickname, db, null);
+      if (nicknameError) return fail(nicknameError);
+      for (let i = 0; i < db.users.length; i++) {
+        if (db.users[i].studentId.toLowerCase() === sid.toLowerCase()) return fail('该学号已注册，请直接登录');
       }
-      await persist(true);
-      return fail('学号或密码不正确（还可尝试 ' + (MAX_LOGIN_FAIL - user.loginFail.count) + ' 次）');
-    }
-    /* 登录成功 */
-    user.loginFail = { count: 0, lockedUntil: 0 };
-    if (user.banned && user.banned.active && user.banned.until && user.banned.until <= t) user.banned = null;
-    user.lastActiveAt = t;
+      const t = now();
+      const user = {
+        id: genId('u'), studentId: sid, passwordHash: hash, salt: salt,
+        nickname: nickname, avatar: avatar, bio: String(data.bio || '').trim().slice(0, 120),
+        tags: normalizeTags(data.tags), role: 'student', createdAt: t, lastActiveAt: t,
+        visitCount: 1, banned: null, loginFail: { count: 0, lockedUntil: 0 }
+      };
+      db.users.push(user);
+      return ok({ user: publicUser(user), session: { userId: user.id, loginAt: t, remember: false } });
+    }, { reason: 'register' });
+  } catch (e) {
+    return fail('本地存储空间不足，注册失败');
+  }
+  if (!result.ok) return result;
+  const session = result.session;
+  delete result.session;
+  if (sessionEpoch() === startEpoch) {
+    if (!writeSession(session)) return fail('账号已注册，但登录状态保存失败，请直接登录');
+    broadcastAuth('register', session);
+    emit('auth', { user: result.user, source: 'local', reason: 'register' });
+  }
+  return result;
+}
+
+async function login(data) {
+  data = data || {};
+  const startEpoch = sessionEpoch();
+  const sid = String(data.studentId || '').trim();
+  const pwd = String(data.password || '');
+  if (!sid) return fail('请输入学号');
+  if (!pwd) return fail('请输入密码');
+  const currentDb = await prepareRead();
+  const existing = currentDb.users.find(function (u) { return u.studentId.toLowerCase() === sid.toLowerCase(); });
+  if (!existing) return fail('学号或密码不正确');
+  let t = now();
+  if (existing.loginFail && existing.loginFail.lockedUntil > t) {
+    const mins = Math.ceil((existing.loginFail.lockedUntil - t) / 60000);
+    return fail('连续输错次数过多，账号已临时冻结，请 ' + mins + ' 分钟后再试', { lockedUntil: existing.loginFail.lockedUntil });
+  }
+  if (isUserBanned(existing, t)) return fail('账号已被封禁：' + (existing.banned.reason || '违反社区规范'), { banned: true });
+  const hash = await hashPassword(existing.salt, pwd);
+  let result;
+  try {
+    result = await mutate(function (db, ctx) {
+      const user = db.users.find(function (u) { return u.studentId.toLowerCase() === sid.toLowerCase(); });
+      if (!user) return fail('学号或密码不正确');
+      t = now();
+      if (user.loginFail && user.loginFail.lockedUntil > t) {
+        const mins = Math.ceil((user.loginFail.lockedUntil - t) / 60000);
+        return fail('连续输错次数过多，账号已临时冻结，请 ' + mins + ' 分钟后再试', { lockedUntil: user.loginFail.lockedUntil });
+      }
+      if (isUserBanned(user, t)) return fail('账号已被封禁：' + (user.banned.reason || '违反社区规范'), { banned: true });
+      if (user.salt !== existing.salt || hash !== user.passwordHash) {
+        ctx.forceCommit();
+        user.loginFail = user.loginFail || { count: 0, lockedUntil: 0 };
+        user.loginFail.count = (user.loginFail.count || 0) + 1;
+        if (user.loginFail.count >= MAX_LOGIN_FAIL) {
+          user.loginFail.count = 0;
+          user.loginFail.lockedUntil = t + LOCK_MS;
+          return fail('连续输错 5 次，账号已冻结 5 分钟', { lockedUntil: user.loginFail.lockedUntil });
+        }
+        return fail('学号或密码不正确（还可尝试 ' + (MAX_LOGIN_FAIL - user.loginFail.count) + ' 次）');
+      }
+      user.loginFail = { count: 0, lockedUntil: 0 };
+      if (user.banned && user.banned.active && !isUserBanned(user, t)) user.banned = null;
+      user.lastActiveAt = t;
+      user.visitCount = (user.visitCount || 0) + 1;
+      return ok({
+        user: publicUser(user),
+        session: { userId: user.id, loginAt: t, remember: !!data.remember }
+      });
+    }, { silent: true, reason: 'login' });
+  } catch (e) {
+    return fail('登录状态保存失败，请稍后重试');
+  }
+  if (!result.ok) {
+    if (result.lockedUntil) emit('change', { source: 'local', reason: 'login-lock' });
+    return result;
+  }
+  const session = result.session;
+  delete result.session;
+  if (sessionEpoch() === startEpoch) {
+    if (!writeSession(session)) return fail('登录状态保存失败，请清理浏览器存储空间后重试');
+    broadcastAuth('login', session);
+    emit('auth', { user: result.user, source: 'local', reason: 'login' });
+  }
+  emit('change', { source: 'local', reason: 'login' });
+  return result;
+}
+
+function logout() {
+  advanceSessionEpoch();
+  clearSessionStorage();
+  broadcastAuth('logout', null);
+  emit('auth', { user: null, source: 'local', reason: 'logout' });
+  emit('change', { source: 'local', reason: 'logout' });
+  return ok();
+}
+
+async function updateProfile(patch) {
+  patch = patch || {};
+  let result;
+  try {
+    result = await mutate(function (db) {
+      const me = currentUserRaw(db);
+      if (!me) return fail('请先登录');
+      const next = {};
+      if (patch.nickname !== undefined) {
+        const nickname = String(patch.nickname || '').trim();
+        const err = validateNickname(nickname, db, me.id);
+        if (err) return fail(err);
+        next.nickname = nickname;
+      }
+      if (patch.avatar !== undefined) {
+        const raw = String(patch.avatar || '');
+        if (raw.length > 1.5 * 1024 * 1024) return fail('头像体积过大，请更换一张图片');
+        try { next.avatar = raw ? normalizeImageSrc(raw) : ''; } catch (e) { return fail('头像地址不合法'); }
+      }
+      if (patch.bio !== undefined) {
+        const bio = String(patch.bio || '').trim();
+        if (bio.length > 120) return fail('个性签名最多 120 字');
+        next.bio = bio;
+      }
+      if (patch.tags !== undefined) next.tags = normalizeTags(patch.tags);
+      Object.assign(me, next);
+      return ok({ user: publicUser(me) });
+    }, { reason: 'profile' });
+  } catch (e) {
+    return fail('保存失败，请稍后重试');
+  }
+  if (result.ok) emit('auth', { user: result.user, source: 'local', reason: 'profile' });
+  return result;
+}
+
+async function changePassword(oldPassword, newPassword) {
+  const db = await prepareRead();
+  const me = currentUserRaw(db);
+  if (!me) return fail('请先登录');
+  if (!oldPassword) return fail('请输入当前密码');
+  const err = validatePassword(String(newPassword || ''));
+  if (err) return fail(err);
+  const oldHash = await hashPassword(me.salt, String(oldPassword));
+  if (oldHash !== me.passwordHash) return fail('当前密码不正确');
+  const salt = genSalt();
+  const nextHash = await hashPassword(salt, String(newPassword));
+  try {
+    return await mutate(function (draft) {
+      const user = currentUserRaw(draft);
+      if (!user) return fail('请先登录');
+      if (user.salt !== me.salt || oldHash !== user.passwordHash) return fail('当前密码不正确');
+      user.salt = salt;
+      user.passwordHash = nextHash;
+      return ok();
+    }, { reason: 'password' });
+  } catch (e) {
+    return fail('保存失败，请稍后重试');
+  }
+}
+
+async function resetPasswordByStudentId(studentId, newPassword) {
+  const sid = String(studentId || '').trim();
+  if (!sid) return fail('请输入学号');
+  const err = validatePassword(String(newPassword || ''));
+  if (err) return fail(err);
+  const salt = genSalt();
+  const nextHash = await hashPassword(salt, String(newPassword));
+  try {
+    return await mutate(function (db) {
+      const user = db.users.find(function (u) { return u.studentId.toLowerCase() === sid.toLowerCase(); });
+      if (!user) return fail('未找到该学号对应的账号');
+      if (user.role === 'admin') return fail('管理员账号不支持自助重置密码');
+      user.salt = salt;
+      user.passwordHash = nextHash;
+      user.loginFail = { count: 0, lockedUntil: 0 };
+      return ok({ user: publicUser(user) });
+    }, { reason: 'password-reset' });
+  } catch (e) {
+    return fail('保存失败，请稍后重试');
+  }
+}
+
+function getUser(id) { return publicUser(findUserIn(loadDb(), id)); }
+
+async function listUsers(opts) {
+  opts = opts || {};
+  const db = await prepareRead();
+  if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可查看用户列表');
+  const kw = String(opts.keyword || '').trim().toLowerCase();
+  const items = db.users.map(publicUser).filter(function (u) {
+    if (!kw) return true;
+    return (u.nickname || '').toLowerCase().indexOf(kw) > -1 ||
+      (u.studentId || '').toLowerCase().indexOf(kw) > -1 || u.id.toLowerCase().indexOf(kw) > -1;
+  });
+  return ok({ items: items, total: items.length });
+}
+
+async function banUser(userId, reason, days) {
+  try {
+    return await mutate(function (db) {
+      if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可执行此操作');
+      const target = findUserIn(db, userId);
+      if (!target) return fail('用户不存在');
+      if (protectedAccount(target)) return fail('不能封禁管理员账号');
+      const t = now();
+      const until = days && Number(days) > 0 ? t + Number(days) * DAY_MS : 0;
+      target.banned = { active: true, reason: String(reason || '违反社区规范').slice(0, 60), until: until };
+      target.sessionRevokedAt = t;
+      return ok({ user: publicUser(target) });
+    }, { reason: 'ban-user' });
+  } catch (e) {
+    return fail('保存失败，请稍后重试');
+  }
+}
+
+async function unbanUser(userId) {
+  try {
+    return await mutate(function (db) {
+      if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可执行此操作');
+      const target = findUserIn(db, userId);
+      if (!target) return fail('用户不存在');
+      target.banned = null;
+      return ok({ user: publicUser(target) });
+    }, { reason: 'unban-user' });
+  } catch (e) {
+    return fail('保存失败，请稍后重试');
+  }
+}
+
+async function resetUserProfile(userId) {
+  try {
+    return await mutate(function (db) {
+      if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可执行此操作');
+      const target = findUserIn(db, userId);
+      if (!target) return fail('用户不存在');
+      if (protectedAccount(target)) return fail('不能重置管理员资料');
+      target.avatar = '';
+      target.bio = '';
+      target.tags = [];
+      return ok({ user: publicUser(target) });
+    }, { reason: 'reset-profile' });
+  } catch (e) {
+    return fail('保存失败，请稍后重试');
+  }
+}
+
+function touchActive() {
+  const me = currentUserRaw();
+  if (!me) return false;
+  const userId = me.id;
+  const t = now();
+  setPendingActive(userId, t);
+  let committed = false;
+  mutate(function (db) {
+    const user = findUserIn(db, userId);
+    if (!user) return fail('用户不存在');
+    user.lastActiveAt = Math.max(user.lastActiveAt || 0, t);
+    return ok();
+  }, {
+    silent: true,
+    reason: 'active',
+    onCommit: function () { committed = true; clearPendingActive(userId, t); }
+  }).catch(function () {}).finally(function () {
+    if (!committed) clearPendingActive(userId, t);
+  });
+  return true;
+}
+
+function touchVisit() {
+  const me = currentUserRaw();
+  if (!me) return false;
+  const userId = me.id;
+  addPendingVisit(userId, 1);
+  let committed = false;
+  mutate(function (db) {
+    const user = findUserIn(db, userId);
+    if (!user) return fail('用户不存在');
     user.visitCount = (user.visitCount || 0) + 1;
-    writeSession({ userId: user.id, loginAt: t, remember: !!data.remember });
-    await persist(true);
-    emit('auth', { user: publicUser(user) });
-    emit('change');
-    return ok({ user: publicUser(user) });
-  }
-
-  function logout() {
-    clearSessionStorage();
-    emit('auth', { user: null });
-    emit('change');
     return ok();
-  }
+  }, {
+    silent: true,
+    reason: 'visit',
+    onCommit: function () { committed = true; addPendingVisit(userId, -1); }
+  }).catch(function () {}).finally(function () {
+    if (!committed) addPendingVisit(userId, -1);
+  });
+  return true;
+}
 
-  async function updateProfile(patch) {
-    patch = patch || {};
-    var db = loadDb();
-    var me = currentUserRaw();
-    if (!me) return fail('请先登录');
-    /* 先全部校验到局部变量，任一失败不修改内存状态 */
-    var next = {};
-    if (patch.nickname !== undefined) {
-      var nickname = String(patch.nickname || '').trim();
-      var err = validateNickname(nickname, db, me.id);
-      if (err) return fail(err);
-      next.nickname = nickname;
-    }
-    if (patch.avatar !== undefined) {
-      var avatar = String(patch.avatar || '');
-      if (avatar && !IMAGE_SRC_RE.test(avatar)) return fail('头像地址不合法');
-      if (avatar.length > 1.5 * 1024 * 1024) return fail('头像体积过大，请更换一张图片');
-      next.avatar = avatar;
-    }
-    if (patch.bio !== undefined) {
-      var bio = String(patch.bio || '').trim();
-      if (bio.length > 120) return fail('个性签名最多 120 字');
-      next.bio = bio;
-    }
-    if (patch.tags !== undefined) next.tags = normalizeTags(patch.tags);
-    var old = { nickname: me.nickname, avatar: me.avatar, bio: me.bio, tags: (me.tags || []).slice() };
-    Object.assign(me, next);
-    if (!await persist()) {
-      me.nickname = old.nickname;
-      me.avatar = old.avatar;
-      me.bio = old.bio;
-      me.tags = old.tags;
-      return fail('保存失败，请稍后重试');
-    }
-    emit('auth', { user: publicUser(me) });
-    return ok({ user: publicUser(me) });
+async function visitUser(targetId) {
+  try {
+    return await mutate(function (db) {
+      if (!targetId) return fail('缺少被访问用户 ID');
+      const target = findUserIn(db, targetId);
+      if (!target) return fail('用户不存在');
+      target.visitCount = (target.visitCount || 0) + 1;
+      return ok({ visitCount: target.visitCount });
+    }, { reason: 'visit-user' });
+  } catch (e) {
+    return fail('保存失败，请稍后重试');
   }
+}
 
-  async function changePassword(oldPassword, newPassword) {
-    var me = currentUserRaw();
-    if (!me) return fail('请先登录');
-    if (!oldPassword) return fail('请输入当前密码');
-    var err = validatePassword(String(newPassword || ''));
-    if (err) return fail(err);
-    var oldHash = await hashPassword(me.salt, String(oldPassword));
-    if (oldHash !== me.passwordHash) return fail('当前密码不正确');
-    var prevSalt = me.salt, prevHash = me.passwordHash;
-    var salt = genSalt();
-    var nextHash = await hashPassword(salt, String(newPassword));
-    me.salt = salt;
-    me.passwordHash = nextHash;
-    if (!await persist()) {
-      me.salt = prevSalt;
-      me.passwordHash = prevHash;
-      return fail('保存失败，请稍后重试');
-    }
-    return ok();
-  }
-
-  async function resetPasswordByStudentId(studentId, newPassword) {
-    var sid = String(studentId || '').trim();
-    if (!sid) return fail('请输入学号');
-    var err = validatePassword(String(newPassword || ''));
-    if (err) return fail(err);
-    var db = loadDb();
-    var user = null;
-    for (var i = 0; i < db.users.length; i++) {
-      if (db.users[i].studentId.toLowerCase() === sid.toLowerCase()) { user = db.users[i]; break; }
-    }
-    if (!user) return fail('未找到该学号对应的账号');
-    if (user.role === 'admin') return fail('管理员账号不支持自助重置密码');
-    var prev = { salt: user.salt, hash: user.passwordHash, loginFail: user.loginFail };
-    var salt = genSalt();
-    var nextHash = await hashPassword(salt, String(newPassword));
-    user.salt = salt;
-    user.passwordHash = nextHash;
-    user.loginFail = { count: 0, lockedUntil: 0 };
-    if (!await persist()) {
-      user.salt = prev.salt;
-      user.passwordHash = prev.hash;
-      user.loginFail = prev.loginFail;
-      return fail('保存失败，请稍后重试');
-    }
-    return ok({ user: publicUser(user) });
-  }
-
-  function getUser(id) {
-    var db = loadDb();
-    return publicUser(findUserIn(db, id));
-  }
-
-  function listUsers(opts) {
-    opts = opts || {};
-    var db = loadDb();
-    var me = currentUserRaw();
-    if (!isAdminUser(me)) return Promise.resolve(fail('无权限：仅管理员可查看用户列表'));
-    var kw = String(opts.keyword || '').trim().toLowerCase();
-    var items = db.users.map(publicUser).filter(function (u) {
-      if (!kw) return true;
-      return (u.nickname || '').toLowerCase().indexOf(kw) > -1 ||
-        (u.studentId || '').toLowerCase().indexOf(kw) > -1 ||
-        u.id.toLowerCase().indexOf(kw) > -1;
-    });
-    return Promise.resolve(ok({ items: items, total: items.length }));
-  }
-
-  async function banUser(userId, reason, days) {
-    var db = loadDb();
-    var me = currentUserRaw();
-    if (!isAdminUser(me)) return fail('无权限：仅管理员可执行此操作');
-    var target = findUserIn(db, userId);
-    if (!target) return fail('用户不存在');
-    if (protectedAccount(target)) return fail('不能封禁管理员账号');
-    var prev = target.banned;
-    var until = 0;
-    if (days && Number(days) > 0) until = now() + Number(days) * DAY_MS;
-    target.banned = { active: true, reason: String(reason || '违反社区规范').slice(0, 60), until: until };
-    if (!await persist()) {
-      target.banned = prev;
-      return fail('保存失败，请稍后重试');
-    }
-    return ok({ user: publicUser(target) });
-  }
-
-  async function unbanUser(userId) {
-    var db = loadDb();
-    var me = currentUserRaw();
-    if (!isAdminUser(me)) return fail('无权限：仅管理员可执行此操作');
-    var target = findUserIn(db, userId);
-    if (!target) return fail('用户不存在');
-    var prev = target.banned;
-    target.banned = null;
-    if (!await persist()) {
-      target.banned = prev;
-      return fail('保存失败，请稍后重试');
-    }
-    return ok({ user: publicUser(target) });
-  }
-
-  async function resetUserProfile(userId) {
-    var db = loadDb();
-    var me = currentUserRaw();
-    if (!isAdminUser(me)) return fail('无权限：仅管理员可执行此操作');
-    var target = findUserIn(db, userId);
-    if (!target) return fail('用户不存在');
-    if (protectedAccount(target)) return fail('不能重置管理员资料');
-    var prev = { avatar: target.avatar, bio: target.bio, tags: (target.tags || []).slice() };
-    target.avatar = '';
-    target.bio = '';
-    target.tags = [];
-    if (!await persist()) {
-      target.avatar = prev.avatar;
-      target.bio = prev.bio;
-      target.tags = prev.tags;
-      return fail('保存失败，请稍后重试');
-    }
-    return ok({ user: publicUser(target) });
-  }
-
-  function touchActive() {
-    var me = currentUserRaw();
-    if (!me) return false;
-    me.lastActiveAt = now();
-    persist(true);
-    return true;
-  }
-
-  function touchVisit() {
-    var me = currentUserRaw();
-    if (!me) return false;
-    me.visitCount = (me.visitCount || 0) + 1;
-    persist(true);
-    return true;
-  }
-
-  /* 为被访问的用户累计访问量（user.html 进入时调用；游客也可调用） */
-  async function visitUser(targetId) {
-    var db = loadDb();
-    if (!targetId) return fail('缺少被访问用户 ID');
-    var target = findUserIn(db, targetId);
-    if (!target) return fail('用户不存在');
-    var prev = target.visitCount || 0;
-    target.visitCount = prev + 1;
-    if (!await persist()) {
-      target.visitCount = prev;
-      return fail('保存失败，请稍后重试');
-    }
-    return ok({ visitCount: target.visitCount });
-  }
-
-export { register, login, logout, currentUser, updateProfile, changePassword, resetPasswordByStudentId, getUser, listUsers, banUser, unbanUser, resetUserProfile, touchActive, touchVisit, visitUser };
+export {
+  register, login, logout, currentUser, updateProfile, changePassword,
+  resetPasswordByStudentId, getUser, listUsers, banUser, unbanUser,
+  resetUserProfile, touchActive, touchVisit, visitUser
+};
