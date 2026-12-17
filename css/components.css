@@ -8,9 +8,13 @@
 /* ============================================================
    1. 应用壳层
    ============================================================ */
+/* 居中舞台：侧栏与主体作为一个整体居中；超过舞台宽度后两侧只留页面底色 */
 .cl-app {
   display: flex;
+  width: 100%;
+  max-width: var(--cl-stage-max);
   min-height: 100vh;
+  margin: 0 auto;
 }
 
 .cl-app-body {
@@ -19,37 +23,38 @@
   flex-direction: column;
   min-width: 0;
   min-height: 100vh;
-  margin-left: var(--cl-sidebar-w);
-  transition: margin-left var(--cl-dur) var(--cl-ease);
 }
 
 .cl-main {
   flex: 1;
   width: 100%;
-  max-width: var(--cl-content-max);
+  max-width: var(--cl-page-max);
   margin: 0 auto;
   padding: 24px;
 }
 
 .cl-main--home {
-  max-width: 1160px;
+  max-width: var(--cl-page-max);
 }
 
 /* ---------- 侧栏 ---------- */
 .cl-sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex: none;
   z-index: var(--cl-z-sidebar);
   display: flex;
   flex-direction: column;
   gap: 6px;
   width: var(--cl-sidebar-w);
+  height: 100vh;
+  height: 100dvh;
   padding: 20px 14px 16px;
   background: var(--cl-surface);
   border-right: 1px solid var(--cl-border);
   overflow-y: auto;
   overflow-x: hidden;
-  transition: width var(--cl-dur) var(--cl-ease), padding var(--cl-dur) var(--cl-ease);
 }
 
 .cl-brand {
@@ -196,10 +201,23 @@
   gap: 14px;
   height: var(--cl-topbar-h);
   padding: 0 24px;
+}
+
+/* 顶栏毛玻璃背景：固定铺满整个视口宽度（参考 B 站通栏顶栏），
+   内容仍约束在舞台内，左右与正文边界对齐 */
+.cl-topbar::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  height: var(--cl-topbar-h);
   background: var(--cl-glass);
   border-bottom: 1px solid var(--cl-border);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
+  pointer-events: none;
 }
 
 .cl-topbar-brand {
@@ -1102,7 +1120,7 @@ button.cl-chip:hover {
 /* ============================================================
    9. 响应式：平板图标轨 + 手机底部导航
    ============================================================ */
-@media (max-width: 1179px) and (min-width: 768px) {
+@media (max-width: 1279px) and (min-width: 768px) {
   .cl-sidebar {
     align-items: center;
     padding: 18px 10px 14px;
@@ -1162,9 +1180,6 @@ button.cl-chip:hover {
 @media (max-width: 767px) {
   .cl-sidebar {
     display: none;
-  }
-  .cl-app-body {
-    margin-left: 0;
   }
   .cl-main {
     padding: 16px 14px 92px;

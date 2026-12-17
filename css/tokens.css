@@ -65,6 +65,8 @@
   --cl-sidebar-w: 232px;
   --cl-topbar-h: 64px;
   --cl-content-max: 1280px;
+  /* 页面内容容器最大宽度（不含侧栏）；首页在下方覆盖为 640 + 24 + 300 + 48 = 1012px */
+  --cl-page-max: var(--cl-content-max);
   --cl-feed-max: 640px;
   --cl-rail-w: 300px;
 
@@ -112,14 +114,25 @@ html[data-theme="dark"] {
   --cl-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.6);
 }
 
-/* 平板：侧栏收窄为图标轨 */
-@media (max-width: 1179px) {
+/* 首页：主列 640 + 间距 24 + 右栏 300 + 主容器左右内边距 48 = 1012px */
+body[data-page="home"] {
+  --cl-page-max: calc(var(--cl-feed-max) + 24px + var(--cl-rail-w) + 48px);
+}
+
+/* 居中舞台：侧栏 + 内容容器作为整体居中，超宽屏两侧只留页面底色。
+   在 body 上计算，确保首页覆盖 --cl-page-max 后舞台宽度同步生效 */
+body {
+  --cl-stage-max: calc(var(--cl-page-max) + var(--cl-sidebar-w));
+}
+
+/* 统一断点第二档（≤1279px）：侧栏收窄为图标轨 */
+@media (max-width: 1279px) {
   :root {
     --cl-sidebar-w: 74px;
   }
 }
 
-/* 手机：侧栏隐藏，改为底部导航 */
+/* 统一断点第四档（≤767px）：侧栏隐藏，改为底部导航 */
 @media (max-width: 767px) {
   :root {
     --cl-sidebar-w: 0px;
