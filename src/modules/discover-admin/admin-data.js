@@ -1,15 +1,14 @@
 /* ============================================================
-   荔园圈 · 数据层 · 管理与草稿（js/store/admin.js）
+   荔园圈 · discover-admin 模块 · 数据层（src/modules/discover-admin/admin-data.js）
    负责人：高龙青（A）｜ 公共层，仅 A 维护，其他成员只读调用
-   说明：只向 SY.store 挂载本领域接口，对外 API 名称与行为保持不变；
-        内部共享函数由 js/store/core.js 提供。
+   说明：导出本领域接口，由 src/core/index.js 统一装配到 SY.store；对外 API 名称与行为保持不变；
+        内部共享能力由 src/core/store-core.js 提供；持久化统一走 core.persist（IndexedDB 优先）。
    ============================================================ */
 
-(function () {
-  'use strict';
+import { core } from '../../core/store-core.js';
 
-  var core = window.SY._storeCore;
-  var store = window.SY.store;
+
+
   var KEYS = core.KEYS, VALID_VISIBILITY = core.VALID_VISIBILITY, MAX_CONTENT = core.MAX_CONTENT,
       MAX_IMAGES = core.MAX_IMAGES, MAX_TOPICS = core.MAX_TOPICS, MAX_COMMENT = core.MAX_COMMENT,
       MAX_LOGIN_FAIL = core.MAX_LOGIN_FAIL, LOCK_MS = core.LOCK_MS, IMAGE_SRC_RE = core.IMAGE_SRC_RE,
@@ -74,7 +73,7 @@
     if (!post) return fail('动态不存在');
     post.status = 'taken_down';
     post.takedownReason = String(reason || '违反社区规范').slice(0, 60);
-    persist();
+    await persist();
     return ok({ post: enrichPost(db, post) });
   }
 
@@ -86,38 +85,36 @@
     if (!post) return fail('动态不存在');
     post.status = 'normal';
     delete post.takedownReason;
-    persist();
+    await persist();
     return ok({ post: enrichPost(db, post) });
   }
 
-  /* ---------- 草稿（publish.html 使用） ---------- */
+  /* ---------- 草稿（publish.html 使用，小体积同步读写） ---------- */
   function saveDraft(uid, draft) {
     if (!uid) return false;
-    try { localStorage.setItem(KEYS.DRAFT_PREFIX + uid, JSON.stringify(draft || {})); return true; }
-    catch (e) { return false; }
+    return core.localSet(KEYS.DRAFT_PREFIX + uid, JSON.stringify(draft || {}));
   }
   function getDraft(uid) {
     if (!uid) return null;
     try {
-      var raw = localStorage.getItem(KEYS.DRAFT_PREFIX + uid);
+      var raw = core.localGet(KEYS.DRAFT_PREFIX + uid);
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   }
   function clearDraft(uid) {
     if (!uid) return;
-    try { localStorage.removeItem(KEYS.DRAFT_PREFIX + uid); } catch (e) { /* ignore */ }
+    core.localRemove(KEYS.DRAFT_PREFIX + uid);
   }
 
   /* ---------- 重置演示数据 ---------- */
-  function resetDemo() {
+  async function resetDemo() {
     var db = resetDb();
     try {
-      localStorage.setItem(KEYS.DB, JSON.stringify(db));
-      localStorage.removeItem(KEYS.SEEN);
-      for (var i = localStorage.length - 1; i >= 0; i--) {
-        var k = localStorage.key(i);
-        if (k && k.indexOf(KEYS.DRAFT_PREFIX) === 0) localStorage.removeItem(k);
-      }
+      await persist(true);
+      core.localRemove(KEYS.SEEN);
+      core.localKeys().forEach(function (k) {
+        if (k && k.indexOf(KEYS.DRAFT_PREFIX) === 0) core.localRemove(k);
+      });
     } catch (e) { console.warn('[SY.store] resetDemo 写入失败', e); }
     var sid = sessionUserId();
     if (sid && !findUserIn(db, sid)) clearSessionStorage();
@@ -126,12 +123,4 @@
     return ok();
   }
 
-  /* 挂载到 SY.store */
-  store.adminStats = adminStats;
-  store.takeDownPost = takeDownPost;
-  store.restorePost = restorePost;
-  store.saveDraft = saveDraft;
-  store.getDraft = getDraft;
-  store.clearDraft = clearDraft;
-  store.resetDemo = resetDemo;
-})();
+export { adminStats, takeDownPost, restorePost, saveDraft, getDraft, clearDraft, resetDemo };

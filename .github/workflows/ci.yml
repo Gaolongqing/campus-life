@@ -13,83 +13,23 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 静态检查（JS 语法 / 页面壳层 / 本地资源引用 / 绝对路径 / 数据层边界）
-        run: |
-          python3 - <<'PY'
-          import os, re, sys, subprocess
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
-          errors = []
+      - name: 安装依赖
+        run: npm ci
 
-          # 1) JS 语法检查（node --check）
-          for root, dirs, files in os.walk('js'):
-              for f in sorted(files):
-                  if f.endswith('.js'):
-                      p = os.path.join(root, f)
-                      r = subprocess.run(['node', '--check', p], capture_output=True, text=True)
-                      if r.returncode != 0:
-                          errors.append(f'[JS 语法] {p}: {r.stderr.strip()}')
+      - name: 代码规范检查（ESLint）
+        run: npm run lint
 
-          # 2) 根目录每个页面必须保留壳层容器，且本地资源引用存在
-          required_ids = ['cl-sidebar', 'cl-topbar', 'cl-main', 'cl-bottomnav', 'cl-overlays']
-          for f in sorted(os.listdir('.')):
-              if not f.endswith('.html'):
-                  continue
-              html = open(f, encoding='utf-8').read()
-              for rid in required_ids:
-                  if f'id="{rid}"' not in html:
-                      errors.append(f'[壳层] {f}: 缺少 id="{rid}" 容器')
-              for m in re.finditer(r'(?:href|src)="([^"]+)"', html):
-                  url = m.group(1)
-                  if url.startswith(('http://', 'https://', '#', 'data:', 'mailto:', 'javascript:', 'tel:')):
-                      continue
-                  path = url.split('?')[0].split('#')[0]
-                  if not path:
-                      continue
-                  if not os.path.exists(path):
-                      errors.append(f'[资源] {f}: 引用的本地资源不存在 -> {url}')
+      - name: 项目结构与边界静态检查
+        run: npm run check
 
-          # 3) 仓库文本中禁止出现本机绝对路径
-          bad_patterns = [r'C:\\Users\\', r'C:/Users/', r'/Users/[A-Za-z0-9]', r'/home/[A-Za-z0-9]']
-          for root, dirs, files in os.walk('.'):
-              dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules', 'assets', '.github')]
-              for f in files:
-                  if not f.endswith(('.html', '.css', '.js', '.md', '.yml', '.yaml', '.svg')):
-                      continue
-                  p = os.path.join(root, f)
-                  text = open(p, encoding='utf-8', errors='ignore').read()
-                  for pat in bad_patterns:
-                      if re.search(pat, text):
-                          errors.append(f'[路径] {p}: 包含本机绝对路径，请改为相对路径')
+      - name: 数据层单元测试（IndexedDB 适配器）
+        run: npm test
 
-          # 4) 数据层边界：页面脚本（js/*.js，界面基础层 ui.js 与数据层入口 store.js 除外）禁止直接访问 localStorage/sessionStorage
-          for f in sorted(os.listdir('js')):
-              if not f.endswith('.js') or f in ('ui.js', 'store.js'):
-                  continue
-              p = os.path.join('js', f)
-              text = open(p, encoding='utf-8').read()
-              for kw in ('localStorage', 'sessionStorage'):
-                  if kw in text:
-                      errors.append(f'[边界] {p}: 页面脚本禁止直接使用 {kw}，业务数据请走 SY.store.*，界面状态请走 SY.ui.*')
-
-          # 5) store 模块引入齐全且顺序正确（core → auth → posts → social → discover → admin → store.js）
-          store_modules = [
-              'js/store/core.js', 'js/store/auth.js', 'js/store/posts.js',
-              'js/store/social.js', 'js/store/discover.js', 'js/store/admin.js', 'js/store.js',
-          ]
-          for f in sorted(os.listdir('.')):
-              if not f.endswith('.html'):
-                  continue
-              html = open(f, encoding='utf-8').read()
-              positions = [html.find(f'src="{m}"') for m in store_modules]
-              missing = [m for m, pos in zip(store_modules, positions) if pos == -1]
-              if missing:
-                  errors.append(f'[数据层] {f}: 缺少脚本引入 {missing}')
-              elif positions != sorted(positions):
-                  errors.append(f'[数据层] {f}: store 模块引入顺序不符合 core → auth → posts → social → discover → admin → store.js')
-
-          if errors:
-              print('CI 检查未通过：')
-              print('\n'.join(errors))
-              sys.exit(1)
-          print('CI 检查全部通过：JS 语法、页面壳层、资源引用、路径、数据层边界与脚本顺序均正常。')
-          PY
+      - name: 生产构建（Vite 多页面）
+        run: npm run build

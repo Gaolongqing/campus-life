@@ -1,15 +1,10 @@
 /* ============================================================
-   荔园圈 · 种子数据（js/seed.js）
+   荔园圈 · 种子数据（src/core/seed.js）
    负责人：高龙青（A）
-   暴露 window.SY.createSeed(now) → { users, follows, posts, meta }
+   导出 createSeed(now) → { users, follows, posts, meta }
    时间戳全部相对 now 生成，保证演示时永远显示“几分钟/几小时前”。
    种子账号默认密码统一为：Campus@2027
    ============================================================ */
-
-window.SY = window.SY || {};
-
-(function () {
-  'use strict';
 
   var HOUR = 3600 * 1000;
   var DAY = 24 * HOUR;
@@ -18,7 +13,7 @@ window.SY = window.SY || {};
    * 生成一份全新的种子数据
    * @param {number} [now] 基准时间戳（默认当前时间）
    */
-  function createSeed(now) {
+  export function createSeed(now) {
     now = typeof now === 'number' ? now : Date.now();
     var ago = function (h) { return Math.round(now - h * HOUR); };
 
@@ -537,5 +532,3 @@ window.SY = window.SY || {};
     };
   }
 
-  window.SY.createSeed = createSeed;
-})();

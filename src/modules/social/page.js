@@ -1,5 +1,5 @@
 /* ============================================================
-   荔园圈 · 个人主页 / 用户主页脚本（js/profile.js）
+   荔园圈 · 个人主页 / 用户主页脚本（src/modules/social/page.js）
    负责人：邓文锐（D）｜ profile.html / user.html?id=
    P0 仅挂载公共壳层；P1 实现：
      - profile.html：登录守卫、资料卡、编辑资料弹窗（updateProfile）、修改密码（changePassword）
@@ -9,15 +9,18 @@
      - 本人访问 user.html?id=自己 时跳转 profile.html
    ============================================================ */
 
-(function () {
-  'use strict';
+import { store } from '../../core/index.js';
+import { ui } from '../../components/ui.js';
 
-  function init() {
+  async function init() {
+    await store.ready();
     var page = document.body.getAttribute('data-page');
-    SY.ui.mountShell({ active: page === 'user' ? 'user' : 'profile' });
+    ui.mountShell({ active: page === 'user' ? 'user' : 'profile' });
     // TODO(D)：P1 在此实现个人主页 / 用户主页逻辑
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+  function boot() {
+    init().catch(function (e) { console.error('[page] 初始化失败', e); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();

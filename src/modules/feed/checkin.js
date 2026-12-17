@@ -1,18 +1,13 @@
 /* ============================================================
-   荔园圈 · 每日签到打卡组件（js/checkin.js）
+   荔园圈 · feed 模块 · 每日签到卡片（src/modules/feed/checkin.js）
    负责人：高龙青（A）｜ 首页右栏签到卡片，基于 SY.store.checkin / getCheckin
    ============================================================ */
 
-window.SY = window.SY || {};
-window.SY.pages = window.SY.pages || {};
+import { store } from '../../core/index.js';
+import { ui } from '../../components/ui.js';
 
-(function () {
-  'use strict';
-
-  async function render(el) {
+  export async function render(el) {
     if (!el) return;
-    var ui = SY.ui;
-    var store = SY.store;
     var me = store.currentUser();
     var res = await store.getCheckin();
     if (!res || !res.ok) return;
@@ -71,6 +66,3 @@ window.SY.pages = window.SY.pages || {};
       });
     }
   }
-
-  SY.pages.checkin = { render: render };
-})();

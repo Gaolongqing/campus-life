@@ -1,5 +1,5 @@
 /* ============================================================
-   荔园圈 · 管理员后台脚本（js/admin.js）
+   荔园圈 · 管理员后台脚本（src/modules/discover-admin/admin-page.js）
    负责人：张逸（E）｜ admin.html
    P0 仅挂载公共壳层；P1 实现：
      - 角色守卫：仅 role === 'admin' 可进入；游客跳 login.html?next=admin.html；学生无权限空状态
@@ -9,14 +9,17 @@
      - 重置演示数据：SY.store.resetDemo()（二次确认）
    ============================================================ */
 
-(function () {
-  'use strict';
+import { store } from '../../core/index.js';
+import { ui } from '../../components/ui.js';
 
-  function init() {
-    SY.ui.mountShell({ active: 'admin' });
+  async function init() {
+    await store.ready();
+    ui.mountShell({ active: 'admin' });
     // TODO(E)：P1 在此实现管理后台逻辑
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+  function boot() {
+    init().catch(function (e) { console.error('[page] 初始化失败', e); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();

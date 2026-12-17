@@ -5,49 +5,41 @@
 # 默认所有文件由组长把关
 *                               @Gaolongqing
 
-# 公共层（仅 A 维护，其他人只读调用；曾子煜任技术协办）
-/css/tokens.css                 @Gaolongqing
-/css/base.css                   @Gaolongqing
-/css/components.css             @Gaolongqing
-/js/seed.js                     @Gaolongqing
-/js/store/                      @Gaolongqing
-/js/store.js                    @Gaolongqing
-/js/ui.js                       @Gaolongqing
-/assets/                        @Gaolongqing
+# 工程配置 / 公共层 / 公共组件 / 静态资源 / 文档 / CI（仅 A 维护）
+/package.json                   @Gaolongqing
+/package-lock.json              @Gaolongqing
+/vite.config.js                 @Gaolongqing
+/eslint.config.js               @Gaolongqing
+/scripts/                       @Gaolongqing
+/tests/                         @Gaolongqing
+/src/core/                      @Gaolongqing
+/src/components/                @Gaolongqing
+/src/styles/                    @Gaolongqing
+/public/assets/                 @Gaolongqing
 /docs/                          @Gaolongqing
 /.github/                       @Gaolongqing
+
+# A · 首页信息流（高龙青 @Gaolongqing）
+/index.html                     @Gaolongqing
+/src/modules/feed/              @Gaolongqing
 
 # B · 用户系统（何宇迪 @heshao218）
 /login.html                     @heshao218
 /register.html                  @heshao218
 /forgot.html                    @heshao218
-/css/pages/auth.css             @heshao218
-/js/auth.js                     @heshao218
+/src/modules/auth/              @heshao218
 
 # C · 动态发布与详情（曾子煜 @awu123-create · 核心模块，公共层技术协办）
 /publish.html                   @awu123-create
 /post.html                      @awu123-create
-/css/pages/publish.css          @awu123-create
-/css/pages/post.css             @awu123-create
-/js/publish.js                  @awu123-create
-/js/post.js                     @awu123-create
+/src/modules/post/              @awu123-create
 
 # D · 个人主页与社交（邓文锐 @rainbow-dance）
 /profile.html                   @rainbow-dance
 /user.html                      @rainbow-dance
-/css/pages/profile.css          @rainbow-dance
-/js/profile.js                  @rainbow-dance
+/src/modules/social/            @rainbow-dance
 
 # E · 发现页与管理员后台（张逸 @toolate041）
 /discover.html                  @toolate041
 /admin.html                     @toolate041
-/css/pages/discover.css         @toolate041
-/css/pages/admin.css            @toolate041
-/js/discover.js                 @toolate041
-/js/admin.js                    @toolate041
-
-# A · 首页信息流（高龙青 @Gaolongqing）
-/index.html                     @Gaolongqing
-/css/pages/feed.css             @Gaolongqing
-/js/feed.js                     @Gaolongqing
-/js/checkin.js                  @Gaolongqing
+/src/modules/discover-admin/    @toolate041

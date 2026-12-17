@@ -10,5 +10,14 @@ desktop.ini
 .vscode/
 .idea/
 
+# 依赖与构建产物
+node_modules/
+dist/
+*.local
+
+# 测试与工具缓存
+coverage/
+.vite/
+
 # 报告截图目录保留空目录占位即可，不要忽略 .gitkeep
 !docs/report-shots/**/.gitkeep

@@ -1,15 +1,14 @@
 /* ============================================================
-   荔园圈 · 数据层 · 社交关系（js/store/social.js）
+   荔园圈 · social 模块 · 数据层（src/modules/social/data.js）
    负责人：高龙青（A）｜ 公共层，仅 A 维护，其他成员只读调用
-   说明：只向 SY.store 挂载本领域接口，对外 API 名称与行为保持不变；
-        内部共享函数由 js/store/core.js 提供。
+   说明：导出本领域接口，由 src/core/index.js 统一装配到 SY.store；对外 API 名称与行为保持不变；
+        内部共享能力由 src/core/store-core.js 提供；持久化统一走 core.persist（IndexedDB 优先）。
    ============================================================ */
 
-(function () {
-  'use strict';
+import { core } from '../../core/store-core.js';
 
-  var core = window.SY._storeCore;
-  var store = window.SY.store;
+
+
   var KEYS = core.KEYS, VALID_VISIBILITY = core.VALID_VISIBILITY, MAX_CONTENT = core.MAX_CONTENT,
       MAX_IMAGES = core.MAX_IMAGES, MAX_TOPICS = core.MAX_TOPICS, MAX_COMMENT = core.MAX_COMMENT,
       MAX_LOGIN_FAIL = core.MAX_LOGIN_FAIL, LOCK_MS = core.LOCK_MS, IMAGE_SRC_RE = core.IMAGE_SRC_RE,
@@ -39,7 +38,7 @@
     if (!target) return fail('用户不存在');
     if (!isFollowRow(db, me.id, targetId)) {
       db.follows.push({ followerId: me.id, followeeId: targetId, createdAt: now() });
-      persist();
+      await persist();
     }
     return ok({ following: true });
   }
@@ -50,7 +49,7 @@
     if (!me) return fail('请先登录');
     var before = db.follows.length;
     db.follows = db.follows.filter(function (f) { return !(f.followerId === me.id && f.followeeId === targetId); });
-    if (db.follows.length !== before) persist();
+    if (db.follows.length !== before) await persist();
     return ok({ following: false });
   }
 
@@ -144,12 +143,4 @@
     return ok({ items: items });
   }
 
-  /* 挂载到 SY.store */
-  store.follow = follow;
-  store.unfollow = unfollow;
-  store.isFollowing = isFollowing;
-  store.getFollowStats = getFollowStats;
-  store.getFollowers = getFollowers;
-  store.getFollowing = getFollowing;
-  store.getRecommendedUsers = getRecommendedUsers;
-})();
+export { follow, unfollow, isFollowing, getFollowStats, getFollowers, getFollowing, getRecommendedUsers };
