@@ -17,7 +17,7 @@
 - **工程形态**：`npm + Vite + ES Module` 多页面工程；按 5 人职责垂直划分 `src/modules/`，每人拥有自己的数据逻辑、页面逻辑与样式。
 - **不做的事**：不做真实后端、不接外部数据库服务、不做音视频上传（题目只要求图文动态，图片支持本地上传与链接两种来源）。
 
-**在线预览（GitHub Pages，开启后生效）**：<https://gaolongqing.github.io/campus-life/>
+**在线预览（GitHub Pages）**：<https://gaolongqing.github.io/campus-life/>（`main` 更新后由 GitHub Actions 自动构建部署）
 
 ---
 
