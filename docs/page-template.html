@@ -6,7 +6,7 @@
        2. body 的 data-page
        3. 引入的页面 CSS（css/pages/xxx.css）
        4. 引入的页面脚本（js/xxx.js），并改 mountShell 的 active
-     注意：不要修改 css/tokens.css、base.css、components.css、js/store.js、js/ui.js
+     注意：不要修改 css/tokens.css、base.css、components.css、js/store/*、js/store.js、js/ui.js；页面脚本禁止直接读写 localStorage，业务数据走 SY.store.*，界面能力走 SY.ui.*
      这些是公共资产，由高龙青（A）统一维护。
      ============================================================ -->
 <html lang="zh-CN" data-theme="light">
@@ -68,8 +68,14 @@
 
   <div id="cl-overlays"></div>
 
-  <!-- JS 引入顺序固定：seed → store → ui → （可选 checkin）→ 你的页面脚本 -->
+  <!-- JS 引入顺序固定：seed → store/core → auth → posts → social → discover → admin → store 入口 → ui → （可选 checkin）→ 你的页面脚本 -->
   <script src="js/seed.js"></script>
+  <script src="js/store/core.js"></script>
+  <script src="js/store/auth.js"></script>
+  <script src="js/store/posts.js"></script>
+  <script src="js/store/social.js"></script>
+  <script src="js/store/discover.js"></script>
+  <script src="js/store/admin.js"></script>
   <script src="js/store.js"></script>
   <script src="js/ui.js"></script>
   <!-- 把 feed 换成你的页面脚本：auth / publish / post / profile / discover / admin / feed -->
