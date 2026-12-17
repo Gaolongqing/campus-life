@@ -302,4 +302,19 @@ import { core } from '../../core/store-core.js';
     return true;
   }
 
-export { register, login, logout, currentUser, updateProfile, changePassword, resetPasswordByStudentId, getUser, listUsers, banUser, unbanUser, resetUserProfile, touchActive, touchVisit };
+  /* 为被访问的用户累计访问量（user.html 进入时调用；游客也可调用） */
+  async function visitUser(targetId) {
+    var db = loadDb();
+    if (!targetId) return fail('缺少被访问用户 ID');
+    var target = findUserIn(db, targetId);
+    if (!target) return fail('用户不存在');
+    var prev = target.visitCount || 0;
+    target.visitCount = prev + 1;
+    if (!await persist()) {
+      target.visitCount = prev;
+      return fail('保存失败，请稍后重试');
+    }
+    return ok({ visitCount: target.visitCount });
+  }
+
+export { register, login, logout, currentUser, updateProfile, changePassword, resetPasswordByStudentId, getUser, listUsers, banUser, unbanUser, resetUserProfile, touchActive, touchVisit, visitUser };

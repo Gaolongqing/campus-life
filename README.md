@@ -36,7 +36,7 @@ v2 基座已具备：
 - **工程化脚本**：`npm run dev`（本地开发）、`npm run build`（多页面生产构建）、`npm run preview`（本地预览构建产物）、`npm run lint`（ESLint 9）、`npm run check`（页面结构 / 资源 / 边界静态检查）、`npm test`（Node 内置测试 + `fake-indexeddb`）、`npm run verify`（一键执行全量检查与构建）。
 - **垂直模块**：`src/modules/feed`（A）、`auth`（B）、`post`（C）、`social`（D）、`discover-admin`（E），每个模块内自带数据接口、页面入口与样式。
 - **薄公共层**：`src/core/`（存储适配、事件总线、基础模型、校验与可见性规则、数据层装配）、`src/components/ui.js`（壳层、动态卡片、Toast、Modal、图片压缩等公共 UI）、`src/styles/`（设计令牌、基础样式、公共壳层样式）。
-- **IndexedDB 数据层**：主数据库 `campus-life`（对象仓库 `kv`，键 `sy_db_v1`），保留 `store` 全部 48 个对外接口（42 业务 + 6 基础）与返回值；首次打开自动从旧版 `localStorage.sy_db_v1` 迁移；IndexedDB 不可用时自动回退 `localStorage`。
+- **IndexedDB 数据层**：主数据库 `campus-life`（对象仓库 `kv`，键 `sy_db_v1`），保留 `store` 全部 49 个对外接口（43 业务 + 6 基础）与返回值；首次打开自动从旧版 `localStorage.sy_db_v1` 迁移；IndexedDB 不可用时自动回退 `localStorage`。
 - **首页信息流**：全站 / 关注 Tab、最新 / 最热排序、骨架屏、`IntersectionObserver` 无限加载、游客欢迎条、NEW 标记 + 最新动态跑马灯、右栏（每日签到卡 / 热门推荐 Top5 / 热门话题 / 推荐关注）。
 - **CI 与 Pages**：`.github/workflows/ci.yml` 在 PR / push main 时执行 lint → check → test → build；`.github/workflows/pages.yml` 自动构建并部署 `dist/`。
 

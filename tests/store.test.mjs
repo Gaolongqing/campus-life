@@ -78,6 +78,28 @@ test('账号：注册、登录冻结计数、记住我与退出', async () => {
   assert.ok(globalThis.sessionStorage.getItem('sy_session'));
 });
 
+test('会话：记住我 7 天有效，超过 7 天自动失效并清除', async () => {
+  const day = 24 * 3600 * 1000;
+  const remembered = await store.login({ studentId: '202499901', password: 'Test1234', remember: true });
+  assert.equal(remembered.ok, true, remembered.error);
+  const uid = store.currentUser().id;
+  assert.ok(globalThis.localStorage.getItem('sy_session'));
+
+  // 6 天内仍保持登录
+  globalThis.localStorage.setItem('sy_session', JSON.stringify({ userId: uid, loginAt: Date.now() - 6 * day, remember: true }));
+  assert.equal(store.currentUser().id, uid);
+
+  // 超过 7 天自动失效，且清除本地会话
+  globalThis.localStorage.setItem('sy_session', JSON.stringify({ userId: uid, loginAt: Date.now() - 8 * day, remember: true }));
+  assert.equal(store.currentUser(), null);
+  assert.equal(globalThis.localStorage.getItem('sy_session'), null);
+
+  // 重新登录，保证后续用例处于登录态
+  const again = await store.login({ studentId: '202499901', password: 'Test1234', remember: false });
+  assert.equal(again.ok, true, again.error);
+  assert.equal(store.currentUser().id, uid);
+});
+
 test('动态：发布、详情、点赞、收藏、转发、评论与关注', async () => {
   const created = await store.createPost({
     content: '测试动态：今天在荔园散步 #校园日常',
@@ -145,6 +167,30 @@ test('个人资料：updateProfile 校验失败不修改内存，也不会被后
   assert.equal(store.currentUser().nickname, '新昵称OK');
   const restored = await store.updateProfile({ nickname: before.nickname, bio: before.bio });
   assert.equal(restored.ok, true, restored.error);
+});
+
+test('访问量：visitUser 给被访问用户 +1，touchVisit 只给自己 +1', async () => {
+  const me = store.currentUser();
+  const db = await store.ready();
+  const target = db.users.find(u => u.role !== 'admin' && u.id !== me.id);
+  const beforeTarget = target.visitCount || 0;
+  const beforeMe = me.visitCount || 0;
+
+  const visited = await store.visitUser(target.id);
+  assert.equal(visited.ok, true, visited.error);
+  assert.equal(visited.visitCount, beforeTarget + 1);
+  assert.equal(store.getUser(target.id).visitCount, beforeTarget + 1);
+  assert.equal(store.currentUser().visitCount, beforeMe);
+  const persisted = await createIndexedDbAdapter({ indexedDB: globalThis.indexedDB }).load();
+  assert.equal(persisted.users.find(u => u.id === target.id).visitCount, beforeTarget + 1);
+
+  const missing = await store.visitUser('u_not_exist');
+  assert.equal(missing.ok, false);
+  const empty = await store.visitUser('');
+  assert.equal(empty.ok, false);
+
+  assert.equal(store.touchVisit(), true);
+  assert.equal(store.currentUser().visitCount, beforeMe + 1);
 });
 
 test('发现与后台：搜索、热门话题、签到、草稿、重置演示', async () => {

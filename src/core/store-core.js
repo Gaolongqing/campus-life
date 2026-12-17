@@ -32,6 +32,7 @@ const MAX_LOGIN_FAIL = 5;
 const LOCK_MS = 5 * 60 * 1000;
 const IMAGE_SRC_RE = /^(data:image\/(png|jpe?g|webp|gif);base64,|https?:\/\/|\/?assets\/)/i;
 const DAY_MS = 24 * 3600 * 1000;
+const SESSION_TTL = 7 * DAY_MS;
 
 const listeners = {};
 let _db = null;
@@ -285,7 +286,12 @@ function readSession() {
     const raw = localGet(KEYS.SESSION) || sessionGet(KEYS.SESSION);
     if (!raw) return null;
     const s = JSON.parse(raw);
-    return (s && s.userId) ? s : null;
+    if (!s || !s.userId) return null;
+    if (s.remember && (!s.loginAt || now() - s.loginAt > SESSION_TTL)) {
+      clearSessionStorage();
+      return null;
+    }
+    return s;
   } catch (e) { return null; }
 }
 function writeSession(session) {
@@ -446,7 +452,7 @@ function resetDb() {
 /* 供各领域模块导入的共享内核句柄 */
 const core = {
   KEYS, VALID_VISIBILITY, MAX_CONTENT, MAX_IMAGES, MAX_TOPICS, MAX_TAGS, MAX_COMMENT,
-  MAX_LOGIN_FAIL, LOCK_MS, IMAGE_SRC_RE, DAY_MS,
+  MAX_LOGIN_FAIL, LOCK_MS, IMAGE_SRC_RE, DAY_MS, SESSION_TTL,
   now, clone, genId, ok, fail, emit, on, off, onPublic, offPublic,
   hashPassword, genSalt,
   initStore, ready, storageMode, persist, loadDb, resetDb,
