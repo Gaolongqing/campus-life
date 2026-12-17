@@ -6,25 +6,29 @@ import { core } from '../../core/store-core.js';
 
 const {
   now, ok, fail, prepareRead, mutate, loadDb,
-  findUserIn, publicUser, currentUserRaw,
-  isFollowRow, isMutualIn, resolveViewerId
+  findUserIn, publicUser, currentUserRaw, isUserBanned,
+  addPendingVisit, isFollowRow, isMutualIn, resolveViewerId
 } = core;
+
+function getUser(id) { return publicUser(findUserIn(loadDb(), id)); }
 
 async function follow(targetId) {
   try {
     return await mutate(function (db, ctx) {
+      if (typeof targetId !== 'string' || !targetId.trim()) return fail('缺少关注目标');
+      const cleanTargetId = targetId.trim();
       const me = currentUserRaw(db);
       if (!me) return fail('登录后才能关注');
-      if (!targetId || targetId === me.id) return fail('不能关注自己');
-      if (!findUserIn(db, targetId)) return fail('用户不存在');
-      if (!isFollowRow(db, me.id, targetId)) {
-        db.follows.push({ followerId: me.id, followeeId: targetId, createdAt: now() });
+      if (cleanTargetId === me.id) return fail('不能关注自己');
+      if (!findUserIn(db, cleanTargetId)) return fail('用户不存在');
+      if (!isFollowRow(db, me.id, cleanTargetId)) {
+        db.follows.push({ followerId: me.id, followeeId: cleanTargetId, createdAt: now() });
         return ok({ following: true });
       }
       ctx.skipCommit();
       return ok({ following: true });
     }, { reason: 'follow' });
-  } catch (e) {
+  } catch {
     return fail('保存失败：本地存储空间不足');
   }
 }
@@ -42,7 +46,7 @@ async function unfollow(targetId) {
       db.follows = next;
       return ok({ following: false });
     }, { reason: 'unfollow' });
-  } catch (e) {
+  } catch {
     return fail('保存失败：本地存储空间不足');
   }
 }
@@ -92,39 +96,122 @@ async function getFollowing(userId) {
   return ok({ items: items, total: items.length });
 }
 
+function parsePositiveInt(value) {
+  const parsed = typeof value === 'number'
+    ? (Number.isInteger(value) ? value : Math.floor(value))
+    : (typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : NaN;
+}
+
 async function getRecommendedUsers(limit) {
-  limit = Math.max(1, parseInt(limit, 10) || 3);
+  const parsedLimit = parsePositiveInt(limit);
+  limit = Number.isFinite(parsedLimit) ? Math.min(20, parsedLimit) : 3;
   const db = await prepareRead();
   const uid = resolveViewerId(db, undefined);
-  const followerCount = {};
-  const followingCount = {};
+  const me = uid ? findUserIn(db, uid) : null;
+  const t = now();
+  const followerCount = Object.create(null);
+  const followingByUser = new Map();
   db.follows.forEach(function (f) {
     followerCount[f.followeeId] = (followerCount[f.followeeId] || 0) + 1;
-    followingCount[f.followerId] = (followingCount[f.followerId] || 0) + 1;
+    if (!followingByUser.has(f.followerId)) followingByUser.set(f.followerId, new Set());
+    followingByUser.get(f.followerId).add(f.followeeId);
   });
-  const myFollowing = {};
-  if (uid) db.follows.forEach(function (f) { if (f.followerId === uid) myFollowing[f.followeeId] = true; });
+  const myFollowing = followingByUser.get(uid) || new Set();
+  const myTags = new Set((me && Array.isArray(me.tags) ? me.tags : []).map(function (tag) {
+    return String(tag).toLowerCase();
+  }));
   const candidates = db.users.filter(function (u) {
-    if (u.role === 'admin') return false;
+    if (u.role === 'admin' || isUserBanned(u, t)) return false;
     if (uid && u.id === uid) return false;
-    if (uid && myFollowing[u.id]) return false;
+    if (uid && myFollowing.has(u.id)) return false;
     return true;
   }).map(function (u) {
     let mutual = 0;
-    if (uid) {
-      db.follows.forEach(function (f) {
-        if (f.followerId === uid && f.followeeId !== u.id && isFollowRow(db, u.id, f.followeeId)) mutual++;
+    const candidateFollowing = followingByUser.get(u.id);
+    if (uid && candidateFollowing) {
+      myFollowing.forEach(function (followeeId) {
+        if (candidateFollowing.has(followeeId)) mutual++;
       });
     }
-    return { user: u, mutual: mutual, score: mutual * 10 + (followerCount[u.id] || 0) * 2 + 1 };
-  }).sort(function (a, b) { return b.score - a.score; }).slice(0, limit);
+    const commonTags = [];
+    const seenTags = new Set();
+    (u.tags || []).forEach(function (tag) {
+      const key = String(tag).toLowerCase();
+      if (myTags.has(key) && !seenTags.has(key)) {
+        seenTags.add(key);
+        commonTags.push(tag);
+      }
+    });
+    return {
+      user: u,
+      mutual: mutual,
+      commonTags: commonTags,
+      socialScore: mutual * 10 + (followerCount[u.id] || 0) * 2
+    };
+  }).sort(function (a, b) {
+    return b.commonTags.length - a.commonTags.length ||
+      b.socialScore - a.socialScore ||
+      (b.user.lastActiveAt || 0) - (a.user.lastActiveAt || 0) ||
+      a.user.id.localeCompare(b.user.id);
+  }).slice(0, limit);
   const items = candidates.map(function (candidate) {
     const user = publicUser(candidate.user);
     user.followerCount = followerCount[candidate.user.id] || 0;
-    user.reason = candidate.mutual > 0 ? candidate.mutual + ' 位共同关注' : user.followerCount > 0 ? user.followerCount + ' 人关注' : '新加入荔园圈';
+    user.commonTags = candidate.commonTags;
+    user.reason = candidate.commonTags.length > 0
+      ? ('共同兴趣：' + candidate.commonTags.slice(0, 2).join(' · '))
+      : candidate.mutual > 0
+        ? (candidate.mutual + ' 位共同关注')
+        : user.followerCount > 0
+          ? (user.followerCount + ' 人关注')
+          : '新加入荔园圈';
     return user;
   });
   return ok({ items: items });
 }
 
-export { follow, unfollow, isFollowing, getFollowStats, getFollowers, getFollowing, getRecommendedUsers };
+function touchVisit() {
+  const me = currentUserRaw();
+  if (!me) return false;
+  const userId = me.id;
+  addPendingVisit(userId, 1);
+  let committed = false;
+  mutate(function (db) {
+    const user = findUserIn(db, userId);
+    if (!user) return fail('用户不存在');
+    user.visitCount = (user.visitCount || 0) + 1;
+    return ok();
+  }, {
+    silent: true,
+    reason: 'visit',
+    onCommit: function () { committed = true; addPendingVisit(userId, -1); }
+  }).catch(function () {}).finally(function () {
+    if (!committed) addPendingVisit(userId, -1);
+  });
+  return true;
+}
+
+async function visitUser(targetId) {
+  try {
+    return await mutate(function (db, ctx) {
+      if (typeof targetId !== 'string' || !targetId.trim()) return fail('缺少被访问用户 ID');
+      const target = findUserIn(db, targetId.trim());
+      if (!target) return fail('用户不存在');
+      const me = currentUserRaw(db);
+      if (me && me.id === target.id) {
+        ctx.skipCommit();
+        return ok({ visitCount: target.visitCount });
+      }
+      target.visitCount = (target.visitCount || 0) + 1;
+      return ok({ visitCount: target.visitCount });
+    }, { silent: true, reason: 'visit-user' });
+  } catch {
+    return fail('保存失败，请稍后重试');
+  }
+}
+
+export {
+  getUser, follow, unfollow, isFollowing, getFollowStats, getFollowers,
+  getFollowing, getRecommendedUsers, touchVisit, visitUser
+};
