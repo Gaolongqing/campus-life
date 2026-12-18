@@ -15,7 +15,6 @@ const STUDENT_ID_RE = /^[A-Za-z0-9]{5,20}$/;
 const MAX_TAGS = 5;
 const MAX_TAG_LEN = 12;
 const TAG_SUGGESTIONS = ['摄影', 'Citywalk', '音乐', '运动', '读书', '美食', '电影', '旅行', '学习', '宠物', '游戏', '手作'];
-const AUTH_PAGES = ['login', 'register', 'forgot'];
 
 /* ---------------- 通用工具 ---------------- */
 function $(id) {
@@ -125,22 +124,23 @@ function passwordStrength(value) {
   return { level: 'weak', label: '弱' };
 }
 
-function safeNext(raw) {
-  const s = String(raw || '').trim();
-  if (!s || s.length > 200) return '';
-  if (/[\r\n\\]/.test(s)) return '';
-  const path = s.split(/[?#]/)[0];
-  if (!/^[A-Za-z0-9_-]+\.html$/.test(path)) return '';
-  if (/^(login|register|forgot)\.html$/i.test(path)) return '';
-  return s;
+function currentAuthNext() {
+  try {
+    return ui.sanitizeNext(new URLSearchParams(location.search).get('next'));
+  } catch {
+    return '';
+  }
 }
 
-function nextTarget() {
-  try {
-    const raw = new URLSearchParams(location.search).get('next');
-    return safeNext(raw) || 'index.html';
-  } catch (e) {
-    return 'index.html';
+function syncAuthLinks(next) {
+  next = ui.sanitizeNext(next);
+  if (next === 'index.html') next = '';
+  const links = document.querySelectorAll('.auth-card a[href]');
+  for (let i = 0; i < links.length; i++) {
+    const href = links[i].getAttribute('href');
+    if (href === 'login.html') links[i].href = next ? ui.loginHref(next) : 'login.html';
+    else if (href === 'register.html') links[i].href = next ? 'register.html?next=' + encodeURIComponent(next) : 'register.html';
+    else if (href === 'forgot.html') links[i].href = next ? 'forgot.html?next=' + encodeURIComponent(next) : 'forgot.html';
   }
 }
 
@@ -203,7 +203,11 @@ function initLogin() {
   function syncForgotHref() {
     if (!forgotLink) return;
     const v = sid.value.trim();
-    forgotLink.href = v ? 'forgot.html?studentId=' + encodeURIComponent(v) : 'forgot.html';
+    const next = currentAuthNext();
+    const params = [];
+    if (v) params.push('studentId=' + encodeURIComponent(v));
+    if (next && next !== 'index.html') params.push('next=' + encodeURIComponent(next));
+    forgotLink.href = 'forgot.html' + (params.length ? '?' + params.join('&') : '');
   }
   sid.addEventListener('input', syncForgotHref);
   syncForgotHref();
@@ -306,8 +310,8 @@ function initLogin() {
         stopLockTimer();
         setAlert(alertEl, '登录成功，正在跳转…', 'success');
         submit.textContent = '登录成功';
-        const target = nextTarget();
-        setTimeout(function () { location.href = target; }, 280);
+        const target = currentAuthNext() || 'index.html';
+        setTimeout(function () { location.replace(target); }, 280);
         return;
       }
       setLoading(submit, false);
@@ -600,7 +604,7 @@ function initRegister() {
     cropState.startY = e.clientY;
     cropState.startOffX = cropState.offX;
     cropState.startOffY = cropState.offY;
-    try { cropCanvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    try { cropCanvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
   });
   cropCanvas.addEventListener('pointermove', function (e) {
     if (!cropState.dragging) return;
@@ -613,7 +617,7 @@ function initRegister() {
   function endDrag(e) {
     if (!cropState.dragging) return;
     cropState.dragging = false;
-    try { cropCanvas.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    try { cropCanvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
   }
   cropCanvas.addEventListener('pointerup', endDrag);
   cropCanvas.addEventListener('pointercancel', endDrag);
@@ -638,6 +642,7 @@ function initRegister() {
     ui.toast('头像已裁剪', 'success');
   });
   document.addEventListener('keydown', function (e) {
+    if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || document.querySelector('.cl-modal-backdrop')) return;
     if (e.key === 'Escape' && cropEl && !cropEl.hidden) closeCrop();
   });
 
@@ -671,10 +676,11 @@ function initRegister() {
         tags: tags.slice()
       });
       if (res && res.ok) {
-        setAlert(alertEl, '注册成功，已自动登录，正在进入首页…', 'success');
+        setAlert(alertEl, '注册成功，已自动登录，正在跳转…', 'success');
         submit.textContent = '注册成功';
         ui.toast('注册成功，已自动登录', 'success');
-        setTimeout(function () { location.href = 'index.html'; }, 320);
+        const target = currentAuthNext() || 'index.html';
+        setTimeout(function () { location.replace(target); }, 320);
         return;
       }
       setLoading(submit, false);
@@ -719,7 +725,7 @@ function initForgot() {
   try {
     const prefill = new URLSearchParams(location.search).get('studentId');
     if (prefill && !sid.value) sid.value = prefill.trim().slice(0, 20);
-  } catch (e) { /* ignore */ }
+  } catch { /* ignore */ }
 
   function setStep(n) {
     if (!stepsEl) return;
@@ -798,11 +804,9 @@ function initForgot() {
 async function init() {
   await store.ready();
   const page = document.body.getAttribute('data-page');
-  if (AUTH_PAGES.indexOf(page) > -1 && store.currentUser()) {
-    location.replace('index.html');
-    return;
-  }
-  ui.mountShell({ active: '' });
+  const shell = ui.mountShell({ active: '', access: 'guest' });
+  if (!shell.canAccess) return;
+  syncAuthLinks(currentAuthNext());
   if (page === 'login') initLogin();
   else if (page === 'register') initRegister();
   else if (page === 'forgot') initForgot();

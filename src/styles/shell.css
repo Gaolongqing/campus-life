@@ -23,6 +23,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 100vh;
+  border-right: 1px solid var(--cl-border);
 }
 
 .cl-main {
@@ -53,6 +54,7 @@
   padding: 20px 14px 16px;
   background: var(--cl-surface);
   border-right: 1px solid var(--cl-border);
+  border-left: 1px solid var(--cl-border);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -201,23 +203,10 @@
   gap: 14px;
   height: var(--cl-topbar-h);
   padding: 0 24px;
-}
-
-/* 顶栏毛玻璃背景：固定铺满整个视口宽度（参考 B 站通栏顶栏），
-   内容仍约束在舞台内，左右与正文边界对齐 */
-.cl-topbar::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: -1;
-  height: var(--cl-topbar-h);
   background: var(--cl-glass);
   border-bottom: 1px solid var(--cl-border);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
-  pointer-events: none;
 }
 
 .cl-topbar-brand {
@@ -972,6 +961,7 @@ button.cl-chip:hover {
 .cl-modal {
   width: min(440px, 100%);
   max-height: 86vh;
+  max-height: 86dvh;
   padding: 22px;
   overflow: auto;
   background: var(--cl-surface);
@@ -1145,7 +1135,7 @@ button.cl-chip:hover {
     padding: 0;
   }
   .cl-nav-item.is-active::before {
-    left: -14px;
+    left: -13px;
   }
   .cl-sidebar-foot {
     width: 100%;
@@ -1181,8 +1171,11 @@ button.cl-chip:hover {
   .cl-sidebar {
     display: none;
   }
+  .cl-app-body {
+    border-right: 0;
+  }
   .cl-main {
-    padding: 16px 14px 92px;
+    padding: 16px 14px calc(88px + env(safe-area-inset-bottom, 0px));
   }
   .cl-topbar {
     gap: 8px;
@@ -1225,8 +1218,8 @@ button.cl-chip:hover {
     display: flex;
     align-items: center;
     justify-content: space-around;
-    height: 62px;
-    padding-bottom: env(safe-area-inset-bottom, 0);
+    height: calc(62px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     background: var(--cl-glass);
     border-top: 1px solid var(--cl-border);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -1262,7 +1255,7 @@ button.cl-chip:hover {
     border-radius: 50%;
     box-shadow: 0 6px 16px var(--cl-primary-ring);
   }
-  .cl-bottomnav-publish span {
+  .cl-bottomnav-publish span:not(.cl-ic) {
     display: none;
   }
   .cl-bottomnav-publish.is-active {
