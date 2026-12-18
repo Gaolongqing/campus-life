@@ -45,6 +45,10 @@ import { core } from '../core/store-core.js';
   );
 
   var AVATAR_PALETTE = ['#d98a7f', '#c9a26a', '#8fae8b', '#7f9cb5', '#a58fc2', '#c98fa8'];
+  var APP_PAGES = ['index.html', 'publish.html', 'post.html', 'profile.html', 'user.html', 'discover.html', 'admin.html'];
+  var AUTH_PAGES = ['login.html', 'register.html', 'forgot.html'];
+  var INITIAL_FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([data-modal-close]), a[href], [tabindex]:not([tabindex="-1"])';
+  var FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
   /* ---------------- 基础工具 ---------------- */
   function esc(s) {
@@ -56,35 +60,89 @@ import { core } from '../core/store-core.js';
     return '<span class="' + (cls || 'cl-ic') + '" aria-hidden="true">' + (ICONS[name] || '') + '</span>';
   }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
-  function formatDateTime(ts) {
+  function validDate(ts) {
+    if (typeof ts !== 'number' && typeof ts !== 'string') return null;
     var d = new Date(ts);
+    return Number.isFinite(d.getTime()) ? d : null;
+  }
+  function formatDateTime(ts) {
+    var d = validDate(ts);
+    if (!d) return '时间未知';
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
   function timeAgo(ts) {
-    var diff = Date.now() - ts;
+    var d = validDate(ts);
+    if (!d) return '时间未知';
+    var diff = Date.now() - d.getTime();
     if (diff < 0) diff = 0;
     if (diff < 60 * 1000) return '刚刚';
     if (diff < 3600 * 1000) return Math.floor(diff / 60000) + ' 分钟前';
     if (diff < 24 * 3600 * 1000) return Math.floor(diff / 3600000) + ' 小时前';
-    var d = new Date(ts);
     if (diff < 48 * 3600 * 1000) return '昨天 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     if (diff < 7 * 24 * 3600 * 1000) return Math.floor(diff / 86400000) + ' 天前';
     var n = new Date();
     if (d.getFullYear() === n.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日';
     return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
   }
+  function safeImageSrc(src) {
+    if (typeof src !== 'string') return '';
+    var s = src.trim();
+    if (!s || /\s|\\/.test(s)) return '';
+    if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s)) return s;
+    if (/(?:^|\/)\.\.(?:\/|$|[?#])/.test(s)) return '';
+    s = s.replace(/^(?:\.\/|\/)assets\//, 'assets/');
+    if (/^https?:\/\//i.test(s) || /^assets\/.+/.test(s)) return s;
+    return '';
+  }
   function avatar(user, size) {
     if (!user) return '';
     size = size || 'md';
-    var name = user.nickname || '同学';
+    var name = String(user.nickname || '同学');
     var cls = 'cl-avatar cl-avatar--' + size;
-    if (user.avatar) {
-      return '<img class="' + cls + '" src="' + esc(user.avatar) + '" alt="' + esc(name) + '的头像" loading="lazy">';
+    var src = safeImageSrc(user.avatar);
+    if (src) {
+      return '<img class="' + cls + '" src="' + esc(src) + '" alt="' + esc(name) + '的头像" loading="lazy">';
     }
     var sum = 0;
     for (var i = 0; i < name.length; i++) sum += name.charCodeAt(i);
     var color = AVATAR_PALETTE[sum % AVATAR_PALETTE.length];
-    return '<span class="' + cls + '" style="--cl-avatar-bg:' + color + '" aria-hidden="true">' + esc(name.slice(0, 1)) + '</span>';
+    var first = Array.from(name.trim() || '同学')[0];
+    return '<span class="' + cls + '" style="--cl-avatar-bg:' + color + '" aria-hidden="true">' + esc(first) + '</span>';
+  }
+  function sanitizeNext(raw) {
+    if (typeof raw !== 'string') return '';
+    var s = raw.trim();
+    if (!s || s.length > 1024 || /[\u0000-\u001F\u007F\\]/.test(s) || s.charAt(0) === '/') return '';
+    try {
+      var u = new URL(s, 'https://campus.invalid/app/');
+      if (u.origin !== 'https://campus.invalid' || !u.pathname.startsWith('/app/')) return '';
+      var file = u.pathname.slice('/app/'.length);
+      if (APP_PAGES.indexOf(file) === -1) return '';
+      return file + u.search + u.hash;
+    } catch {
+      return '';
+    }
+  }
+  function currentNext(loc) {
+    if (loc === undefined) loc = typeof location !== 'undefined' ? location : null;
+    if (!loc) return 'index.html';
+    var pathname = typeof loc.pathname === 'string' ? loc.pathname : '/';
+    var seg = pathname.split('/').pop() || 'index.html';
+    var search = typeof loc.search === 'string' ? loc.search : '';
+    var hash = typeof loc.hash === 'string' ? loc.hash : '';
+    if (AUTH_PAGES.indexOf(seg.toLowerCase()) > -1) {
+      try {
+        return sanitizeNext(new URLSearchParams(search).get('next')) || 'index.html';
+      } catch {
+        return 'index.html';
+      }
+    }
+    return sanitizeNext(seg + search + hash) || 'index.html';
+  }
+  function loginHref(target) {
+    if (target === undefined) target = currentNext();
+    var clean = sanitizeNext(target);
+    return clean && clean !== 'index.html' ? 'login.html?next=' + encodeURIComponent(clean) : 'login.html';
   }
 
   /* ---------------- 主题 ---------------- */
@@ -92,7 +150,7 @@ import { core } from '../core/store-core.js';
     try {
       var v = core.localGet(THEME_KEY);
       return (v === 'light' || v === 'dark' || v === 'system') ? v : 'system';
-    } catch (e) { return 'system'; }
+    } catch { return 'system'; }
   }
   function resolveTheme(pref) {
     if (pref === 'dark') return 'dark';
@@ -127,6 +185,12 @@ import { core } from '../core/store-core.js';
   function initThemeWatcher() {
     if (_themeWatcherBound) return;
     _themeWatcherBound = true;
+    window.addEventListener('storage', function (e) {
+      if (e.key === THEME_KEY || e.key === null) {
+        applyTheme();
+        syncThemeButtons();
+      }
+    });
     if (!window.matchMedia) return;
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
     var handler = function () { if (getThemePref() === 'system') applyTheme('system'); };
@@ -142,7 +206,7 @@ import { core } from '../core/store-core.js';
       wrap.id = 'cl-toast-wrap';
       wrap.className = 'cl-toast-wrap';
       wrap.setAttribute('aria-live', 'polite');
-      document.body.appendChild(wrap);
+      (document.getElementById('cl-overlays') || document.body).appendChild(wrap);
     }
     var el = document.createElement('div');
     el.className = 'cl-toast' + (type === 'success' ? ' cl-toast--success' : type === 'error' ? ' cl-toast--error' : '');
@@ -155,12 +219,68 @@ import { core } from '../core/store-core.js';
   }
 
   /* ---------------- Modal ---------------- */
+  var _modalStack = [];
+  var _modalKeyBound = false;
+  var _bodyOverflow = '';
+
+  function bindOverlayKeyboard() {
+    if (_modalKeyBound) return;
+    _modalKeyBound = true;
+    document.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
+      if (e.key === 'Escape') {
+        if (e.repeat) return;
+        if (_modalStack.length) {
+          _modalStack[_modalStack.length - 1].close();
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        var openMenus = document.querySelectorAll('.cl-menu.is-open');
+        if (openMenus.length) {
+          var menuWrap = openMenus[openMenus.length - 1].closest('.cl-menu-wrap');
+          var toggle = menuWrap && menuWrap.querySelector('[data-action="toggle-menu"]');
+          closeAllMenus();
+          if (toggle && typeof toggle.focus === 'function') toggle.focus();
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+        return;
+      }
+      if (e.key !== 'Tab' || !_modalStack.length) return;
+      var modalEl = _modalStack[_modalStack.length - 1].wrap.querySelector('.cl-modal');
+      if (!modalEl) return;
+      var focusable = Array.from(modalEl.querySelectorAll(FOCUSABLE));
+      if (!focusable.length) {
+        e.preventDefault();
+        modalEl.focus();
+        return;
+      }
+      var first = focusable[0];
+      var last = focusable[focusable.length - 1];
+      var active = document.activeElement;
+      var outside = !modalEl.contains(active);
+      if (e.shiftKey && (active === first || outside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || outside)) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
+  function closeAllModals() {
+    while (_modalStack.length) _modalStack[_modalStack.length - 1].close(false);
+  }
+
   function modal(opts) {
     opts = opts || {};
+    bindOverlayKeyboard();
     var wrap = document.createElement('div');
     wrap.className = 'cl-modal-backdrop';
     wrap.innerHTML =
-      '<div class="cl-modal" role="dialog" aria-modal="true" aria-label="' + esc(opts.title || '对话框') + '">' +
+      '<div class="cl-modal" role="dialog" aria-modal="true" aria-label="' + esc(opts.title || '对话框') + '" tabindex="-1">' +
         '<div class="cl-modal-head">' +
           '<h3 class="cl-modal-title">' + esc(opts.title || '') + '</h3>' +
           '<button type="button" class="cl-icon-btn" data-modal-close aria-label="关闭">' + icon('close') + '</button>' +
@@ -168,24 +288,63 @@ import { core } from '../core/store-core.js';
         '<div class="cl-modal-body">' + (opts.bodyHtml || '') + '</div>' +
         (opts.actionsHtml ? '<div class="cl-modal-actions">' + opts.actionsHtml + '</div>' : '') +
       '</div>';
-    document.body.appendChild(wrap);
-
+    var triggerEl = document.activeElement;
     var closed = false;
-    function close() {
+    var entry = { wrap: wrap, close: close };
+    var appEl = document.querySelector('.cl-app');
+    if (!_modalStack.length) {
+      _bodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      if (appEl) appEl.inert = true;
+    } else {
+      _modalStack[_modalStack.length - 1].wrap.inert = true;
+    }
+    _modalStack.push(entry);
+    (document.getElementById('cl-overlays') || document.body).appendChild(wrap);
+
+    function close(restoreFocus) {
       if (closed) return;
+      var index = _modalStack.indexOf(entry);
+      if (index === -1) return;
+      while (_modalStack.length - 1 > index) _modalStack[_modalStack.length - 1].close(false);
       closed = true;
-      document.removeEventListener('keydown', onKey);
-      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      try {
+        if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      } finally {
+        var currentIndex = _modalStack.indexOf(entry);
+        if (currentIndex > -1) _modalStack.splice(currentIndex, 1);
+        if (_modalStack.length) {
+          _modalStack[_modalStack.length - 1].wrap.inert = false;
+        } else {
+          if (appEl) appEl.inert = false;
+          document.body.style.overflow = _bodyOverflow;
+        }
+        if (restoreFocus !== false && triggerEl && triggerEl.isConnected && typeof triggerEl.focus === 'function') {
+          triggerEl.focus();
+        }
+      }
       if (typeof opts.onClose === 'function') opts.onClose();
     }
-    function onKey(e) { if (e.key === 'Escape') close(); }
-    document.addEventListener('keydown', onKey);
+
+    var backdropDown = false;
+    var downEvent = typeof window !== 'undefined' && 'PointerEvent' in window ? 'pointerdown' : 'mousedown';
+    wrap.addEventListener(downEvent, function (e) { backdropDown = e.target === wrap; });
     wrap.addEventListener('click', function (e) {
-      if (e.target === wrap || (e.target.closest && e.target.closest('[data-modal-close]'))) close();
+      var shouldClose = e.target === wrap && backdropDown;
+      backdropDown = false;
+      if (shouldClose || (e.target.closest && e.target.closest('[data-modal-close]'))) close();
     });
-    var firstInput = wrap.querySelector('input, textarea, select, button:not([data-modal-close])');
-    if (firstInput && firstInput.focus) { try { firstInput.focus(); } catch (e) { /* ignore */ } }
-    if (typeof opts.onMount === 'function') opts.onMount(wrap, close);
+    var firstInput = wrap.querySelector(INITIAL_FOCUSABLE);
+    var focusTarget = firstInput || wrap.querySelector('[data-modal-close]') || wrap.querySelector('.cl-modal');
+    if (focusTarget && focusTarget.focus) { try { focusTarget.focus(); } catch { /* ignore */ } }
+    if (typeof opts.onMount === 'function') {
+      try {
+        opts.onMount(wrap, close);
+      } catch (err) {
+        close(false);
+        throw err;
+      }
+    }
     return { el: wrap, close: close };
   }
 
@@ -193,7 +352,7 @@ import { core } from '../core/store-core.js';
     opts = opts || {};
     return new Promise(function (resolve) {
       var answered = false;
-      var m = modal({
+      modal({
         title: opts.title || '请确认',
         bodyHtml: '<p style="margin:0">' + esc(opts.message || '') + '</p>',
         actionsHtml:
@@ -205,20 +364,18 @@ import { core } from '../core/store-core.js';
           el.querySelector('[data-act="ok"]').addEventListener('click', function () { answered = true; close(); resolve(true); });
         }
       });
-      return m;
     });
   }
 
-  function requireLogin(message) {
+  function requireLogin(message, opts) {
     if (store.currentUser()) return true;
-    var seg = location.pathname.split('/').pop() || '';
-    var next = (/\.html$/i.test(seg) ? seg : 'index.html') + location.search;
+    var target = opts && opts.next !== undefined ? opts.next : currentNext();
     modal({
       title: '登录后即可继续',
       bodyHtml: '<p style="margin:0">' + esc(message || '登录后即可参与互动。') + '</p>',
       actionsHtml:
         '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-act="cancel">再看看</button>' +
-        '<a class="cl-btn cl-btn--primary cl-btn--sm" href="login.html?next=' + encodeURIComponent(next) + '">去登录</a>',
+        '<a class="cl-btn cl-btn--primary cl-btn--sm" href="' + loginHref(target) + '">去登录</a>',
       onMount: function (el, close) {
         el.querySelector('[data-act="cancel"]').addEventListener('click', close);
       }
@@ -228,9 +385,13 @@ import { core } from '../core/store-core.js';
 
   /* ---------------- 动态卡片 ---------------- */
   function imageList(post) {
-    var imgs = (post.images || []).map(function (i) { return typeof i === 'string' ? i : i && i.src; }).filter(Boolean).slice(0, 9);
-    var cover = parseInt(post.coverIndex, 10);
-    if (cover > 0 && cover < imgs.length) {
+    var source = Array.isArray(post && post.images) ? post.images : [];
+    var imgs = source.map(function (i) {
+      return safeImageSrc(typeof i === 'string' ? i : i && i.src);
+    }).filter(Boolean).slice(0, 9);
+    var coverValue = post && post.coverIndex;
+    var cover = (typeof coverValue === 'number' || typeof coverValue === 'string') ? Number(coverValue) : NaN;
+    if (Number.isInteger(cover) && cover > 0 && cover < imgs.length) {
       var picked = imgs.splice(cover, 1)[0];
       imgs.unshift(picked);
     }
@@ -242,14 +403,20 @@ import { core } from '../core/store-core.js';
     var viewer = store.currentUser();
     var author = post.author || { id: post.authorId, nickname: '未知用户', avatar: '' };
     var isOwn = !!(viewer && viewer.id === post.authorId);
-    var liked = !!(viewer && (post.likes || []).indexOf(viewer.id) > -1);
-    var favorited = !!(viewer && (post.favorites || []).indexOf(viewer.id) > -1);
+    var likes = Array.isArray(post.likes) ? post.likes : [];
+    var favorites = Array.isArray(post.favorites) ? post.favorites : [];
+    var topics = Array.isArray(post.topics) ? post.topics : [];
+    var comments = Array.isArray(post.comments) ? post.comments : [];
+    var liked = !!(viewer && likes.indexOf(viewer.id) > -1);
+    var favorited = !!(viewer && favorites.indexOf(viewer.id) > -1);
     var imgs = imageList(post);
     var visText = post.visibility === 'friends' ? '仅好友可见' : post.visibility === 'private' ? '仅自己可见' : '';
     var visHtml = visText ? '<span class="cl-vis-chip">' + icon('lock') + visText + '</span>' : '';
-    var edited = post.updatedAt && post.createdAt && (post.updatedAt - post.createdAt > 5000) ? '<span class="cl-dot">已编辑</span>' : '';
-    var topicsHtml = (post.topics && post.topics.length)
-      ? '<div class="cl-post-topics">' + post.topics.map(function (t) {
+    var createdDate = validDate(post.createdAt);
+    var updatedDate = validDate(post.updatedAt);
+    var edited = createdDate && updatedDate && updatedDate.getTime() - createdDate.getTime() > 5000 ? '<span class="cl-dot">已编辑</span>' : '';
+    var topicsHtml = topics.length
+      ? '<div class="cl-post-topics">' + topics.map(function (t) {
           return '<a class="cl-chip cl-chip--topic" href="discover.html?topic=' + encodeURIComponent(t) + '">' + esc(t) + '</a>';
         }).join('') + '</div>'
       : '';
@@ -259,17 +426,19 @@ import { core } from '../core/store-core.js';
           return '<a href="post.html?id=' + encodeURIComponent(post.id) + '" aria-label="查看动态大图 ' + (i + 1) + '"><img src="' + esc(src) + '" alt="动态配图 ' + (i + 1) + '" loading="lazy"></a>';
         }).join('') + '</div>'
       : '';
-    var favCount = (post.favorites || []).length;
+    var favCount = favorites.length;
+    var authorHref = isOwn ? 'profile.html' : 'user.html?id=' + encodeURIComponent(post.authorId);
+    var timeHtml = '<time' + (createdDate ? ' datetime="' + createdDate.toISOString() + '"' : '') + ' title="' + esc(formatDateTime(post.createdAt)) + '">' + timeAgo(post.createdAt) + '</time>';
 
     return '' +
       '<article class="cl-postcard' + (imgs.length ? '' : ' cl-postcard--text') + '" data-post-id="' + esc(post.id) + '">' +
         '<header class="cl-post-head">' +
           '<div class="cl-post-author">' +
-            '<a class="cl-post-avatar-link" href="user.html?id=' + encodeURIComponent(post.authorId) + '" aria-label="查看 ' + esc(author.nickname) + ' 的主页">' + avatar(author, 'md') + '</a>' +
+            '<a class="cl-post-avatar-link" href="' + authorHref + '" aria-label="查看 ' + esc(author.nickname) + ' 的主页">' + avatar(author, 'md') + '</a>' +
             '<div class="cl-post-who">' +
-              '<a class="cl-post-name" href="user.html?id=' + encodeURIComponent(post.authorId) + '">' + esc(author.nickname) + '</a>' +
+              '<a class="cl-post-name" href="' + authorHref + '">' + esc(author.nickname) + '</a>' +
               '<div class="cl-post-meta">' +
-                '<time datetime="' + new Date(post.createdAt).toISOString() + '" title="' + esc(formatDateTime(post.createdAt)) + '">' + timeAgo(post.createdAt) + '</time>' +
+                timeHtml +
                 visHtml + edited +
                 (opts.isNew ? '<span class="cl-badge-new">NEW</span>' : '') +
               '</div>' +
@@ -281,8 +450,8 @@ import { core } from '../core/store-core.js';
         topicsHtml +
         imgHtml +
         '<footer class="cl-post-actions">' +
-          '<button type="button" class="cl-action cl-action--like' + (liked ? ' is-liked' : '') + '" data-action="like" data-id="' + esc(post.id) + '" aria-pressed="' + (liked ? 'true' : 'false') + '" aria-label="点赞">' + icon('heart') + '<span data-like-count>' + (post.likes || []).length + '</span></button>' +
-          '<a class="cl-action" href="post.html?id=' + encodeURIComponent(post.id) + '" aria-label="查看评论">' + icon('comment') + '<span>' + (post.comments || []).length + '</span></a>' +
+          '<button type="button" class="cl-action cl-action--like' + (liked ? ' is-liked' : '') + '" data-action="like" data-id="' + esc(post.id) + '" aria-pressed="' + (liked ? 'true' : 'false') + '" aria-label="点赞">' + icon('heart') + '<span data-like-count>' + likes.length + '</span></button>' +
+          '<a class="cl-action" href="post.html?id=' + encodeURIComponent(post.id) + '" aria-label="查看评论">' + icon('comment') + '<span>' + comments.length + '</span></a>' +
           '<button type="button" class="cl-action cl-action--fav' + (favorited ? ' is-active' : '') + '" data-action="favorite" data-id="' + esc(post.id) + '" aria-pressed="' + (favorited ? 'true' : 'false') + '" aria-label="收藏">' + icon('bookmark') + '<span data-fav-count>' + (favCount > 0 ? favCount : '收藏') + '</span></button>' +
           '<span class="cl-action-spacer"></span>' +
           '<span class="cl-post-viewall"><a class="cl-link" href="post.html?id=' + encodeURIComponent(post.id) + '">查看详情</a></span>' +
@@ -335,18 +504,19 @@ import { core } from '../core/store-core.js';
     return items;
   }
 
-  function renderSidebar(me, active) {
+  function renderSidebar(me, active, next) {
     var links = navItems(me).map(function (it) {
       var isActive = it.key === active;
-      return '<a class="cl-nav-item' + (isActive ? ' is-active' : '') + '" href="' + it.href + '"' + (isActive ? ' aria-current="page"' : '') + '>' +
+      return '<a class="cl-nav-item' + (isActive ? ' is-active' : '') + '" href="' + it.href + '" title="' + esc(it.label) + '" aria-label="' + esc(it.label) + '"' + (isActive ? ' aria-current="page"' : '') + '>' +
         '<span class="cl-nav-icon" aria-hidden="true">' + (ICONS[it.icon] || '') + '</span>' +
         '<span class="cl-nav-label">' + it.label + '</span></a>';
     }).join('');
+    var registerHref = next && next !== 'index.html' ? 'register.html?next=' + encodeURIComponent(next) : 'register.html';
     var foot = me
-      ? '<a class="cl-side-user" href="profile.html" title="' + esc(me.nickname) + '">' + avatar(me, 'sm') +
+      ? '<a class="cl-side-user" href="profile.html" title="' + esc(me.nickname) + '" aria-label="我的主页（' + esc(me.nickname) + '）">' + avatar(me, 'sm') +
           '<span class="cl-side-user-info"><span class="cl-side-user-name">' + esc(me.nickname) + '</span>' +
           '<span class="cl-side-user-role">' + (me.role === 'admin' ? '管理员' : '学号 ' + esc(me.studentId)) + '</span></span></a>'
-      : '<div class="cl-side-auth"><a class="cl-btn cl-btn--ghost cl-btn--sm" href="login.html">登录</a><a class="cl-btn cl-btn--ink cl-btn--sm" href="register.html">注册</a></div>';
+      : '<div class="cl-side-auth"><a class="cl-btn cl-btn--ghost cl-btn--sm" href="' + loginHref(next) + '">登录</a><a class="cl-btn cl-btn--ink cl-btn--sm" href="' + registerHref + '">注册</a></div>';
     return '' +
       '<a class="cl-brand" href="index.html" aria-label="荔园圈首页">' +
         '<img class="cl-brand-logo" src="assets/logo.svg" alt=""><span class="cl-brand-name">荔园圈</span>' +
@@ -361,21 +531,22 @@ import { core } from '../core/store-core.js';
   function renderUserMenu(me) {
     return '' +
       '<div class="cl-menu-wrap">' +
-        '<button type="button" class="cl-avatar-btn" data-action="toggle-menu" aria-haspopup="true" aria-expanded="false" aria-label="用户菜单">' + avatar(me, 'md') + '</button>' +
-        '<div class="cl-menu" id="cl-user-menu" role="menu">' +
+        '<button type="button" class="cl-avatar-btn" data-action="toggle-menu" aria-haspopup="true" aria-expanded="false" aria-controls="cl-user-menu" aria-label="用户菜单">' + avatar(me, 'md') + '</button>' +
+        '<div class="cl-menu" id="cl-user-menu">' +
           '<div class="cl-menu-user"><div class="cl-menu-user-name">' + esc(me.nickname) + '</div>' +
           '<div class="cl-menu-user-id">' + (me.role === 'admin' ? '管理员' : '学号 ' + esc(me.studentId)) + '</div></div>' +
           '<div class="cl-menu-sep"></div>' +
-          '<a class="cl-menu-item" role="menuitem" href="profile.html">' + icon('user') + '我的主页</a>' +
-          '<a class="cl-menu-item" role="menuitem" href="profile.html?tab=favorites">' + icon('bookmark') + '我的收藏</a>' +
-          (me.role === 'admin' ? '<a class="cl-menu-item" role="menuitem" href="admin.html">' + icon('shield') + '管理后台</a>' : '') +
+          '<a class="cl-menu-item" href="profile.html">' + icon('user') + '我的主页</a>' +
+          '<a class="cl-menu-item" href="profile.html?tab=favorites">' + icon('bookmark') + '我的收藏</a>' +
+          (me.role === 'admin' ? '<a class="cl-menu-item" href="admin.html">' + icon('shield') + '管理后台</a>' : '') +
           '<div class="cl-menu-sep"></div>' +
-          '<button type="button" class="cl-menu-item cl-menu-item--danger" role="menuitem" data-action="logout">' + icon('logout') + '退出登录</button>' +
+          '<button type="button" class="cl-menu-item cl-menu-item--danger" data-action="logout">' + icon('logout') + '退出登录</button>' +
         '</div>' +
       '</div>';
   }
 
-  function renderTopbar(me) {
+  function renderTopbar(me, next) {
+    var registerHref = next && next !== 'index.html' ? 'register.html?next=' + encodeURIComponent(next) : 'register.html';
     return '' +
       '<a class="cl-brand cl-topbar-brand" href="index.html" aria-label="荔园圈首页">' +
         '<img class="cl-brand-logo" src="assets/logo.svg" alt=""><span class="cl-brand-name">荔园圈</span>' +
@@ -389,42 +560,241 @@ import { core } from '../core/store-core.js';
         '<button type="button" class="cl-icon-btn cl-topbar-theme" data-action="theme-cycle"><span class="cl-ic" data-theme-icon></span></button>' +
         (me
           ? renderUserMenu(me)
-          : '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="login.html">登录</a><a class="cl-btn cl-btn--ink cl-btn--sm cl-topbar-register" href="register.html">注册</a>') +
+          : '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="' + loginHref(next) + '">登录</a><a class="cl-btn cl-btn--ink cl-btn--sm cl-topbar-register" href="' + registerHref + '">注册</a>') +
       '</div>';
   }
 
   function renderBottomNav(me, active) {
-    var profileActive = active === 'profile' || active === 'user' || active === 'favorites';
+    var profileActive = active === 'profile' || active === 'favorites';
     return '' +
-      '<a class="cl-bottomnav-item' + (active === 'home' ? ' is-active' : '') + '" href="index.html">' + icon('home') + '<span>首页</span></a>' +
-      '<a class="cl-bottomnav-item' + (active === 'discover' ? ' is-active' : '') + '" href="discover.html">' + icon('compass') + '<span>发现</span></a>' +
-      '<a class="cl-bottomnav-item cl-bottomnav-publish' + (active === 'publish' ? ' is-active' : '') + '" href="publish.html" aria-label="发布动态">' + icon('plus') + '<span>发布</span></a>' +
-      '<a class="cl-bottomnav-item' + (profileActive ? ' is-active' : '') + '" href="' + (me ? 'profile.html' : 'login.html') + '">' + icon('user') + '<span>我的</span></a>';
+      '<a class="cl-bottomnav-item' + (active === 'home' ? ' is-active' : '') + '" href="index.html"' + (active === 'home' ? ' aria-current="page"' : '') + '>' + icon('home') + '<span>首页</span></a>' +
+      '<a class="cl-bottomnav-item' + (active === 'discover' ? ' is-active' : '') + '" href="discover.html"' + (active === 'discover' ? ' aria-current="page"' : '') + '>' + icon('compass') + '<span>发现</span></a>' +
+      '<a class="cl-bottomnav-item cl-bottomnav-publish' + (active === 'publish' ? ' is-active' : '') + '" href="publish.html" aria-label="发布动态"' + (active === 'publish' ? ' aria-current="page"' : '') + '>' + icon('plus') + '<span>发布</span></a>' +
+      '<a class="cl-bottomnav-item' + (profileActive ? ' is-active' : '') + '" href="' + (me ? 'profile.html' : loginHref('profile.html')) + '"' + (profileActive ? ' aria-current="page"' : '') + '>' + icon('user') + '<span>我的</span></a>';
   }
 
-  function mountShell(opts) {
-    opts = opts || {};
-    var active = opts.active || 'home';
-    applyTheme();
-    initThemeWatcher();
-    var me = store.currentUser();
+  function defaultAccess(page) {
+    if (page === 'login' || page === 'register' || page === 'forgot') return 'guest';
+    if (page === 'publish' || page === 'profile') return 'authenticated';
+    if (page === 'admin') return 'admin';
+    return 'public';
+  }
+
+  function defaultActive(page) {
+    return ['home', 'discover', 'publish', 'profile', 'user', 'admin'].indexOf(page) > -1 ? page : '';
+  }
+
+  function renderShell(me, active, next, page) {
     var sidebarEl = document.getElementById('cl-sidebar');
     var topbarEl = document.getElementById('cl-topbar');
     var bottomEl = document.getElementById('cl-bottomnav');
-    if (sidebarEl) sidebarEl.innerHTML = renderSidebar(me, active);
-    if (topbarEl) topbarEl.innerHTML = renderTopbar(me);
+    if (sidebarEl) sidebarEl.innerHTML = renderSidebar(me, active, next);
+    if (topbarEl) topbarEl.innerHTML = renderTopbar(me, next);
     if (bottomEl) bottomEl.innerHTML = renderBottomNav(me, active);
-    syncThemeButtons();
-    bindGlobalDelegation();
-    if (topbarEl && document.body.getAttribute('data-page') === 'discover') {
+    if (topbarEl && page === 'discover') {
       try {
         var q = new URLSearchParams(location.search).get('q');
         var input = topbarEl.querySelector('.cl-search input');
         if (q && input) input.value = q;
-      } catch (e) { /* ignore */ }
+      } catch { /* ignore */ }
     }
-    if (me) { try { store.touchActive(); } catch (e) { /* ignore */ } }
+  }
+
+  function redrawShellUser(user) {
+    var state = _shellSync;
+    if (!state) return;
+    var topbarEl = document.getElementById('cl-topbar');
+    var oldInput = topbarEl && topbarEl.querySelector('.cl-search input');
+    var inputState = oldInput ? {
+      value: oldInput.value,
+      focused: document.activeElement === oldInput,
+      start: oldInput.selectionStart,
+      end: oldInput.selectionEnd
+    } : null;
+    renderShell(user, state.active, currentNext(), state.page);
+    syncThemeButtons();
+    var newInput = topbarEl && topbarEl.querySelector('.cl-search input');
+    if (inputState && newInput) {
+      newInput.value = inputState.value;
+      if (inputState.focused) {
+        newInput.focus();
+        try {
+          if (typeof inputState.start === 'number' && typeof inputState.end === 'number') {
+            newInput.setSelectionRange(inputState.start, inputState.end);
+          }
+        } catch { /* ignore */ }
+      }
+    }
+  }
+
+  function userSnapshot(user) {
+    if (!user) return { id: null, role: null, summary: '||||' };
+    return {
+      id: user.id,
+      role: user.role,
+      summary: [user.id, user.role, user.nickname, user.avatar, user.studentId].map(function (value) {
+        return value == null ? '' : String(value);
+      }).join('|')
+    };
+  }
+
+  function hasDirtyMainInput() {
+    var main = document.getElementById('cl-main');
+    if (!main) return false;
+    var fields = main.querySelectorAll('textarea, [contenteditable], input');
+    var textTypes = ['text', 'password', 'email', 'number', 'tel', 'url', 'date', 'datetime-local', 'month', 'time', 'week'];
+    for (var i = 0; i < fields.length; i++) {
+      var field = fields[i];
+      if (field.tagName === 'TEXTAREA' && String(field.value || '').length) return true;
+      if (field.hasAttribute('contenteditable') && field.getAttribute('contenteditable') !== 'false' && String(field.textContent || '').length) return true;
+      if (field.tagName === 'INPUT') {
+        var type = String(field.getAttribute('type') || 'text').toLowerCase();
+        if (type !== 'search' && textTypes.indexOf(type) > -1 && String(field.value || '').length) return true;
+      }
+    }
+    return false;
+  }
+
+  function requestedAuthNext() {
+    try {
+      return sanitizeNext(new URLSearchParams(location.search).get('next')) || 'index.html';
+    } catch {
+      return 'index.html';
+    }
+  }
+
+  var _shellSync = null;
+  var _shellSyncBound = false;
+  var _sessionExpiryTimer = null;
+
+  function scheduleSessionExpiryCheck() {
+    if (_sessionExpiryTimer !== null) {
+      clearTimeout(_sessionExpiryTimer);
+      _sessionExpiryTimer = null;
+    }
+    var session;
+    try { session = core.readSession(); } catch { return; }
+    if (!session || session.remember !== true) return;
+    var remaining = session.loginAt + core.SESSION_TTL - Date.now();
+    if (remaining > 24 * 3600 * 1000) return;
+    _sessionExpiryTimer = setTimeout(function () {
+      _sessionExpiryTimer = null;
+      checkShellSession();
+    }, Math.max(0, remaining));
+  }
+
+  function checkShellSession(payload) {
+    var state = _shellSync;
+    if (!state || state.suspend) return;
+    if (state.access === 'guest' && payload && payload.source === 'local' && (payload.reason === 'login' || payload.reason === 'register')) {
+      state.suspend = true;
+      return;
+    }
+    var nextUser;
+    try { nextUser = store.currentUser(); } catch { return; }
+    var previous = state.user;
+    var next = userSnapshot(nextUser);
+    state.user = next;
+    scheduleSessionExpiryCheck();
+
+    if (previous.id === next.id && previous.role === next.role) {
+      if (previous.summary === next.summary) return;
+      redrawShellUser(nextUser);
+      return;
+    }
+
+    closeAllModals();
+    closeAllMenus();
+    if (state.access === 'guest' && nextUser) {
+      location.replace(requestedAuthNext());
+      return;
+    }
+    if (state.access === 'admin') {
+      if (!nextUser) location.replace(loginHref(currentNext()));
+      else if (nextUser.role !== 'admin') location.replace('index.html');
+      else location.reload();
+      return;
+    }
+    if (state.access === 'authenticated') {
+      if (state.page !== 'profile' && hasDirtyMainInput()) {
+        redrawShellUser(nextUser);
+        toast('登录状态已在其他页面变更，请先保存草稿或重新登录', 'error', 4000);
+      } else if (!nextUser) {
+        location.replace(loginHref(currentNext()));
+      } else {
+        location.reload();
+      }
+      return;
+    }
+    if (hasDirtyMainInput()) {
+      redrawShellUser(nextUser);
+      toast('登录状态已在其他页面变更，请注意核对当前账号', '', 3600);
+    } else {
+      location.reload();
+    }
+  }
+
+  function bindShellSynchronizer(context, me) {
+    _shellSync = {
+      page: context.page,
+      active: context.active,
+      access: context.access,
+      user: userSnapshot(me),
+      suspend: false
+    };
+    scheduleSessionExpiryCheck();
+    if (_shellSyncBound) return;
+    _shellSyncBound = true;
+    store.on('auth', checkShellSession);
+    store.on('change', checkShellSession);
+    window.addEventListener('pageshow', checkShellSession);
+    window.addEventListener('focus', checkShellSession);
+    window.addEventListener('storage', function (e) {
+      if (e.key === core.KEYS.SESSION || e.key === null) checkShellSession();
+    });
+    document.addEventListener('visibilitychange', checkShellSession);
+  }
+
+  function mountShell(opts) {
+    opts = opts || {};
+    applyTheme();
+    initThemeWatcher();
+    var page = (document.body && document.body.getAttribute('data-page')) || '';
+    var access = (opts && opts.access) || defaultAccess(page);
+    var active = opts && opts.active !== undefined && opts.active !== null ? String(opts.active) : defaultActive(page);
+    try {
+      if (page === 'profile' && active === 'profile' && new URLSearchParams(location.search).get('tab') === 'favorites') active = 'favorites';
+    } catch { /* ignore */ }
+    var me = store.currentUser();
+    if (access === 'guest' && me) {
+      location.replace(requestedAuthNext());
+      return { user: me, canAccess: false };
+    }
+    if ((access === 'authenticated' || access === 'admin') && !me) {
+      location.replace(loginHref(currentNext()));
+      return { user: null, canAccess: false };
+    }
+
+    var adminDenied = access === 'admin' && me.role !== 'admin';
+    renderShell(me, active, currentNext(), page);
+    if (adminDenied) {
+      var main = document.getElementById('cl-main');
+      if (main) {
+        main.innerHTML = '<div class="cl-page-head"><div><h1 class="cl-page-title">管理后台</h1>' +
+          '<p class="cl-page-sub">仅管理员可访问管理后台</p></div></div>' +
+          emptyState({
+            title: '无访问权限',
+            desc: '仅管理员可访问管理后台。',
+            actionHtml: '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">返回首页</a>'
+          });
+      }
+    }
+    syncThemeButtons();
+    bindGlobalDelegation();
+    bindShellSynchronizer({ page: page, active: active, access: access }, me);
+    if (me) { try { store.touchActive(); } catch { /* ignore */ } }
     document.documentElement.classList.add('cl-shell-ready');
+    return { user: me, canAccess: !adminDenied };
   }
 
   /* ---------------- 全局事件委托 ---------------- */
@@ -445,9 +815,22 @@ import { core } from '../core/store-core.js';
     toast('主题已切换为「' + themeMeta(next).label + '」');
   }
 
+  function lockAction(btn) {
+    if (btn.dataset.busy === '1') return false;
+    btn.dataset.busy = '1';
+    btn.disabled = true;
+    return true;
+  }
+
+  function unlockAction(btn) {
+    delete btn.dataset.busy;
+    btn.disabled = false;
+  }
+
   function bindGlobalDelegation() {
     if (_delegationBound) return;
     _delegationBound = true;
+    bindOverlayKeyboard();
 
     /* 图片加载失败兜底 */
     document.addEventListener('error', function (e) {
@@ -464,6 +847,14 @@ import { core } from '../core/store-core.js';
 
       /* 点击菜单外部关闭菜单 */
       if (!target.closest('.cl-menu-wrap')) closeAllMenus();
+
+      var publishLink = target.closest('a[href="publish.html"]');
+      if (publishLink && publishLink.closest('#cl-topbar, #cl-sidebar, #cl-bottomnav') && !store.currentUser()) {
+        e.preventDefault();
+        closeAllMenus();
+        requireLogin('登录后即可发布图文动态。', { next: 'publish.html' });
+        return;
+      }
 
       var btn = target.closest('[data-action]');
       if (!btn) return;
@@ -488,77 +879,105 @@ import { core } from '../core/store-core.js';
       }
 
       if (action === 'logout') {
-        closeAllMenus();
-        var yes = await confirmDialog({ title: '退出登录？', message: '退出后将以游客身份继续浏览，随时可以重新登录。', confirmText: '退出登录', danger: true });
-        if (!yes) return;
-        store.logout();
-        toast('已退出登录', 'success');
-        setTimeout(function () { location.reload(); }, 350);
+        if (!lockAction(btn)) return;
+        try {
+          closeAllMenus();
+          var yes = await confirmDialog({ title: '退出登录？', message: '退出后将以游客身份继续浏览，随时可以重新登录。', confirmText: '退出登录', danger: true });
+          if (!yes) return;
+          if (_shellSync) _shellSync.suspend = true;
+          try {
+            store.logout();
+          } catch (err) {
+            if (_shellSync) _shellSync.suspend = false;
+            throw err;
+          }
+          closeAllModals();
+          closeAllMenus();
+          toast('已退出登录', 'success');
+          var page = (_shellSync && _shellSync.page) || document.body.getAttribute('data-page');
+          var access = _shellSync && _shellSync.access;
+          var isProtected = access === 'authenticated' || access === 'admin' || page === 'publish' || page === 'profile' || page === 'admin';
+          setTimeout(function () {
+            if (isProtected) location.replace('index.html');
+            else location.reload();
+          }, 350);
+        } finally {
+          unlockAction(btn);
+        }
         return;
       }
 
       if (action === 'like') {
-        if (!requireLogin('登录后才能点赞喜欢的内容。')) return;
-        btn.disabled = true;
-        var res = await store.toggleLike(id);
-        btn.disabled = false;
-        if (!res.ok) { toast(res.error || '操作失败', 'error'); return; }
-        btn.classList.toggle('is-liked', res.liked);
-        btn.setAttribute('aria-pressed', res.liked ? 'true' : 'false');
-        var c = btn.querySelector('[data-like-count]');
-        if (c) c.textContent = res.likeCount;
-        if (res.liked) {
-          btn.classList.remove('is-bump');
-          void btn.offsetWidth;
-          btn.classList.add('is-bump');
+        if (!lockAction(btn)) return;
+        try {
+          if (!requireLogin('登录后才能点赞喜欢的内容。')) return;
+          var res = await store.toggleLike(id);
+          if (!res.ok) { toast(res.error || '操作失败', 'error'); return; }
+          btn.classList.toggle('is-liked', res.liked);
+          btn.setAttribute('aria-pressed', res.liked ? 'true' : 'false');
+          var c = btn.querySelector('[data-like-count]');
+          if (c) c.textContent = res.likeCount;
+          if (res.liked) {
+            btn.classList.remove('is-bump');
+            void btn.offsetWidth;
+            btn.classList.add('is-bump');
+          }
+        } finally {
+          unlockAction(btn);
         }
         return;
       }
 
       if (action === 'favorite') {
-        if (!requireLogin('登录后才能收藏喜欢的动态。')) return;
-        btn.disabled = true;
-        var fres = await store.toggleFavorite(id);
-        btn.disabled = false;
-        if (!fres.ok) { toast(fres.error || '操作失败', 'error'); return; }
-        btn.classList.toggle('is-active', fres.favorited);
-        btn.setAttribute('aria-pressed', fres.favorited ? 'true' : 'false');
-        var fc = btn.querySelector('[data-fav-count]');
-        if (fc) fc.textContent = fres.favoriteCount > 0 ? fres.favoriteCount : '收藏';
-        toast(fres.favorited ? '已收藏，可在「我的收藏」查看' : '已取消收藏', fres.favorited ? 'success' : '');
+        if (!lockAction(btn)) return;
+        try {
+          if (!requireLogin('登录后才能收藏喜欢的动态。')) return;
+          var fres = await store.toggleFavorite(id);
+          if (!fres.ok) { toast(fres.error || '操作失败', 'error'); return; }
+          btn.classList.toggle('is-active', fres.favorited);
+          btn.setAttribute('aria-pressed', fres.favorited ? 'true' : 'false');
+          var fc = btn.querySelector('[data-fav-count]');
+          if (fc) fc.textContent = fres.favoriteCount > 0 ? fres.favoriteCount : '收藏';
+          toast(fres.favorited ? '已收藏，可在「我的收藏」查看' : '已取消收藏', fres.favorited ? 'success' : '');
+        } finally {
+          unlockAction(btn);
+        }
         return;
       }
 
       if (action === 'repost') {
-        if (!requireLogin('登录后才能转发动态。')) return;
-        btn.disabled = true;
-        var rres = await store.repost(id);
-        btn.disabled = false;
-        if (!rres.ok) { toast(rres.error || '操作失败', 'error'); return; }
-        btn.classList.toggle('is-active', rres.reposted);
-        btn.setAttribute('aria-pressed', rres.reposted ? 'true' : 'false');
-        var rc = btn.querySelector('[data-repost-count]');
-        if (rc) rc.textContent = rres.repostCount > 0 ? rres.repostCount : '转发';
-        toast(rres.reposted ? '已转发这条动态' : '已取消转发', rres.reposted ? 'success' : '');
+        if (!lockAction(btn)) return;
+        try {
+          if (!requireLogin('登录后才能转发动态。')) return;
+          var rres = await store.repost(id);
+          if (!rres.ok) { toast(rres.error || '操作失败', 'error'); return; }
+          btn.classList.toggle('is-active', rres.reposted);
+          btn.setAttribute('aria-pressed', rres.reposted ? 'true' : 'false');
+          var rc = btn.querySelector('[data-repost-count]');
+          if (rc) rc.textContent = rres.repostCount > 0 ? rres.repostCount : '转发';
+          toast(rres.reposted ? '已转发这条动态' : '已取消转发', rres.reposted ? 'success' : '');
+        } finally {
+          unlockAction(btn);
+        }
         return;
       }
 
       if (action === 'delete-post') {
-        if (!requireLogin('请先登录')) return;
-        var okDel = await confirmDialog({ title: '删除这条动态？', message: '删除后无法恢复，相关的评论、点赞和收藏也会一并消失。', confirmText: '删除', danger: true });
-        if (!okDel) return;
-        var dres = await store.deletePost(id);
-        if (!dres.ok) { toast(dres.error || '删除失败', 'error'); return; }
-        var card = btn.closest('.cl-postcard');
-        if (card) card.parentNode.removeChild(card);
-        toast('动态已删除', 'success');
-        document.dispatchEvent(new CustomEvent('cl:post-deleted', { detail: { id: id } }));
-        return;
+        if (!lockAction(btn)) return;
+        try {
+          if (!requireLogin('请先登录')) return;
+          var okDel = await confirmDialog({ title: '删除这条动态？', message: '删除后无法恢复，相关的评论、点赞和收藏也会一并消失。', confirmText: '删除', danger: true });
+          if (!okDel) return;
+          var dres = await store.deletePost(id);
+          if (!dres.ok) { toast(dres.error || '删除失败', 'error'); return; }
+          var card = btn.closest('.cl-postcard');
+          if (card) card.parentNode.removeChild(card);
+          toast('动态已删除', 'success');
+          document.dispatchEvent(new CustomEvent('cl:post-deleted', { detail: { id: id } }));
+        } finally {
+          unlockAction(btn);
+        }
       }
-    });
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeAllMenus();
     });
   }
 
@@ -596,7 +1015,7 @@ import { core } from '../core/store-core.js';
             ctx.fillRect(0, 0, w, h);
             ctx.drawImage(img, 0, 0, w, h);
             resolve({ src: canvas.toDataURL('image/jpeg', quality), width: w, height: h });
-          } catch (err) {
+          } catch {
             reject(new Error('图片压缩失败，请重试'));
           }
         };
@@ -622,6 +1041,9 @@ import { core } from '../core/store-core.js';
     modal: modal,
     confirmDialog: confirmDialog,
     requireLogin: requireLogin,
+    sanitizeNext: sanitizeNext,
+    currentNext: currentNext,
+    loginHref: loginHref,
     imageList: imageList,
     postCard: postCard,
     skeletonCards: skeletonCards,
