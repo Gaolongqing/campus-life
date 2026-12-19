@@ -6,7 +6,11 @@
    ============================================================ */
 
 import { store } from '../../core/index.js';
-import { ui } from '../../components/ui.js';
+import { mountShell, restoreLikeBumps } from '../../components/shell.js';
+import { esc, avatar } from '../../components/format.js';
+import { icon } from '../../components/icons.js';
+import { toast, requireLogin } from '../../components/overlay.js';
+import { postCard, skeletonCards, emptyState } from '../../components/post-card.js';
 import { render as renderCheckinCard } from './checkin.js';
 import { getSeenAt, setSeenAt } from './seen.js';
 
@@ -19,11 +23,15 @@ import { getSeenAt, setSeenAt } from './seen.js';
     hasMore: true,
     loading: false,
     items: [],
-    newIds: {},
     viewer: null,
     seenAt: 0,
     observer: null,
-    railTimer: null
+    railTimer: null,
+    version: 0,
+    railVersion: 0,
+    marqueeVersion: 0,
+    reloadQueued: false,
+    seenCommitted: false
   };
 
   var els = {};
@@ -32,7 +40,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
 
   async function init() {
     await store.ready();
-    ui.mountShell({ active: 'home' });
+    mountShell({ active: 'home' });
     state.viewer = store.currentUser();
     state.seenAt = getSeenAt();
 
@@ -47,36 +55,20 @@ import { getSeenAt, setSeenAt } from './seen.js';
 
     renderGuestBanner();
     bindEvents();
-    renderCheckin();
     refreshRail();
-    initFeed();
-    setupObserver();
 
+    store.on('auth', onStoreAuth);
     store.on('change', onStoreChange);
+
+    await initFeed();
   }
 
   /* ---------------- 首屏 ---------------- */
   async function initFeed() {
-    try {
-      var all = await store.listPosts({
-        scope: 'all',
-        sort: 'latest',
-        page: 1,
-        size: 50,
-        viewerId: state.viewer ? state.viewer.id : null
-      });
-      state.newIds = {};
-      if (state.seenAt && all && all.items) {
-        all.items.forEach(function (p) {
-          if (p.createdAt > state.seenAt) state.newIds[p.id] = true;
-        });
-      }
-      renderMarquee((all && all.items) || []);
-    } catch (e) {
-      console.error('[feed] 初始化跑马灯失败', e);
-    }
-    await loadPage(1, false);
-    setSeenAt(Date.now());
+    var version = state.version;
+    await refreshMarquee();
+    if (version !== state.version) return;
+    await loadPage(1, false, false);
   }
 
   /* ---------------- 游客欢迎条 ---------------- */
@@ -112,17 +104,17 @@ import { getSeenAt, setSeenAt } from './seen.js';
       return;
     }
     var group = top.map(function (p) {
-      var isNew = !!state.newIds[p.id];
+      var isNew = !!state.seenAt && p.createdAt > state.seenAt;
       var author = p.author || {};
       return '<a class="feed-marquee-item' + (isNew ? ' is-new' : '') + '" href="post.html?id=' + encodeURIComponent(p.id) + '">' +
         '<span class="feed-marquee-dot"></span>' +
         (isNew ? '<span class="feed-marquee-newtag">NEW</span>' : '') +
-        '<span>' + ui.esc(author.nickname || '同学') + '：' + ui.esc(snippet(p)) + '</span>' +
+        '<span>' + esc(author.nickname || '同学') + '：' + esc(snippet(p)) + '</span>' +
       '</a>';
     }).join('');
 
     els.marquee.innerHTML =
-      '<span class="feed-marquee-label">' + ui.icon('sparkles') + '最新动态</span>' +
+      '<span class="feed-marquee-label">' + icon('sparkles') + '最新动态</span>' +
       '<div class="feed-marquee-track">' +
         '<div class="feed-marquee-inner">' +
           '<div class="feed-marquee-group">' + group + '</div>' +
@@ -131,92 +123,175 @@ import { getSeenAt, setSeenAt } from './seen.js';
       '</div>';
   }
 
+  async function refreshMarquee() {
+    var version = ++state.marqueeVersion;
+    var viewerId = state.viewer ? state.viewer.id : null;
+    try {
+      var all = await store.listPosts({
+        scope: 'all',
+        sort: 'latest',
+        page: 1,
+        size: 4,
+        viewerId: viewerId
+      });
+      if (version !== state.marqueeVersion) return false;
+      renderMarquee((all && all.items) || []);
+      if (!state.seenCommitted) {
+        state.seenCommitted = true;
+        setSeenAt(Date.now());
+      }
+      return true;
+    } catch (e) {
+      if (version === state.marqueeVersion) console.error('[feed] 刷新跑马灯失败', e);
+      return false;
+    }
+  }
+
   /* ---------------- 列表加载 ---------------- */
   function setLoadingMore(show) {
     if (!els.loader) return;
     els.loader.hidden = !show;
   }
 
-  async function loadPage(page, append) {
-    if (state.loading) return;
+  async function loadPage(page, append, silent) {
+    var snapshot = {
+      scope: state.scope,
+      sort: state.sort,
+      page: page,
+      size: state.size,
+      viewerId: state.viewer ? state.viewer.id : null,
+      append: !!append,
+      silent: !!silent
+    };
+    var version = snapshot.append ? state.version : ++state.version;
+    if (snapshot.append && state.loading) return;
     state.loading = true;
 
-    if (append) {
+    if (snapshot.append) {
       setLoadingMore(true);
     } else {
+      setLoadingMore(false);
       if (els.end) els.end.hidden = true;
-      els.list.innerHTML = ui.skeletonCards(3);
+      if (!snapshot.silent) els.list.innerHTML = skeletonCards(3);
     }
 
-    var viewerId = state.viewer ? state.viewer.id : null;
     var res = null;
     try {
-      /* 短暂延迟让骨架屏/加载态可感知，体现异步加载过程 */
-      await new Promise(function (resolve) { setTimeout(resolve, append ? 180 : 420); });
-      res = await store.listPosts({
-        scope: state.scope,
-        sort: state.sort,
-        viewerId: viewerId,
-        page: page,
-        size: state.size
-      });
+      var requests = [];
+      var firstPage = snapshot.append ? snapshot.page : 1;
+      for (var pageNumber = firstPage; pageNumber <= snapshot.page; pageNumber++) {
+        requests.push(store.listPosts({
+          scope: snapshot.scope,
+          sort: snapshot.sort,
+          viewerId: snapshot.viewerId,
+          page: pageNumber,
+          size: snapshot.size
+        }));
+      }
+      var responses = await Promise.all(requests);
+      res = responses.find(function (item) { return !item || item.ok === false; }) || responses[responses.length - 1];
+      if (!snapshot.append && res && res.ok !== false) {
+        res = Object.assign({}, res, {
+          items: responses.reduce(function (items, response) { return items.concat(response.items || []); }, [])
+        });
+      }
     } catch (e) {
-      console.error('[feed] 加载失败', e);
+      if (version === state.version) console.error('[feed] 加载失败', e);
       res = { ok: false, error: '加载失败，请稍后重试' };
     }
+    if (version !== state.version) return;
     state.loading = false;
     setLoadingMore(false);
 
     if (!res || res.ok === false) {
-      if (!append) els.list.innerHTML = ui.emptyState({ title: '加载失败', desc: (res && res.error) || '请稍后重试' });
-      ui.toast((res && res.error) || '加载失败，请稍后重试', 'error');
+      var showErrorState = !snapshot.silent || !state.items.length || els.list.innerHTML.indexOf('cl-skel-card') > -1;
+      if (!snapshot.append && showErrorState) {
+        state.hasMore = false;
+        replaceList(emptyState({ title: '加载失败', desc: (res && res.error) || '请稍后重试' }));
+        syncObserver();
+      }
+      toast((res && res.error) || '加载失败，请稍后重试', 'error');
       return;
     }
 
-    if (!append) {
-      state.items = [];
-      els.list.innerHTML = '';
-    }
+    if (!snapshot.append) state.items = [];
     state.items = state.items.concat(res.items);
     state.total = res.total;
-    state.page = page;
+    state.page = snapshot.page;
     state.hasMore = !!res.hasMore;
 
-    renderList(res.items, append);
+    renderList(res.items, snapshot.append);
     updateEnd();
+    syncObserver();
+  }
+
+  function captureListFocus() {
+    var active = document.activeElement;
+    if (!active || !els.list.contains(active)) return null;
+    var card = active.closest('[data-post-id]');
+    return {
+      postId: card ? card.getAttribute('data-post-id') : '',
+      action: active.getAttribute('data-action') || '',
+      id: active.getAttribute('data-id') || '',
+      href: active.tagName === 'A' ? active.getAttribute('href') || '' : '',
+      ariaLabel: active.getAttribute('aria-label') || ''
+    };
+  }
+
+  function restoreListFocus(snapshot) {
+    if (!snapshot) return;
+    var candidates = els.list.querySelectorAll('[data-action], a[href]');
+    for (var i = 0; i < candidates.length; i++) {
+      var candidate = candidates[i];
+      var card = candidate.closest('[data-post-id]');
+      if ((card ? card.getAttribute('data-post-id') : '') !== snapshot.postId) continue;
+      if ((candidate.getAttribute('data-action') || '') !== snapshot.action) continue;
+      if ((candidate.getAttribute('data-id') || '') !== snapshot.id) continue;
+      if ((candidate.tagName === 'A' ? candidate.getAttribute('href') || '' : '') !== snapshot.href) continue;
+      if ((candidate.getAttribute('aria-label') || '') !== snapshot.ariaLabel) continue;
+      try { candidate.focus({ preventScroll: true }); } catch { candidate.focus(); }
+      return;
+    }
+  }
+
+  function replaceList(html) {
+    var focus = captureListFocus();
+    els.list.innerHTML = html;
+    restoreListFocus(focus);
+    restoreLikeBumps(els.list);
   }
 
   function renderList(items, append) {
     if (!items.length && !append) {
-      els.list.innerHTML = renderEmpty();
+      replaceList(renderEmpty());
       return;
     }
     var html = items.map(function (p) {
-      return ui.postCard(p, { isNew: !!state.newIds[p.id] });
+      return postCard(p, { isNew: !!state.seenAt && p.createdAt > state.seenAt });
     }).join('');
     if (append) els.list.insertAdjacentHTML('beforeend', html);
-    else els.list.innerHTML = html;
+    else replaceList(html);
   }
 
   function renderEmpty() {
     if (state.scope === 'following') {
-      return ui.emptyState({
+      return emptyState({
         title: '关注列表里还没有新动态',
         desc: '去发现页看看感兴趣的同学，关注之后 TA 的动态会出现在这里。',
         actionHtml: '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="discover.html">去发现页逛逛</a>'
       });
     }
     if (state.sort === 'hot') {
-      return ui.emptyState({
+      return emptyState({
         title: '暂时没有动态',
         desc: '还没有可以参与热度排序的内容。',
-        actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">' + ui.icon('plus') + '发布第一条动态</a>'
+        actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">' + icon('plus') + '发布第一条动态</a>'
       });
     }
-    return ui.emptyState({
+    return emptyState({
       title: '还没有动态',
       desc: '成为第一个分享校园生活的人吧。',
-      actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">' + ui.icon('plus') + '发布第一条动态</a>'
+      actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">' + icon('plus') + '发布第一条动态</a>'
     });
   }
 
@@ -226,15 +301,22 @@ import { getSeenAt, setSeenAt } from './seen.js';
   }
 
   function setupObserver() {
+    if (state.observer) return;
     if (!('IntersectionObserver' in window) || !els.sentinel) return;
     state.observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting && state.hasMore && !state.loading) {
-          loadPage(state.page + 1, true);
+          loadPage(state.page + 1, true, false);
         }
       });
     }, { rootMargin: '320px 0px' });
-    state.observer.observe(els.sentinel);
+  }
+
+  function syncObserver() {
+    if (!state.observer) setupObserver();
+    if (!state.observer || !els.sentinel) return;
+    state.observer.unobserve(els.sentinel);
+    if (state.hasMore) state.observer.observe(els.sentinel);
   }
 
   /* ---------------- 事件 ---------------- */
@@ -246,19 +328,19 @@ import { getSeenAt, setSeenAt } from './seen.js';
         var scope = btn.getAttribute('data-scope');
         if (!scope || scope === state.scope) return;
         if (scope === 'following' && !store.currentUser()) {
-          ui.requireLogin('登录后才能查看关注动态，关注喜欢的同学即可在这里看到 TA 的更新。');
+          requireLogin('登录后才能查看关注动态，关注喜欢的同学即可在这里看到 TA 的更新。');
           return;
         }
         state.scope = scope;
         syncTabs();
-        loadPage(1, false);
+        loadPage(1, false, false);
       });
     }
 
     if (els.sort) {
       els.sort.addEventListener('change', function () {
         state.sort = els.sort.value === 'hot' ? 'hot' : 'latest';
-        loadPage(1, false);
+        loadPage(1, false, false);
       });
     }
 
@@ -268,7 +350,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
         var btn = e.target.closest('[data-rail-follow]');
         if (!btn) return;
         if (!store.currentUser()) {
-          ui.requireLogin('登录后才能关注同学。');
+          requireLogin('登录后才能关注同学。');
           return;
         }
         var uid = btn.getAttribute('data-rail-follow');
@@ -276,17 +358,13 @@ import { getSeenAt, setSeenAt } from './seen.js';
         var r = await store.follow(uid);
         btn.disabled = false;
         if (!r.ok) {
-          ui.toast(r.error || '关注失败', 'error');
+          toast(r.error || '关注失败', 'error');
           return;
         }
-        ui.toast('已关注，切换到「关注动态」就能看到 TA 的更新', 'success');
-        refreshRail();
+        toast('已关注，切换到「关注动态」就能看到 TA 的更新', 'success');
       });
     }
 
-    document.addEventListener('cl:post-deleted', function () {
-      refreshRail();
-    });
   }
 
   function syncTabs() {
@@ -299,9 +377,54 @@ import { getSeenAt, setSeenAt } from './seen.js';
     }
   }
 
-  function onStoreChange() {
+  function syncViewer() {
+    state.viewer = store.currentUser();
+    if (!state.viewer && state.scope === 'following') {
+      state.scope = 'all';
+      syncTabs();
+    }
+    renderGuestBanner();
+  }
+
+  function onStoreAuth() {
+    syncViewer();
+    invalidateForStoreEvent();
+  }
+
+  function onStoreChange(event) {
+    syncViewer();
+    var reason = event && event.reason;
+    if (reason === 'active' || reason === 'visit' || reason === 'visit-user') return;
+    if (reason === 'checkin') {
+      scheduleRailRefresh();
+      return;
+    }
+    invalidateForStoreEvent();
+  }
+
+  function invalidateForStoreEvent() {
+    state.version++;
+    state.marqueeVersion++;
+    scheduleFeedReload();
+    scheduleRailRefresh();
+  }
+
+  function scheduleRailRefresh() {
+    state.railVersion++;
     clearTimeout(state.railTimer);
     state.railTimer = setTimeout(refreshRail, 250);
+  }
+
+  function scheduleFeedReload() {
+    if (state.reloadQueued) return;
+    state.reloadQueued = true;
+    Promise.resolve().then(async function () {
+      state.reloadQueued = false;
+      var version = state.version;
+      await refreshMarquee();
+      if (version !== state.version) return;
+      await loadPage(state.page, false, true);
+    });
   }
 
   /* ---------------- 右栏 ---------------- */
@@ -311,12 +434,14 @@ import { getSeenAt, setSeenAt } from './seen.js';
   }
 
   async function refreshRail() {
-    renderHot();
-    renderTopics();
-    renderUsers();
+    var version = ++state.railVersion;
+    renderCheckin();
+    renderHot(version);
+    renderTopics(version);
+    renderUsers(version);
   }
 
-  async function renderHot() {
+  async function renderHot(version) {
     var el = $('rail-hot');
     if (!el) return;
     var res = await store.listPosts({
@@ -326,64 +451,67 @@ import { getSeenAt, setSeenAt } from './seen.js';
       size: 5,
       viewerId: state.viewer ? state.viewer.id : null
     });
+    if (version !== state.railVersion) return;
     var items = res && res.items ? res.items : [];
     var body = items.length
       ? items.map(function (p, i) {
           var heat = Math.round(p.hotScore || 0);
           return '<a class="feed-rank-item" href="post.html?id=' + encodeURIComponent(p.id) + '">' +
             '<span class="feed-rank-no">' + (i + 1) + '</span>' +
-            '<span class="feed-rank-text">' + ui.esc(snippet(p)) + '</span>' +
+            '<span class="feed-rank-text">' + esc(snippet(p)) + '</span>' +
             '<span class="feed-rank-heat">' + heat + ' 热度</span>' +
           '</a>';
         }).join('')
       : '<div class="feed-rail-empty">暂时还没有动态</div>';
     el.innerHTML =
       '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + ui.icon('flame') + '热门推荐</span>' +
+        '<span class="cl-card-title-main">' + icon('flame') + '热门推荐</span>' +
         '<span class="cl-card-more">按互动热度</span>' +
       '</div>' + body;
   }
 
-  async function renderTopics() {
+  async function renderTopics(version) {
     var el = $('rail-topics');
     if (!el) return;
     var res = await store.getHotTopics(6);
+    if (version !== state.railVersion) return;
     var items = res && res.items ? res.items : [];
     var body = items.length
       ? items.map(function (t) {
           return '<a class="feed-topic-item" href="discover.html?topic=' + encodeURIComponent(t.topic) + '">' +
-            '<span class="feed-topic-name">' + ui.esc(t.topic) + '</span>' +
+            '<span class="feed-topic-name">' + esc(t.topic) + '</span>' +
             '<span class="feed-topic-count">' + t.count + ' 条动态</span>' +
           '</a>';
         }).join('')
       : '<div class="feed-rail-empty">还没有话题，发布动态时带上 #话题 试试</div>';
     el.innerHTML =
       '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + ui.icon('sparkles') + '热门话题</span>' +
+        '<span class="cl-card-title-main">' + icon('sparkles') + '热门话题</span>' +
         '<a class="cl-card-more" href="discover.html">去发现</a>' +
       '</div>' + body;
   }
 
-  async function renderUsers() {
+  async function renderUsers(version) {
     var el = $('rail-users');
     if (!el) return;
     var res = await store.getRecommendedUsers(3);
+    if (version !== state.railVersion) return;
     var items = res && res.items ? res.items : [];
     var body = items.length
       ? items.map(function (u) {
           return '<div class="feed-user-item">' +
-            '<a href="user.html?id=' + encodeURIComponent(u.id) + '" aria-label="查看 ' + ui.esc(u.nickname) + ' 的主页">' + ui.avatar(u, 'sm') + '</a>' +
+            '<a href="user.html?id=' + encodeURIComponent(u.id) + '" aria-label="查看 ' + esc(u.nickname) + ' 的主页">' + avatar(u, 'sm') + '</a>' +
             '<a class="feed-user-info" href="user.html?id=' + encodeURIComponent(u.id) + '">' +
-              '<div class="feed-user-name">' + ui.esc(u.nickname) + '</div>' +
-              '<div class="feed-user-desc">' + ui.esc(u.reason || '') + '</div>' +
+              '<div class="feed-user-name">' + esc(u.nickname) + '</div>' +
+              '<div class="feed-user-desc">' + esc(u.reason || '') + '</div>' +
             '</a>' +
-            '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-rail-follow="' + ui.esc(u.id) + '">+ 关注</button>' +
+            '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-rail-follow="' + esc(u.id) + '">+ 关注</button>' +
           '</div>';
         }).join('')
       : '<div class="feed-rail-empty">已经关注了所有推荐的同学</div>';
     el.innerHTML =
       '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + ui.icon('users') + '推荐关注</span>' +
+        '<span class="cl-card-title-main">' + icon('users') + '推荐关注</span>' +
       '</div>' + body;
   }
 

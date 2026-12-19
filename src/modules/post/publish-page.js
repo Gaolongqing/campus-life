@@ -4,18 +4,19 @@
    P0 仅挂载公共壳层；P1 实现：
      - 登录守卫（未登录跳 login.html?next=publish.html）
      - 正文输入与 1000 字计数、#话题# 解析（最多 5 个）
-     - 多图上传（最多 9 张，ui.compressImage 压缩）、图片链接、调序与设为封面
+     - 多图上传（最多 9 张，compressImage 压缩）、图片链接、调序与设为封面
      - 可见范围（public / friends / private）
      - 草稿自动保存与恢复（store.saveDraft / getDraft / clearDraft）
      - 提交：store.createPost / updatePost；成功后跳 post.html?id=
    ============================================================ */
 
 import { store } from '../../core/index.js';
-import { ui } from '../../components/ui.js';
+import { mountShell } from '../../components/shell.js';
+import { compressImage } from '../../components/image.js';
 
   async function init() {
     await store.ready();
-    ui.mountShell({ active: 'publish' });
+    mountShell({ active: 'publish' });
     // TODO(C)：P1 在此实现发布 / 编辑逻辑
   }
 
