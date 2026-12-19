@@ -173,6 +173,9 @@
   justify-content: center;
   padding: 14px 0;
 }
+.feed-loader[hidden] {
+  display: none;
+}
 .feed-loader-dot {
   width: 22px;
   height: 22px;

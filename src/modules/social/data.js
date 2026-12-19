@@ -36,9 +36,11 @@ async function follow(targetId) {
 async function unfollow(targetId) {
   try {
     return await mutate(function (db, ctx) {
+      if (typeof targetId !== 'string' || !targetId.trim()) return fail('缺少关注目标');
+      const cleanTargetId = targetId.trim();
       const me = currentUserRaw(db);
       if (!me) return fail('请先登录');
-      const next = db.follows.filter(function (f) { return !(f.followerId === me.id && f.followeeId === targetId); });
+      const next = db.follows.filter(function (f) { return !(f.followerId === me.id && f.followeeId === cleanTargetId); });
       if (next.length === db.follows.length) {
         ctx.skipCommit();
         return ok({ following: false });

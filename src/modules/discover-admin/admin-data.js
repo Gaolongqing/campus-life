@@ -83,12 +83,14 @@ async function banUser(userId, reason, days) {
       if (protectedAccount(target)) return fail('不能封禁管理员账号');
       const t = now();
       let until = 0;
-      if (days !== undefined && days !== null && days !== '') {
+      if (days !== undefined && days !== null) {
         if (typeof days === 'boolean') return fail('封禁天数不合法');
         let numericDays;
         try { numericDays = Number(days); } catch { return fail('封禁天数不合法'); }
-        if (!Number.isFinite(numericDays) || numericDays > 3650) return fail('封禁天数不合法');
-        if (numericDays > 0) until = t + numericDays * DAY_MS;
+        if (!Number.isInteger(numericDays) || numericDays < 1 || numericDays > 3650) {
+          return fail('封禁天数不合法');
+        }
+        until = t + numericDays * DAY_MS;
       }
       const cleanReason = String(reason || '').trim().slice(0, 60) || '违反社区规范';
       target.banned = { active: true, reason: cleanReason, until: until };
