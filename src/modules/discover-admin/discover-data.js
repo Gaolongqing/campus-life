@@ -6,7 +6,7 @@ import { core } from '../../core/store-core.js';
 import { listPostsIn } from '../post/query.js';
 
 const {
-  ok, prepareRead, publicUser, resolveViewerId
+  now, ok, prepareRead, publicUser, resolveViewerId, isUserBanned
 } = core;
 
 async function search(keyword, opts) {
@@ -19,8 +19,9 @@ async function search(keyword, opts) {
     size: opts.size || 10, viewerId: viewerId
   });
   const lower = kw.toLowerCase();
+  const t = now();
   const users = db.users.filter(function (u) {
-    if (u.role === 'admin' || !lower) return false;
+    if (u.role === 'admin' || isUserBanned(u, t) || !lower) return false;
     return u.nickname.toLowerCase().indexOf(lower) > -1 ||
       (u.bio || '').toLowerCase().indexOf(lower) > -1 ||
       (u.tags || []).join(' ').toLowerCase().indexOf(lower) > -1;

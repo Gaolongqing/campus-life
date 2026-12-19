@@ -428,6 +428,8 @@ console.log(JSON.stringify({ isolated: true }));
 
 test('封禁、sessionRevokedAt、显式 viewerId 与默认签到均按游客降级', async () => {
   await runNode(`
+let fixedNow = Date.now();
+Date.now = () => fixedNow;
 const { initStore } = await import('./src/core/store-core.js');
 const { store } = await import('./src/core/index.js');
 await initStore({ storageMode: 'localStorage' });
@@ -438,7 +440,7 @@ oldSession.loginAt -= 1000;
 store.logout();
 globalThis.sessionStorage.removeItem('sy_session');
 globalThis.localStorage.setItem('sy_session', JSON.stringify({ userId: 'u_admin', loginAt: Date.now(), remember: true }));
-const banned = await store.banUser('u02', '测试临时封禁', 0.000001);
+const banned = await store.banUser('u02', '测试临时封禁', 1);
 assert.equal(banned.ok, true, banned.error);
 assert.equal('sessionRevokedAt' in banned.user, false);
 assert.equal('sessionRevokedAt' in store.getUser('u02'), false);
@@ -451,7 +453,7 @@ assert.equal(privatePost.ok, false);
 assert.equal(privatePost.forbidden, true);
 const privateList = await store.listPosts({ scope: 'user', userId: 'u02', viewerId: 'u02', size: 50 });
 assert.equal(privateList.items.some(p => p.id === 'p17'), false);
-await new Promise(resolve => setTimeout(resolve, 120));
+fixedNow += 24 * 3600 * 1000 + 1;
 globalThis.sessionStorage.setItem('sy_session', JSON.stringify(oldSession));
 assert.equal(store.currentUser(), null, '过期封禁不能复活封禁前旧会话');
 const freshLogin = await store.login({ studentId: '2024150102', password: 'abc123' });
@@ -461,7 +463,7 @@ const newSession = JSON.parse(globalThis.sessionStorage.getItem('sy_session'));
 store.logout();
 globalThis.sessionStorage.removeItem('sy_session');
 globalThis.localStorage.setItem('sy_session', JSON.stringify({ userId: 'u_admin', loginAt: Date.now(), remember: true }));
-const permanent = await store.banUser('u02', '永久封禁', 0);
+const permanent = await store.banUser('u02', '永久封禁');
 assert.equal(permanent.ok, true);
 globalThis.localStorage.removeItem('sy_session');
 globalThis.sessionStorage.setItem('sy_session', JSON.stringify(newSession));

@@ -114,6 +114,27 @@ console.log(JSON.stringify({ strictInputs: true }));
   assert.equal(result.strictInputs, true);
 });
 
+test('关注与取关统一清洗目标 ID，空目标和游客操作明确失败', async () => {
+  const result = await runNode(`
+const { initStore } = await import('./src/core/store-core.js');
+const { store } = await import('./src/core/index.js');
+await initStore({ storageMode: 'localStorage' });
+assert.equal((await store.unfollow('u05')).error, '请先登录');
+assert.equal((await store.unfollow('  ')).error, '缺少关注目标');
+await store.resetPasswordByStudentId('2024150101', 'abc123');
+assert.equal((await store.login({ studentId: '2024150101', password: 'abc123' })).ok, true);
+for (const targetId of ['', '  ', null, 0, {}, true]) {
+  assert.equal((await store.unfollow(targetId)).error, '缺少关注目标');
+}
+assert.equal((await store.follow(' u05 ')).ok, true);
+assert.equal(store.isFollowing('u05'), true);
+assert.equal((await store.unfollow(' u05 ')).ok, true);
+assert.equal(store.isFollowing('u05'), false);
+console.log(JSON.stringify({ followInputCleaning: true }));
+`);
+  assert.equal(result.followInputCleaning, true);
+});
+
 test('viewerId 不可伪造，管理员可审阅但不能跨权限互动或编辑他人私密动态', async () => {
   const result = await runNode(`
 const { initStore } = await import('./src/core/store-core.js');
@@ -327,7 +348,7 @@ console.log(JSON.stringify({ cleanedCheckins: stats.stats.checkins }));
   assert.equal(result.cleanedCheckins, 4);
 });
 
-test('推荐用户共同兴趣优先、标签大小写等价、封禁即时过滤且游客 limit 安全回退', async () => {
+test('推荐与搜索过滤封禁用户，解封后恢复且游客 limit 安全回退', async () => {
   const result = await runNode(`
 const { initStore } = await import('./src/core/store-core.js');
 const { store } = await import('./src/core/index.js');
@@ -351,12 +372,20 @@ assert.equal((await store.getRecommendedUsers('2abc')).items.length, 3);
 assert.equal((await store.getRecommendedUsers(999)).items.length, 7);
 assert.equal((await store.getRecommendedUsers(1)).items.length, 1);
 assert.ok((await store.getRecommendedUsers(20)).items.every(user => user.role !== 'admin'));
+assert.ok((await store.search('顾北')).users.some(user => user.id === 'u07'));
 assert.equal((await store.login({ studentId: 'admin', password: 'Campus@2027' })).ok, true);
 assert.equal((await store.banUser('u07', '推荐过滤测试', 1)).ok, true);
 store.logout();
 assert.equal((await store.login({ studentId: '2024150101', password: 'abc123' })).ok, true);
 const afterBan = await store.getRecommendedUsers(20);
 assert.equal(afterBan.items.some(user => user.id === 'u07'), false);
+assert.equal((await store.search('顾北')).users.some(user => user.id === 'u07'), false);
+store.logout();
+assert.equal((await store.login({ studentId: 'admin', password: 'Campus@2027' })).ok, true);
+assert.equal((await store.unbanUser('u07')).ok, true);
+store.logout();
+assert.equal((await store.login({ studentId: '2024150101', password: 'abc123' })).ok, true);
+assert.ok((await store.search('顾北')).users.some(user => user.id === 'u07'));
 console.log(JSON.stringify({ recommendations: true }));
 `);
   assert.equal(result.recommendations, true);
@@ -379,8 +408,10 @@ console.log(JSON.stringify({ deterministic: true }));
   assert.equal(deterministic.deterministic, true);
 });
 
-test('后台在架统计随下架恢复联动，临时封禁到期输出一致且治理操作幂等', async () => {
+test('后台封禁严格区分永久与临时天数，可控时钟验证到期且治理操作幂等', async () => {
   const result = await runNode(`
+let fixedNow = 1766000000000;
+Date.now = () => fixedNow;
 const { initStore } = await import('./src/core/store-core.js');
 const { store } = await import('./src/core/index.js');
 await initStore({ storageMode: 'localStorage' });
@@ -422,13 +453,22 @@ let revision = await currentRevision();
 assert.equal((await store.restorePost('p01')).ok, true);
 assert.equal((await store.unbanUser('u02')).ok, true);
 assert.equal(await currentRevision(), revision);
-for (const days of ['abc', Infinity, 5000, true]) {
+for (const days of [0, -1, 1.5, '', true, false, 'abc', NaN, Infinity, -Infinity, 5000]) {
   assert.equal((await store.banUser('u02', '非法天数', days)).error, '封禁天数不合法');
 }
 assert.equal(await currentRevision(), revision);
-const banned = await store.banUser('u02', '   ', 0);
+const banned = await store.banUser('u02', '   ');
 assert.equal(banned.ok, true);
 assert.equal(banned.user.banned.reason, '违反社区规范');
+assert.equal(banned.user.banned.until, 0);
+assert.equal((await store.unbanUser('u02')).ok, true);
+const nullBanned = await store.banUser('u02', '永久封禁', null);
+assert.equal(nullBanned.ok, true);
+assert.equal(nullBanned.user.banned.until, 0);
+assert.equal((await store.unbanUser('u02')).ok, true);
+const stringDaysBanned = await store.banUser('u02', '数字字符串兼容', '7');
+assert.equal(stringDaysBanned.ok, true);
+assert.equal(stringDaysBanned.user.banned.until, fixedNow + 7 * 24 * 3600 * 1000);
 assert.equal((await store.unbanUser('u02')).ok, true);
 revision = await currentRevision();
 await store.unbanUser('u02');
@@ -438,8 +478,10 @@ revision = await currentRevision();
 await store.takeDownPost('p01', '');
 assert.equal(await currentRevision(), revision);
 await store.restorePost('p01');
-assert.equal((await store.banUser('u03', '短封禁', 0.000001)).ok, true);
-await new Promise(resolve => setTimeout(resolve, 120));
+const temporaryBan = await store.banUser('u03', '短封禁', 1);
+assert.equal(temporaryBan.ok, true);
+assert.equal(temporaryBan.user.banned.until, fixedNow + 24 * 3600 * 1000);
+fixedNow += 24 * 3600 * 1000 + 1;
 assert.equal(store.getUser('u03').banned, null);
 const listedExpired = await store.listUsers();
 assert.equal(listedExpired.items.find(user => user.id === 'u03').banned, null);
@@ -479,7 +521,7 @@ assert.equal((await store.login({ studentId: '2024150102', password: 'abc123' })
 const bannedOldSession = JSON.parse(globalThis.sessionStorage.getItem('sy_session'));
 assert.equal((await store.login({ studentId: 'admin', password: 'Campus@2027' })).ok, true);
 const adminSession = JSON.parse(globalThis.sessionStorage.getItem('sy_session'));
-assert.equal((await store.banUser('u02', '同毫秒封禁', 0)).ok, true);
+assert.equal((await store.banUser('u02', '同毫秒封禁')).ok, true);
 globalThis.sessionStorage.setItem('sy_session', JSON.stringify(bannedOldSession));
 assert.equal(store.currentUser(), null);
 globalThis.sessionStorage.setItem('sy_session', JSON.stringify(adminSession));
