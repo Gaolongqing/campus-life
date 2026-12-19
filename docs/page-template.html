@@ -6,8 +6,8 @@
        2. body 的 data-page
        3. 引入的模块 CSS（/src/modules/<模块>/xxx.css）
        4. 引入的模块入口脚本（/src/modules/<模块>/xxx-page.js），并改 mountShell 的 active
-     注意：不要修改 src/styles/*、src/core/*、src/components/ui.js；页面模块禁止直接读写 localStorage / IndexedDB，
-     业务数据通过 import { store } from '../../core/index.js' 访问，界面能力通过 import { ui } 访问。
+     注意：不要修改 src/styles/*、src/core/*、src/components/*；页面模块禁止直接读写 localStorage / IndexedDB，
+     业务数据通过 import { store } from '../../core/index.js' 访问，界面能力从 components 对应模块按需具名导入。
      公共层由高龙青（A）统一维护。
      ============================================================ -->
 <html lang="zh-CN" data-theme="light">
@@ -40,7 +40,7 @@
 <body data-page="home">
   <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
 
-  <!-- 壳层：不要改动 id，内容由 ui.mountShell({ active }) 注入 -->
+  <!-- 壳层：不要改动 id，内容由 mountShell({ active }) 注入 -->
   <div class="cl-app">
     <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
 
@@ -71,11 +71,11 @@
 
   <!-- 只保留一个 ES Module 入口；入口脚本模板：
   import { store } from '../../core/index.js';
-  import { ui } from '../../components/ui.js';
+  import { mountShell } from '../../components/shell.js';
 
   async function init() {
     await store.ready();
-    ui.mountShell({ active: 'home' });
+    mountShell({ active: 'home' });
     // TODO：页面业务逻辑
   }
   function boot() { init().catch(function (e) { console.error('[page] 初始化失败', e); }); }

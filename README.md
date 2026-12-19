@@ -33,12 +33,12 @@
 
 v2 基座已具备：
 
-- **工程化脚本**：`npm run dev`（本地开发）、`npm run build`（多页面生产构建）、`npm run preview`（本地预览构建产物）、`npm run lint`（ESLint 9）、`npm run check`（页面结构 / 资源 / 边界静态检查）、`npm test`（Node 内置测试 + `fake-indexeddb`）、`npm run verify`（一键执行全量检查与构建）。
+- **工程化脚本**：`npm run dev`（本地开发）、`npm run build`（多页面生产构建）、`npm run preview`（本地预览构建产物）、`npm run lint`（ESLint 9）、`npm run check`（页面结构 / 资源 / 边界静态检查）、`npm test`（Node 内置测试 + `fake-indexeddb`）、`npm run test:browser`（Playwright + 真实 Chromium）、`npm run verify`（一键执行全量检查与构建）。
 - **垂直模块**：`src/modules/feed`（A）、`auth`（B）、`post`（C）、`social`（D）、`discover-admin`（E），每个模块内自带数据接口、页面入口与样式。
-- **薄公共层**：`src/core/`（存储适配、事件总线、基础模型、校验与可见性规则、数据层装配）、`src/components/ui.js`（壳层、动态卡片、Toast、Modal、图片压缩等公共 UI）、`src/styles/`（设计令牌、基础样式、公共壳层样式）。
-- **IndexedDB 数据层**：主数据库 `campus-life`（对象仓库 `kv`，键 `sy_db_v1`），保留 `store` 全部 49 个对外接口（43 业务 + 6 基础）与返回值；首次打开自动从旧版 `localStorage.sy_db_v1` 迁移；IndexedDB 不可用时自动回退 `localStorage`。
+- **薄公共层**：`src/core/`（存储适配、事件总线、基础模型与可见性规则、数据层装配）、`src/modules/auth/rules.js`（学号/密码/昵称格式校验）、`src/modules/auth/password.js`（SHA-256 与加盐哈希）、`src/components/`（按壳层、图标、格式化、路由、主题、弹层、动态卡片与图片压缩拆分的公共 UI ES Module）、`src/styles/`（设计令牌、基础样式、公共壳层样式）。
+- **IndexedDB 数据层**：主数据库 `campus-life`（对象仓库 `kv`，键 `sy_db_v1`），保留 `store` 全部 48 个对外接口（42 业务 + 6 基础）与返回值；首次打开自动从旧版 `localStorage.sy_db_v1` 迁移；IndexedDB 不可用时自动回退 `localStorage`。
 - **首页信息流**：全站 / 关注 Tab、最新 / 最热排序、骨架屏、`IntersectionObserver` 无限加载、游客欢迎条、NEW 标记 + 最新动态跑马灯、右栏（每日签到卡 / 热门推荐 Top5 / 热门话题 / 推荐关注）。
-- **CI 与 Pages**：`.github/workflows/ci.yml` 在 PR / push main 时执行 lint → check → test → build；`.github/workflows/pages.yml` 自动构建并部署 `dist/`。
+- **CI 与 Pages**：`.github/workflows/ci.yml` 在 PR / push main 时执行 lint → check → Node 单测 → Chromium 浏览器测试 → build；`.github/workflows/pages.yml` 自动构建并部署 `dist/`。
 
 ---
 
@@ -54,7 +54,7 @@ v2 基座已具备：
 | 学生 | `2024150103` | 周予安 | 与 u01、u06 互关；发有多图与纯文字读书笔记 |
 | 其余 | `2024150104`–`2024150107` | 许知夏 / 梁一鸣 / 苏禾 / 顾北 | 密码同上 |
 
-> 密码以「16 字节随机盐 + SHA-256（`salt:password`）」形式存在本地数据库，源码与存储中均不出现明文。
+> 密码以「16 字节随机盐 + SHA-256（`salt:password`）」形式存在本地数据库（`src/modules/auth/password.js`），源码与存储中均不出现明文。
 
 ---
 
@@ -63,12 +63,17 @@ v2 基座已具备：
 需要 Node.js `^20.19.0 || >=22.12.0`（Vite 8 要求；推荐 Node.js 22 LTS，开发环境使用 v22.23.2）与 npm，可先执行 `node -v` 自查。
 
 ```bash
-npm install          # 安装 Vite / ESLint / fake-indexeddb
+npm install          # 安装 Vite / ESLint / fake-indexeddb / Playwright
+npx playwright install chromium  # 首次运行浏览器测试前安装 Chromium
 npm run dev          # 开发服务器，默认 http://localhost:5173/
+npm test             # Node 纯函数、数据层与故障注入单测
+npm run test:browser # 自动启动 Vite，在真实 Chromium 中运行集成测试
 npm run build        # 生产构建到 dist/（base 为 /campus-life/）
 npm run preview      # 预览构建产物，默认 http://localhost:4173/campus-life/
-npm run verify       # lint + check + test + build 一键校验
+npm run verify       # lint + check + Node 单测 + 浏览器测试 + build
 ```
+
+浏览器测试使用 Playwright 直接打开独立测试端口 `127.0.0.1:5174` 上的真实 Vite 页面，每个测试使用独立 Browser Context，覆盖真实 DOM、IndexedDB、Web Storage、BroadcastChannel 与焦点交互。Node 单测继续覆盖纯函数、数据契约，以及慢 IndexedDB、配额失败、延迟密码摘要等需要稳定注入的底层故障。
 
 > v2 使用 ES Module 与 Vite，**不能直接双击 HTML 以 `file://` 打开**；请通过 `npm run dev` 或 `npm run preview` 访问。
 
@@ -80,8 +85,9 @@ npm run verify       # lint + check + test + build 一键校验
 
 ```text
 campus-life/
-├── package.json                # npm 脚本：dev / build / preview / lint / check / test / verify
+├── package.json                # npm 脚本：dev / build / preview / lint / check / test / test:browser / verify
 ├── vite.config.js              # Vite 多页面入口 + base（开发 /，构建与预览 /campus-life/）
+├── playwright.config.js        # 固定 127.0.0.1:5174 的 Vite + Chromium 集成测试
 ├── eslint.config.js            # ESLint 9 扁平配置
 ├── index.html                  # 首页信息流（A 高龙青）
 ├── login.html / register.html / forgot.html   # 用户系统（B 何宇迪）
@@ -94,19 +100,20 @@ campus-life/
 │   ├── styles/                 # 全局底座：tokens.css / base.css / shell.css
 │   ├── core/                   # 公共数据层
 │   │   ├── storage.js          # IndexedDB 适配器 + localStorage 回退 + Web Storage 封装
-│   │   ├── store-core.js       # 常量、事件总线、密码哈希、校验、可见性、持久化核心
+│   │   ├── store-core.js       # 常量、事件总线、可见性、会话、事务与持久化核心
 │   │   ├── seed.js             # 种子数据工厂 createSeed(now)
 │   │   └── index.js            # 装配 5 个模块的数据接口 → store
-│   ├── components/
-│   │   └── ui.js               # 公共 UI：mountShell / postCard / toast / modal / 事件委托 / 图片压缩
+│   ├── components/             # 公共 UI：icons / format / routing / theme / overlay / post-card / image / shell
 │   └── modules/                # 按 5 人职责垂直切分：数据 + 页面 + 样式都归本人
 │       ├── feed/               # A：page.js / checkin.js / seen.js / feed.css
-│       ├── auth/               # B：page.js / data.js / auth.css
-│       ├── post/               # C：publish-page.js / detail-page.js / data.js / publish.css / post.css
+│       ├── auth/               # B：page.js / data.js / rules.js / password.js / auth.css
+│       ├── post/               # C：publish-page.js / detail-page.js / data.js / query.js / publish.css / post.css
 │       ├── social/             # D：page.js / data.js / profile.css
-│       └── discover-admin/     # E：discover-page.js / admin-page.js / data.js / discover-data.js / admin-data.js / discover.css / admin.css
+│       └── discover-admin/     # E：discover-page.js / admin-page.js / data.js / discover-data.js / checkin-data.js / admin-data.js / discover.css / admin.css
 ├── scripts/check.mjs           # 本地与 CI 共用的结构与边界检查
-├── tests/store.test.mjs        # 数据层 / 存储适配器单元测试
+├── tests/
+│   ├── *.test.mjs              # Node 纯函数、数据层与底层故障注入单测
+│   └── browser/                # Playwright 真实页面、跨标签页与注册交互测试
 ├── docs/
 │   ├── 架构说明.md             # 分层、目录职责、垂直模块、边界规则与分工对应
 │   ├── 数据契约.md             # 数据模型 + store 接口说明（写代码先看这个）
@@ -120,7 +127,7 @@ campus-life/
     ├── pull_request_template.md
     ├── CODEOWNERS              # 按模块目录分配 owner
     └── workflows/
-        ├── ci.yml              # lint + check + test + build
+        ├── ci.yml              # lint + check + Node 单测 + Chromium 浏览器测试 + build
         └── pages.yml           # 构建并部署 GitHub Pages
 ```
 
@@ -145,7 +152,7 @@ campus-life/
    - D 改 `src/modules/social/` 与 `profile.html / user.html`；
    - E 改 `src/modules/discover-admin/` 与 `discover.html / admin.html`；
    - A 负责 `src/core/`、`src/components/`、`src/styles/`、`src/modules/feed/`、工程配置与文档。
-4. **页面入口写法**：HTML 只保留一个 `<script type="module" src="/src/modules/你的模块/page.js">`；入口脚本先 `import { store } from '../../core/index.js'` 与 `import { ui } from '../../components/ui.js'`，在 `init()` 中 `await store.ready()` 后再调用 `ui.mountShell({ active: 'xxx' })`。业务数据只走 `store.*`，界面能力走 `ui.*`，不要直接读写 `localStorage` / `IndexedDB`。
+4. **页面入口写法**：HTML 只保留一个 `<script type="module" src="/src/modules/你的模块/page.js">`；入口脚本先 `import { store } from '../../core/index.js'`，并从 `src/components/` 按需导入具名函数（例如 `import { mountShell } from '../../components/shell.js'`），在 `init()` 中 `await store.ready()` 后再调用 `mountShell({ active: 'xxx' })`。业务数据只走 `store.*`，界面能力只走具名模块导出，不要直接读写 `localStorage` / `IndexedDB`。
 5. **提交与 PR**：commit 遵循 `feat(scope): 简述`（如 `feat(auth): 登录页记住我`）；推送后在 GitHub 发起 PR 到 `main`，按模板填写「改动内容 / 自测结果 / 接口与配置」；本地先跑 `npm run verify`，CI 通过且无冲突后可自行合并（必需审批 0 人，可按需邀请他人审查，详见 `docs/contributing.md`）；每周日 21:00 合并窗口 + 站会集中联调。
 6. **截图**：放到 `docs/report-shots/<姓名或代号>/`，每张截图提交前逐张检查内容正确、数据与报告文字一致。
 
