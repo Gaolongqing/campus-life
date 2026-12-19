@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  loginAndOpen, openStorePage, callStore, currentUser, sessionState, makeMainInputDirty
+  loginAndOpen, openStorePage, openSessionStorePage, callStore, currentUser, sessionState, makeMainInputDirty
 } from './helpers.js';
 
 async function recordAuthEvents(page) {
@@ -19,14 +19,6 @@ async function recordAuthEvents(page) {
 
 async function authEvents(page) {
   return page.evaluate(() => window.__browserAuthEvents?.slice() || []);
-}
-
-async function openSessionStorePage(page) {
-  await page.goto('/assets/logo.svg');
-  await page.evaluate(async () => {
-    const { store } = await import('/src/core/index.js');
-    await store.ready();
-  });
 }
 
 test('真实跨页面临时会话握手、切号与登出同步', async ({ page, context }) => {

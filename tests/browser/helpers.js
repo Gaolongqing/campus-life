@@ -6,6 +6,14 @@ export async function openStorePage(page, path = '/index.html') {
   await page.evaluate(() => window.SY.store.ready());
 }
 
+export async function openSessionStorePage(page) {
+  await page.goto('/assets/logo.svg');
+  await page.evaluate(async () => {
+    const { store } = await import('/src/core/index.js');
+    await store.ready();
+  });
+}
+
 export async function callStore(page, method, ...args) {
   return page.evaluate(async ({ method, args }) => {
     const { store } = await import('/src/core/index.js');
