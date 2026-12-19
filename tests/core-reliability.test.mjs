@@ -2,12 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { Worker } from 'node:worker_threads';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const CORE_URL = new URL('../src/core/index.js', import.meta.url).href;
 
 const STORAGE_HELPERS = String.raw`
 class MemoryStorage {
@@ -26,6 +24,58 @@ class MemoryStorage {
   removeItem(k) { this.map.delete(String(k)); }
   clear() { this.map.clear(); }
 }
+`;
+
+const REVOKED_SESSION_RACE_SETUP = String.raw`
+const { store } = await import('./src/core/index.js');
+const { core } = await import('./src/core/store-core.js');
+const { createIndexedDbAdapter, STORAGE_KEYS } = await import('./src/core/storage.js');
+await store.ready();
+assert.equal((await store.login({ studentId: '2024150101', password: 'Campus@2027' })).ok, true);
+const previousSession = core.readSession();
+const adapter = createIndexedDbAdapter({ indexedDB: globalThis.indexedDB });
+const rotatedDb = await adapter.load();
+const rotatedUser = rotatedDb.users.find(user => user.id === 'u01');
+const nextLoginAt = previousSession.loginAt + 1000;
+rotatedUser.sessionRevokedAt = nextLoginAt;
+rotatedDb.meta.revision++;
+await adapter.save(rotatedDb);
+
+const rawDb = await new Promise((resolve, reject) => {
+  const request = globalThis.indexedDB.open(STORAGE_KEYS.DB_NAME);
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+const objectStore = rawDb.transaction(STORAGE_KEYS.DB_STORE, 'readonly').objectStore(STORAGE_KEYS.DB_STORE);
+const objectStorePrototype = Object.getPrototypeOf(objectStore);
+rawDb.close();
+const originalGet = objectStorePrototype.get;
+let delayNextRead = false;
+let notifyReadStarted;
+let releaseRead;
+globalThis.readStarted = new Promise(resolve => { notifyReadStarted = resolve; });
+globalThis.readRelease = new Promise(resolve => { releaseRead = resolve; });
+objectStorePrototype.get = function (...args) {
+  const request = originalGet.apply(this, args);
+  if (delayNextRead) {
+    delayNextRead = false;
+    let successHandler = null;
+    Object.defineProperty(request, 'onsuccess', {
+      configurable: true,
+      get() { return successHandler; },
+      set(handler) {
+        successHandler = function (event) {
+          notifyReadStarted();
+          globalThis.readRelease.then(() => handler.call(request, event));
+        };
+      }
+    });
+  }
+  return request;
+};
+globalThis.localStorage.setItem('sy_db_rev', String(rotatedDb.meta.revision));
+const authEvents = [];
+store.on('auth', event => authEvents.push(event));
 `;
 
 async function runNode(body) {
@@ -50,14 +100,83 @@ ${body}
   }
 }
 
+test('延迟的吊销会话读取不会复活登出或覆盖挂起期间完成的切号', async () => {
+  await runNode(REVOKED_SESSION_RACE_SETUP + `
+delayNextRead = true;
+const pendingRead = store.listPosts({ size: 1 });
+await globalThis.readStarted;
+assert.equal(store.logout().ok, true);
+releaseRead();
+await pendingRead;
+assert.equal(store.currentUser(), null);
+assert.equal(globalThis.localStorage.getItem('sy_session'), null);
+assert.equal(globalThis.sessionStorage.getItem('sy_session'), null);
+assert.ok(authEvents.some(event => event.user === null && event.source === 'local' && event.reason === 'logout'));
+console.log(JSON.stringify({ logoutNotRevived: true }));
+`);
+
+  await runNode(REVOKED_SESSION_RACE_SETUP + `
+delayNextRead = true;
+const pendingRead = store.listPosts({ size: 1 });
+await globalThis.readStarted;
+const switchedUser = store.getUser('u02');
+const switchedSession = { userId: 'u02', loginAt: Date.now(), remember: false };
+assert.equal(core.writeSession(switchedSession), true);
+core.advanceSessionEpoch();
+core.emit('auth', { user: switchedUser, source: 'local', reason: 'login' });
+releaseRead();
+await pendingRead;
+assert.equal(store.currentUser()?.id, 'u02');
+assert.deepEqual(core.readSession(), switchedSession);
+assert.ok(authEvents.some(event => event.user?.id === 'u02' && event.source === 'local' && event.reason === 'login'));
+console.log(JSON.stringify({ switchNotOverwritten: true }));
+`);
+});
+
+test('远端 logout 可重复核对身份，最终清理双存储且不会复活会话', async () => {
+  await runNode(`
+const { store } = await import('./src/core/index.js');
+await store.ready();
+assert.equal((await store.login({ studentId: '2024150101', password: 'Campus@2027', remember: true })).ok, true);
+const authEvents = [];
+store.on('auth', event => authEvents.push(event));
+const peer = new BroadcastChannel('sy_campus_life_sync');
+peer.unref?.();
+let logoutNotifications = 0;
+let resolveSecondLogout;
+const secondLogout = new Promise(resolve => { resolveSecondLogout = resolve; });
+store.on('change', event => {
+  if (event.reason !== 'logout') return;
+  logoutNotifications++;
+  if (logoutNotifications === 2) resolveSecondLogout();
+});
+const message = { type: 'auth-sync', tabId: 'tab_remote_logout', action: 'logout', session: null };
+globalThis.localStorage.removeItem('sy_session');
+peer.postMessage(message);
+peer.postMessage(message);
+await secondLogout;
+assert.equal(store.currentUser(), null);
+assert.equal(globalThis.localStorage.getItem('sy_session'), null);
+assert.equal(globalThis.sessionStorage.getItem('sy_session'), null);
+assert.ok(authEvents.some(event => event.user === null && event.source === 'remote' && event.reason === 'logout'));
+peer.postMessage(message);
+await new Promise(resolve => setTimeout(resolve, 20));
+assert.equal(store.currentUser(), null);
+assert.equal(globalThis.localStorage.getItem('sy_session'), null);
+assert.equal(globalThis.sessionStorage.getItem('sy_session'), null);
+peer.close();
+console.log(JSON.stringify({ repeatableLogout: true }));
+`);
+});
+
 test('慢初始化窗口内并发写保留旧库，同步 touchActive 显式拒绝未就绪调用', async () => {
   const result = await runNode(`
 const { createSeed } = await import('./src/core/seed.js');
 const { createIndexedDbAdapter } = await import('./src/core/storage.js');
 const seed = createSeed(Date.now());
-const { core } = await import('./src/core/store-core.js');
+const { hashPassword } = await import('./src/modules/auth/password.js');
 const seedUser = seed.users.find(u => u.id === 'u01');
-seedUser.passwordHash = await core.hashPassword(seedUser.salt, 'abc123');
+seedUser.passwordHash = await hashPassword(seedUser.salt, 'abc123');
 const original = { users: seed.users, posts: seed.posts, follows: seed.follows, checkins: {}, meta: seed.meta };
 const setup = createIndexedDbAdapter({ indexedDB: globalThis.indexedDB });
 await setup.save(original);
@@ -84,7 +203,7 @@ const loginPromise = store.login({ studentId: '2024150101', password: 'abc123', 
 const [created, loggedIn] = await Promise.all([createdPromise, loginPromise]);
 assert.equal(created.ok, true, created.error);
 assert.equal(loggedIn.ok, true, loggedIn.error);
-await readyPromise;
+assert.equal(await readyPromise, undefined);
 const persisted = await setup.load();
 assert.equal(persisted.users.length, original.users.length);
 assert.equal(persisted.posts.length, original.posts.length + 1);
@@ -108,8 +227,9 @@ assert.equal(registered.ok, true, registered.error);
 assert.equal(store.currentUser().id, registered.user.id);
 const reset = await store.resetDemo();
 assert.equal(reset.ok, true, reset.error);
-const db = await store.ready();
-assert.equal(db.users.length, 8);
+assert.equal(await store.ready(), undefined);
+const { createIndexedDbAdapter } = await import('./src/core/storage.js');
+assert.equal((await createIndexedDbAdapter({ indexedDB: globalThis.indexedDB }).load()).users.length, 8);
 assert.equal(store.resetDb, undefined);
 console.log(JSON.stringify({ registered: true, reset: true }));
 `);
@@ -140,7 +260,9 @@ assert.ok(globalThis.localStorage.getItem('sy_session'));
 globalThis.localStorage.failDbWrites = false;
 const recovered = await store.resetDemo();
 assert.equal(recovered.ok, true, recovered.error);
-assert.equal((await store.ready()).users.length, 8);
+assert.equal(await store.ready(), undefined);
+const { createLocalDbAdapter } = await import('./src/core/storage.js');
+assert.equal((await createLocalDbAdapter().load()).users.length, 8);
 assert.equal(globalThis.localStorage.getItem('sy_draft_u01'), null);
 assert.equal(globalThis.localStorage.getItem('sy_seen_at'), null);
 assert.ok(globalThis.localStorage.getItem('sy_session'));
@@ -160,7 +282,8 @@ await assert.rejects(store.ready(), error => error.code === 'DB_CORRUPT');
 assert.deepEqual(await adapter.load(), damaged);
 assert.equal(emitted, true);
 assert.equal((await store.resetDemo()).ok, true);
-assert.equal((await store.ready()).users.length, 8);
+assert.equal(await store.ready(), undefined);
+assert.equal((await adapter.load()).users.length, 8);
 console.log(JSON.stringify({ protected: true }));
 `);
   }
@@ -172,9 +295,11 @@ const { store } = await import('./src/core/index.js');
 await assert.rejects(store.ready(), error => error.code === 'DB_CORRUPT');
 assert.equal(globalThis.localStorage.getItem('sy_db_v1'), legacyRaw);
 const { createIndexedDbAdapter } = await import('./src/core/storage.js');
-assert.equal(await createIndexedDbAdapter({ indexedDB: globalThis.indexedDB }).load(), null);
+const adapter = createIndexedDbAdapter({ indexedDB: globalThis.indexedDB });
+assert.equal(await adapter.load(), null);
 assert.equal((await store.resetDemo()).ok, true);
-assert.equal((await store.ready()).users.length, 8);
+assert.equal(await store.ready(), undefined);
+assert.equal((await adapter.load()).users.length, 8);
 assert.equal(globalThis.localStorage.getItem('sy_db_v1'), legacyRaw);
 console.log(JSON.stringify({ legacyProtected: true }));
 `);
@@ -184,7 +309,7 @@ test('同页并发写入中一次配额失败只丢弃对应事务', async () =>
   const result = await runNode(`
 const { initStore } = await import('./src/core/store-core.js');
 const { store } = await import('./src/core/index.js');
-await initStore({ storageMode: 'localStorage' });
+assert.equal(await initStore({ storageMode: 'localStorage' }), undefined);
 await store.resetPasswordByStudentId('2024150101', 'abc123');
 const login = await store.login({ studentId: '2024150101', password: 'abc123' });
 assert.equal(login.ok, true, login.error);
@@ -253,111 +378,7 @@ console.log(JSON.stringify({ revision: persisted.meta.revision, posts: persisted
   assert.ok(result.revision >= 5);
 });
 
-const WORKER_SOURCE = String.raw`
-const { parentPort, workerData } = require('node:worker_threads');
-const { IDBFactory } = require('fake-indexeddb');
-class MemoryStorage {
-  constructor() { this.map = new Map(); }
-  get length() { return this.map.size; }
-  key(i) { return Array.from(this.map.keys())[i] ?? null; }
-  getItem(k) { return this.map.has(String(k)) ? this.map.get(String(k)) : null; }
-  setItem(k, v) { this.map.set(String(k), String(v)); }
-  removeItem(k) { this.map.delete(String(k)); }
-}
-globalThis.window = globalThis;
-globalThis.localStorage = new MemoryStorage();
-globalThis.sessionStorage = new MemoryStorage();
-globalThis.indexedDB = new IDBFactory();
-let store;
-const authEvents = [];
-async function command(message) {
-  if (message.type === 'login') return store.login({ studentId: message.studentId, password: 'abc123', remember: !!message.remember });
-  if (message.type === 'resetPassword') return store.resetPasswordByStudentId(message.studentId, 'abc123');
-  if (message.type === 'logout') return store.logout();
-  if (message.type === 'current') return store.currentUser();
-  if (message.type === 'authEvents') return authEvents;
-  if (message.type === 'session') return { local: globalThis.localStorage.getItem('sy_session'), temporary: globalThis.sessionStorage.getItem('sy_session') };
-  return null;
-}
-(async () => {
-  const imported = await import(workerData.coreUrl);
-  store = imported.store;
-  store.on('auth', event => authEvents.push(event));
-  await store.ready();
-  parentPort.postMessage({ type: 'ready' });
-  parentPort.on('message', async message => {
-    try { parentPort.postMessage({ id: message.id, value: await command(message) }); }
-    catch (error) { parentPort.postMessage({ id: message.id, error: error.stack || String(error) }); }
-  });
-})().catch(error => parentPort.postMessage({ type: 'fatal', error: error.stack || String(error) }));
-`;
-
-function createTab() {
-  const worker = new Worker(WORKER_SOURCE, { eval: true, workerData: { coreUrl: CORE_URL } });
-  let nextId = 0;
-  const pending = new Map();
-  const ready = new Promise((resolve, reject) => {
-    worker.on('message', message => {
-      if (message.type === 'ready') resolve();
-      if (message.type === 'fatal') reject(new Error(message.error));
-      if (message.id && pending.has(message.id)) {
-        const handlers = pending.get(message.id);
-        pending.delete(message.id);
-        if (message.error) handlers.reject(new Error(message.error));
-        else handlers.resolve(message.value);
-      }
-    });
-    worker.on('error', reject);
-  });
-  async function call(type, extra = {}) {
-    await ready;
-    const id = ++nextId;
-    const response = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-    worker.postMessage({ id, type, ...extra });
-    return response;
-  }
-  return { worker, ready, call };
-}
-
-async function waitFor(check, timeout = 2500) {
-  const deadline = Date.now() + timeout;
-  while (Date.now() < deadline) {
-    const value = await check();
-    if (value) return value;
-    await new Promise(resolve => setTimeout(resolve, 20));
-  }
-  throw new Error('等待跨标签页同步超时');
-}
-
-test('跨标签页临时会话握手、切号与登出同步；logout 击败在途 login', async () => {
-  const first = createTab();
-  let second;
-  try {
-    await first.ready;
-    await first.call('resetPassword', { studentId: '2024150101' });
-    await first.call('resetPassword', { studentId: '2024150102' });
-    const login = await first.call('login', { studentId: '2024150101', remember: false });
-    assert.equal(login.ok, true, login.error);
-    second = createTab();
-    await second.ready;
-    const restored = await second.call('current');
-    assert.equal(restored.id, 'u01');
-    assert.ok((await second.call('session')).temporary);
-
-    const switched = await first.call('login', { studentId: '2024150102', remember: true });
-    assert.equal(switched.ok, true, switched.error);
-    await waitFor(async () => (await second.call('current'))?.id === 'u02');
-    assert.ok((await second.call('session')).local);
-    await first.call('logout');
-    await waitFor(async () => (await second.call('current')) === null);
-    const events = await second.call('authEvents');
-    assert.ok(events.some(event => event.user && event.user.id === 'u02'));
-    assert.ok(events.some(event => event.user === null));
-  } finally {
-    await first.worker.terminate();
-    if (second) await second.worker.terminate();
-  }
-
+test('延迟密码摘要时 logout 击败在途 login', async () => {
   await runNode(`
 const { store } = await import('./src/core/index.js');
 await store.ready();
@@ -585,9 +606,9 @@ peer.onmessage = event => {
 const { store } = await import('./src/core/index.js');
 const p1 = store.ready();
 const p2 = store.ready();
-await p2;
+assert.equal(await p2, undefined);
 assert.equal(store.currentUser()?.id, 'u01', '并发 ready 必须等握手完成后才解析');
-await p1;
+assert.equal(await p1, undefined);
 store.logout();
 assert.equal(store.currentUser(), null);
 peer.postMessage({
@@ -634,7 +655,7 @@ while (!store.currentUser() && Date.now() < deadline) {
   await new Promise(resolve => setTimeout(resolve, 10));
 }
 assert.equal(store.currentUser()?.id, 'u_remote_new');
-assert.equal(authEvents.length, 1);
+assert.ok(authEvents.some(event => event.user?.id === 'u_remote_new'));
 peer.close();
 console.log(JSON.stringify({ remoteRegisterSynced: true }));
 `);

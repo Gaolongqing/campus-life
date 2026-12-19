@@ -4,17 +4,29 @@
    ============================================================ */
 
 import { core } from '../../core/store-core.js';
+import { hashPassword, genSalt } from './password.js';
+import { validateStudentId, validatePassword, validateNicknameFormat } from './rules.js';
 
 const {
   MAX_LOGIN_FAIL, LOCK_MS,
-  now, genId, ok, fail, emit, hashPassword, genSalt,
+  now, genId, ok, fail, emit,
   prepareRead, mutate, findUserIn, publicUser,
   setPendingActive, clearPendingActive,
   writeSession, clearSessionStorage, broadcastAuth, sessionEpoch, advanceSessionEpoch,
   currentUserRaw, currentUser, isUserBanned,
-  validateStudentId, validatePassword, validateNickname,
   normalizeImageSrc, normalizeTags
 } = core;
+
+function validateNickname(name, db, exceptId) {
+  const formatError = validateNicknameFormat(name);
+  if (formatError) return formatError;
+  const cleanName = String(name || '').trim();
+  const lower = cleanName.toLowerCase();
+  for (let i = 0; i < db.users.length; i++) {
+    if (db.users[i].id !== exceptId && db.users[i].nickname.toLowerCase() === lower) return '该昵称已被使用';
+  }
+  return '';
+}
 
 async function register(data) {
   data = data || {};
@@ -23,7 +35,7 @@ async function register(data) {
   const pwd = String(data.password || '');
   const nickname = String(data.nickname || '').trim();
   const bio = String(data.bio || '').trim();
-  let err = validateStudentId(sid);
+  let err = validateStudentId(sid, true);
   if (err) return fail(err);
   err = validatePassword(pwd);
   if (err) return fail(err);
@@ -140,7 +152,7 @@ async function login(data) {
 function logout() {
   advanceSessionEpoch();
   clearSessionStorage();
-  broadcastAuth('logout', null);
+  broadcastAuth('logout');
   emit('auth', { user: null, source: 'local', reason: 'logout' });
   emit('change', { source: 'local', reason: 'logout' });
   return ok();

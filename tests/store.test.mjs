@@ -28,14 +28,17 @@ before(async () => {
 });
 
 test('启动：优先使用 IndexedDB 并写入种子数据', async () => {
-  const db = await store.ready();
+  assert.equal(await store.ready(), undefined);
   assert.equal(store.storageMode(), 'indexeddb');
-  assert.ok(Array.isArray(db.users) && db.users.length >= 8);
-  assert.ok(Array.isArray(db.posts) && db.posts.length >= 10);
+  const listed = await store.listPosts({ size: 50 });
+  assert.equal(listed.ok, true);
+  assert.ok(listed.total >= 10);
 
   const adapter = createIndexedDbAdapter({ indexedDB: globalThis.indexedDB });
   const loaded = await adapter.load();
-  assert.ok(loaded && loaded.meta && loaded.users.length === db.users.length);
+  assert.ok(loaded && loaded.meta);
+  assert.ok(Array.isArray(loaded.users) && loaded.users.length >= 8);
+  assert.ok(Array.isArray(loaded.posts) && loaded.posts.length >= 10);
 });
 
 test('存储适配器：IndexedDB 持久化与 localStorage 回退', async () => {
@@ -137,8 +140,10 @@ test('动态：发布、详情、点赞、收藏、转发、评论与关注', as
   assert.ok(listed.items.some(p => p.id === postId));
 
   const me = store.currentUser();
-  const db = await store.ready();
-  const other = db.users.find(u => u.role !== 'admin' && u.id !== me.id);
+  const recommended = await store.getRecommendedUsers(20);
+  assert.equal(recommended.ok, true);
+  const other = recommended.items.find(u => u.id !== me.id);
+  assert.ok(other);
   const followed = await store.follow(other.id);
   assert.equal(followed.ok, true, followed.error);
   assert.equal(store.isFollowing(other.id), true);
@@ -171,8 +176,10 @@ test('个人资料：updateProfile 校验失败不修改内存，也不会被后
 
 test('访问量：visitUser 给被访问用户 +1，touchVisit 只给自己 +1', async () => {
   const me = store.currentUser();
-  const db = await store.ready();
-  const target = db.users.find(u => u.role !== 'admin' && u.id !== me.id);
+  const recommended = await store.getRecommendedUsers(20);
+  assert.equal(recommended.ok, true);
+  const target = recommended.items.find(u => u.id !== me.id);
+  assert.ok(target);
   const beforeTarget = target.visitCount || 0;
   const beforeMe = me.visitCount || 0;
 
@@ -220,6 +227,8 @@ test('发现与后台：搜索、热门话题、签到、草稿、重置演示',
 
   const reset = await store.resetDemo();
   assert.equal(reset.ok, true);
-  const fresh = await store.ready();
-  assert.equal(fresh.posts.some(p => p.id === createdPostId), false);
+  assert.equal(await store.ready(), undefined);
+  assert.equal((await store.getPost(createdPostId)).ok, false);
+  const persisted = await createIndexedDbAdapter({ indexedDB: globalThis.indexedDB }).load();
+  assert.equal(persisted.posts.some(p => p.id === createdPostId), false);
 });

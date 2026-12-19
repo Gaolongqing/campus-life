@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { core } from '../../core/store-core.js';
-import { cleanCheckinDates, dayKey } from './discover-data.js';
+import { cleanCheckinDates, dayKey } from './checkin-data.js';
 
 const {
   DAY_MS, now, ok, fail, prepareRead, mutate,

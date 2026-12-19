@@ -13,10 +13,11 @@ import { sanitizeNext, loginHref } from '../../components/routing.js';
 import { toast } from '../../components/overlay.js';
 import { compressImage } from '../../components/image.js';
 import { mountShell } from '../../components/shell.js';
+import {
+  validateStudentId, validatePassword, validateNicknameFormat,
+  MAX_TAGS, parseTags, validateTagList
+} from './rules.js';
 
-const STUDENT_ID_RE = /^[A-Za-z0-9]{5,20}$/;
-const MAX_TAGS = 5;
-const MAX_TAG_LEN = 12;
 const TAG_SUGGESTIONS = ['摄影', 'Citywalk', '音乐', '运动', '读书', '美食', '电影', '旅行', '学习', '宠物', '游戏', '手作'];
 
 /* ---------------- 通用工具 ---------------- */
@@ -80,28 +81,10 @@ function setLoading(btn, loading, loadingText) {
   }
 }
 
-/* ---------------- 校验规则（与数据层 store-core 保持一致） ---------------- */
-function validateStudentId(value, checkReserved) {
-  const v = String(value || '').trim();
-  if (!v) return '请输入学号';
-  if (!STUDENT_ID_RE.test(v)) return '学号需为 5–20 位字母或数字';
-  if (checkReserved && v.toLowerCase() === 'admin') return '该学号已被占用';
-  return '';
-}
-
-function validatePassword(value) {
-  const v = String(value || '');
-  if (!v) return '请输入密码';
-  if (v.length < 6 || v.length > 32) return '密码长度需为 6–32 位';
-  if (!/[A-Za-z]/.test(v) || !/\d/.test(v)) return '密码需同时包含字母和数字';
-  return '';
-}
-
-function validateNickname(value) {
-  const v = String(value || '').trim();
-  if (!v) return '请输入昵称';
-  if (v.length < 2 || v.length > 16) return '昵称长度需为 2–16 个字符';
-  return '';
+/* ---------------- 校验规则（与数据层共用 ./rules.js） ---------------- */
+function findTagIndex(tags, value) {
+  const key = String(value || '').toLowerCase();
+  return tags.findIndex(function (tag) { return tag.toLowerCase() === key; });
 }
 
 function validateConfirm(password, confirmValue) {
@@ -358,7 +341,7 @@ function initRegister() {
   bindPasswordToggle('reg-confirm-eye', 'reg-confirm');
 
   const vSid = attachLiveValidation(sid, form, 'studentId', function (v) { return validateStudentId(v, true); });
-  const vNick = attachLiveValidation(nick, form, 'nickname', validateNickname);
+  const vNick = attachLiveValidation(nick, form, 'nickname', validateNicknameFormat);
   const vPwd = attachLiveValidation(pwd, form, 'password', validatePassword);
   const vConfirm = attachLiveValidation(confirm, form, 'confirmPassword', function (v) { return validateConfirm(pwd.value, v); });
   const vBio = attachLiveValidation(bio, form, 'bio', function (v) {
@@ -422,38 +405,40 @@ function initRegister() {
     tagCount.textContent = tags.length + '/' + MAX_TAGS;
     const btns = suggestWrap.querySelectorAll('.auth-tag-suggest-btn');
     for (let i = 0; i < btns.length; i++) {
-      const on = tags.indexOf(btns[i].getAttribute('data-tag')) > -1;
+      const on = findTagIndex(tags, btns[i].getAttribute('data-tag')) > -1;
       btns[i].classList.toggle('is-selected', on);
       btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   }
 
   function addTag(raw) {
-    const t = String(raw || '').trim().replace(/^#+/, '').trim();
-    if (!t) {
+    const parsed = parseTags(raw);
+    if (!parsed.length) {
       showTagError('请输入标签内容');
       return false;
     }
-    if (t.length > MAX_TAG_LEN) {
-      showTagError('单个标签不超过 12 个字符');
+    const candidate = tags.slice();
+    for (const tag of parsed) {
+      if (findTagIndex(candidate, tag) > -1) {
+        showTagError('该标签已添加');
+        return false;
+      }
+      candidate.push(tag);
+    }
+    const error = validateTagList(candidate);
+    if (error) {
+      showTagError(error);
       return false;
     }
-    if (tags.indexOf(t) > -1) {
-      showTagError('该标签已添加');
-      return false;
-    }
-    if (tags.length >= MAX_TAGS) {
-      showTagError('最多选择 5 个兴趣标签');
-      return false;
-    }
-    tags.push(t);
+    tags = candidate;
     showTagError('');
     renderTags();
     return true;
   }
 
   function removeTag(t) {
-    tags = tags.filter(function (x) { return x !== t; });
+    const key = String(t).toLowerCase();
+    tags = tags.filter(function (x) { return x.toLowerCase() !== key; });
     showTagError('');
     renderTags();
   }
@@ -466,7 +451,8 @@ function initRegister() {
     b.setAttribute('aria-pressed', 'false');
     b.textContent = t;
     b.addEventListener('click', function () {
-      if (tags.indexOf(t) > -1) removeTag(t);
+      const index = findTagIndex(tags, t);
+      if (index > -1) removeTag(tags[index]);
       else addTag(t);
     });
     suggestWrap.appendChild(b);
@@ -658,11 +644,9 @@ function initRegister() {
     const okPwd = vPwd.validate();
     const okConfirm = vConfirm.validate();
     const okBio = vBio.validate();
-    let tagsOk = true;
-    if (tags.length > MAX_TAGS) {
-      showTagError('最多选择 5 个兴趣标签');
-      tagsOk = false;
-    }
+    const tagError = validateTagList(tags);
+    const tagsOk = !tagError;
+    if (tagError) showTagError(tagError);
     if (!okSid || !okNick || !okPwd || !okConfirm || !okBio || !tagsOk) {
       const first = form.querySelector('.cl-field.is-invalid .cl-input, .cl-field.is-invalid .cl-textarea');
       if (first) first.focus();
