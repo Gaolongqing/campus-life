@@ -19,6 +19,9 @@ dist/
 # 测试与工具缓存
 coverage/
 .vite/
+test-results/
+playwright-report/
+blob-report/
 
 # 报告截图目录保留空目录占位即可，不要忽略 .gitkeep
 !docs/report-shots/**/.gitkeep

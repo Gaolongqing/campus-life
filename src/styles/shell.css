@@ -773,6 +773,12 @@ button.cl-chip:hover {
   background: var(--cl-surface-muted);
   color: var(--cl-ink);
 }
+.cl-btn[aria-disabled="true"],
+.cl-action[aria-disabled="true"],
+.cl-menu-item[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: wait;
+}
 .cl-action .cl-ic {
   width: 18px;
   height: 18px;

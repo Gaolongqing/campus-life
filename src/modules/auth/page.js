@@ -9,11 +9,15 @@
    ============================================================ */
 
 import { store } from '../../core/index.js';
-import { ui } from '../../components/ui.js';
+import { sanitizeNext, loginHref } from '../../components/routing.js';
+import { toast } from '../../components/overlay.js';
+import { compressImage } from '../../components/image.js';
+import { mountShell } from '../../components/shell.js';
+import {
+  validateStudentId, validatePassword, validateNicknameFormat,
+  MAX_TAGS, parseTags, validateTagList
+} from './rules.js';
 
-const STUDENT_ID_RE = /^[A-Za-z0-9]{5,20}$/;
-const MAX_TAGS = 5;
-const MAX_TAG_LEN = 12;
 const TAG_SUGGESTIONS = ['摄影', 'Citywalk', '音乐', '运动', '读书', '美食', '电影', '旅行', '学习', '宠物', '游戏', '手作'];
 
 /* ---------------- 通用工具 ---------------- */
@@ -77,28 +81,10 @@ function setLoading(btn, loading, loadingText) {
   }
 }
 
-/* ---------------- 校验规则（与数据层 store-core 保持一致） ---------------- */
-function validateStudentId(value, checkReserved) {
-  const v = String(value || '').trim();
-  if (!v) return '请输入学号';
-  if (!STUDENT_ID_RE.test(v)) return '学号需为 5–20 位字母或数字';
-  if (checkReserved && v.toLowerCase() === 'admin') return '该学号已被占用';
-  return '';
-}
-
-function validatePassword(value) {
-  const v = String(value || '');
-  if (!v) return '请输入密码';
-  if (v.length < 6 || v.length > 32) return '密码长度需为 6–32 位';
-  if (!/[A-Za-z]/.test(v) || !/\d/.test(v)) return '密码需同时包含字母和数字';
-  return '';
-}
-
-function validateNickname(value) {
-  const v = String(value || '').trim();
-  if (!v) return '请输入昵称';
-  if (v.length < 2 || v.length > 16) return '昵称长度需为 2–16 个字符';
-  return '';
+/* ---------------- 校验规则（与数据层共用 ./rules.js） ---------------- */
+function findTagIndex(tags, value) {
+  const key = String(value || '').toLowerCase();
+  return tags.findIndex(function (tag) { return tag.toLowerCase() === key; });
 }
 
 function validateConfirm(password, confirmValue) {
@@ -126,19 +112,19 @@ function passwordStrength(value) {
 
 function currentAuthNext() {
   try {
-    return ui.sanitizeNext(new URLSearchParams(location.search).get('next'));
+    return sanitizeNext(new URLSearchParams(location.search).get('next'));
   } catch {
     return '';
   }
 }
 
 function syncAuthLinks(next) {
-  next = ui.sanitizeNext(next);
+  next = sanitizeNext(next);
   if (next === 'index.html') next = '';
   const links = document.querySelectorAll('.auth-card a[href]');
   for (let i = 0; i < links.length; i++) {
     const href = links[i].getAttribute('href');
-    if (href === 'login.html') links[i].href = next ? ui.loginHref(next) : 'login.html';
+    if (href === 'login.html') links[i].href = next ? loginHref(next) : 'login.html';
     else if (href === 'register.html') links[i].href = next ? 'register.html?next=' + encodeURIComponent(next) : 'register.html';
     else if (href === 'forgot.html') links[i].href = next ? 'forgot.html?next=' + encodeURIComponent(next) : 'forgot.html';
   }
@@ -355,7 +341,7 @@ function initRegister() {
   bindPasswordToggle('reg-confirm-eye', 'reg-confirm');
 
   const vSid = attachLiveValidation(sid, form, 'studentId', function (v) { return validateStudentId(v, true); });
-  const vNick = attachLiveValidation(nick, form, 'nickname', validateNickname);
+  const vNick = attachLiveValidation(nick, form, 'nickname', validateNicknameFormat);
   const vPwd = attachLiveValidation(pwd, form, 'password', validatePassword);
   const vConfirm = attachLiveValidation(confirm, form, 'confirmPassword', function (v) { return validateConfirm(pwd.value, v); });
   const vBio = attachLiveValidation(bio, form, 'bio', function (v) {
@@ -419,38 +405,40 @@ function initRegister() {
     tagCount.textContent = tags.length + '/' + MAX_TAGS;
     const btns = suggestWrap.querySelectorAll('.auth-tag-suggest-btn');
     for (let i = 0; i < btns.length; i++) {
-      const on = tags.indexOf(btns[i].getAttribute('data-tag')) > -1;
+      const on = findTagIndex(tags, btns[i].getAttribute('data-tag')) > -1;
       btns[i].classList.toggle('is-selected', on);
       btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   }
 
   function addTag(raw) {
-    const t = String(raw || '').trim().replace(/^#+/, '').trim();
-    if (!t) {
+    const parsed = parseTags(raw);
+    if (!parsed.length) {
       showTagError('请输入标签内容');
       return false;
     }
-    if (t.length > MAX_TAG_LEN) {
-      showTagError('单个标签不超过 12 个字符');
+    const candidate = tags.slice();
+    for (const tag of parsed) {
+      if (findTagIndex(candidate, tag) > -1) {
+        showTagError('该标签已添加');
+        return false;
+      }
+      candidate.push(tag);
+    }
+    const error = validateTagList(candidate);
+    if (error) {
+      showTagError(error);
       return false;
     }
-    if (tags.indexOf(t) > -1) {
-      showTagError('该标签已添加');
-      return false;
-    }
-    if (tags.length >= MAX_TAGS) {
-      showTagError('最多选择 5 个兴趣标签');
-      return false;
-    }
-    tags.push(t);
+    tags = candidate;
     showTagError('');
     renderTags();
     return true;
   }
 
   function removeTag(t) {
-    tags = tags.filter(function (x) { return x !== t; });
+    const key = String(t).toLowerCase();
+    tags = tags.filter(function (x) { return x.toLowerCase() !== key; });
     showTagError('');
     renderTags();
   }
@@ -463,7 +451,8 @@ function initRegister() {
     b.setAttribute('aria-pressed', 'false');
     b.textContent = t;
     b.addEventListener('click', function () {
-      if (tags.indexOf(t) > -1) removeTag(t);
+      const index = findTagIndex(tags, t);
+      if (index > -1) removeTag(tags[index]);
       else addTag(t);
     });
     suggestWrap.appendChild(b);
@@ -557,7 +546,7 @@ function initRegister() {
       const confirmBtn = $('crop-confirm');
       if (confirmBtn) confirmBtn.focus();
     };
-    img.onerror = function () { ui.toast('图片解析失败，请更换一张图片', 'error'); };
+    img.onerror = function () { toast('图片解析失败，请更换一张图片', 'error'); };
     img.src = src;
   }
 
@@ -572,18 +561,18 @@ function initRegister() {
     fileInput.value = '';
     if (!file) return;
     if (!file.type || file.type.indexOf('image/') !== 0) {
-      ui.toast('请选择图片文件', 'error');
+      toast('请选择图片文件', 'error');
       return;
     }
     if (file.size > 8 * 1024 * 1024) {
-      ui.toast('图片过大，请选择 8MB 以内的图片', 'error');
+      toast('图片过大，请选择 8MB 以内的图片', 'error');
       return;
     }
     try {
-      const out = await ui.compressImage(file, { maxSide: 640, quality: 0.9 });
+      const out = await compressImage(file, { maxSide: 640, quality: 0.9 });
       openCrop(out.src);
     } catch (err) {
-      ui.toast((err && err.message) || '图片处理失败，请重试', 'error');
+      toast((err && err.message) || '图片处理失败，请重试', 'error');
     }
   });
 
@@ -639,7 +628,7 @@ function initRegister() {
     avatarData = out.toDataURL('image/jpeg', 0.86);
     setAvatarPreview(avatarData);
     closeCrop();
-    ui.toast('头像已裁剪', 'success');
+    toast('头像已裁剪', 'success');
   });
   document.addEventListener('keydown', function (e) {
     if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || document.querySelector('.cl-modal-backdrop')) return;
@@ -655,11 +644,9 @@ function initRegister() {
     const okPwd = vPwd.validate();
     const okConfirm = vConfirm.validate();
     const okBio = vBio.validate();
-    let tagsOk = true;
-    if (tags.length > MAX_TAGS) {
-      showTagError('最多选择 5 个兴趣标签');
-      tagsOk = false;
-    }
+    const tagError = validateTagList(tags);
+    const tagsOk = !tagError;
+    if (tagError) showTagError(tagError);
     if (!okSid || !okNick || !okPwd || !okConfirm || !okBio || !tagsOk) {
       const first = form.querySelector('.cl-field.is-invalid .cl-input, .cl-field.is-invalid .cl-textarea');
       if (first) first.focus();
@@ -678,7 +665,7 @@ function initRegister() {
       if (res && res.ok) {
         setAlert(alertEl, '注册成功，已自动登录，正在跳转…', 'success');
         submit.textContent = '注册成功';
-        ui.toast('注册成功，已自动登录', 'success');
+        toast('注册成功，已自动登录', 'success');
         const target = currentAuthNext() || 'index.html';
         setTimeout(function () { location.replace(target); }, 320);
         return;
@@ -697,7 +684,7 @@ function initRegister() {
       } else {
         setAlert(alertEl, msg, 'error');
       }
-      ui.toast(msg, 'error');
+      toast(msg, 'error');
     } catch (err) {
       setLoading(submit, false);
       setAlert(alertEl, '注册失败，请稍后重试', 'error');
@@ -775,7 +762,7 @@ function initForgot() {
         }
         const successEl = $('forgot-success');
         if (successEl) successEl.hidden = false;
-        ui.toast('密码重置成功', 'success');
+        toast('密码重置成功', 'success');
         return;
       }
       setLoading(submit, false);
@@ -789,7 +776,7 @@ function initForgot() {
       } else {
         setAlert(alertEl, msg, 'error');
       }
-      ui.toast(msg, 'error');
+      toast(msg, 'error');
     } catch (err) {
       setLoading(submit, false);
       setAlert(alertEl, '重置失败，请稍后重试', 'error');
@@ -804,7 +791,7 @@ function initForgot() {
 async function init() {
   await store.ready();
   const page = document.body.getAttribute('data-page');
-  const shell = ui.mountShell({ active: '', access: 'guest' });
+  const shell = mountShell({ active: '', access: 'guest' });
   if (!shell.canAccess) return;
   syncAuthLinks(currentAuthNext());
   if (page === 'login') initLogin();

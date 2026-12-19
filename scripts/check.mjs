@@ -112,7 +112,14 @@ for (const [mod, files] of Object.entries(MODULE_FILES)) {
 if (!exists('src/core/storage.js') || !exists('src/core/store-core.js') || !exists('src/core/index.js')) {
   fail('src/core 公共层文件不完整');
 }
-if (!exists('src/components/ui.js')) fail('缺少 src/components/ui.js');
+const COMPONENT_FILES = [
+  'icons.js', 'format.js', 'routing.js', 'theme.js', 'overlay.js',
+  'post-card.js', 'image.js', 'shell.js'
+];
+for (const file of COMPONENT_FILES) {
+  if (!exists('src/components/' + file)) fail('缺少 src/components/' + file);
+}
+if (exists('src/components/ui.js')) fail('旧聚合入口 src/components/ui.js 应已删除');
 
 /* ---------- 4. 模块边界检查 ---------- */
 const sourceFiles = walk('src', ['.js']);

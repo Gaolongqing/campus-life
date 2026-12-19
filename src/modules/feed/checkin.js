@@ -4,7 +4,8 @@
    ============================================================ */
 
 import { store } from '../../core/index.js';
-import { ui } from '../../components/ui.js';
+import { icon } from '../../components/icons.js';
+import { requireLogin, toast } from '../../components/overlay.js';
 
   export async function render(el) {
     if (!el) return;
@@ -19,7 +20,7 @@ import { ui } from '../../components/ui.js';
 
     var daysHtml = days.map(function (d) {
       return '<div class="checkin-day' + (d.checked ? ' is-checked' : '') + (d.isToday ? ' is-today' : '') + '" title="' + d.date + (d.checked ? ' 已签到' : ' 未签到') + '">' +
-        '<span class="checkin-day-dot">' + ui.icon('check') + '</span>' +
+        '<span class="checkin-day-dot">' + icon('check') + '</span>' +
         '<span>' + (d.isToday ? '今天' : (d.day + '日')) + '</span>' +
       '</div>';
     }).join('');
@@ -28,14 +29,14 @@ import { ui } from '../../components/ui.js';
     if (!me) {
       btnHtml = '<button type="button" class="cl-btn cl-btn--ink cl-btn--sm checkin-btn" data-checkin-btn>登录后签到打卡</button>';
     } else if (res.checkedToday) {
-      btnHtml = '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm checkin-btn" disabled>' + ui.icon('check') + '今日已签到</button>';
+      btnHtml = '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm checkin-btn" disabled>' + icon('check') + '今日已签到</button>';
     } else {
-      btnHtml = '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm checkin-btn" data-checkin-btn>' + ui.icon('calendar') + '签到打卡</button>';
+      btnHtml = '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm checkin-btn" data-checkin-btn>' + icon('calendar') + '签到打卡</button>';
     }
 
     el.innerHTML =
       '<div class="checkin-head">' +
-        '<div class="checkin-title">' + ui.icon('calendar') + '<span>每日签到</span></div>' +
+        '<div class="checkin-title">' + icon('calendar') + '<span>每日签到</span></div>' +
         statusChip +
       '</div>' +
       '<div class="checkin-streak">' +
@@ -49,20 +50,23 @@ import { ui } from '../../components/ui.js';
     var btn = el.querySelector('[data-checkin-btn]');
     if (btn) {
       btn.addEventListener('click', async function () {
+        if (btn.dataset.busy === '1') return;
         if (!store.currentUser()) {
-          ui.requireLogin('登录后即可每日签到打卡，累计连续签到天数。');
+          requireLogin('登录后即可每日签到打卡，累计连续签到天数。');
           return;
         }
-        btn.disabled = true;
+        btn.dataset.busy = '1';
+        btn.setAttribute('aria-disabled', 'true');
         var r = await store.checkin();
         if (!r.ok) {
-          btn.disabled = false;
-          ui.toast(r.error || '签到失败', 'error');
+          delete btn.dataset.busy;
+          btn.removeAttribute('aria-disabled');
+          toast(r.error || '签到失败', 'error');
           return;
         }
-        if (r.already) ui.toast('今天已经签到过啦');
-        else ui.toast('签到成功！已连续签到 ' + r.streak + ' 天', 'success');
-        render(el);
+        if (r.already) await render(el);
+        if (r.already) toast('今天已经签到过啦');
+        else toast('签到成功！已连续签到 ' + r.streak + ' 天', 'success');
       });
     }
   }

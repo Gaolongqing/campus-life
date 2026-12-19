@@ -28,8 +28,14 @@ jobs:
       - name: 项目结构与边界静态检查
         run: npm run check
 
-      - name: 数据层单元测试（IndexedDB 适配器）
+      - name: Node 纯函数与数据层单元测试
         run: npm test
+
+      - name: 安装 Chromium 浏览器测试运行时
+        run: npx playwright install --with-deps chromium
+
+      - name: 真实浏览器集成测试（Vite + Chromium）
+        run: npm run test:browser
 
       - name: 生产构建（Vite 多页面）
         run: npm run build

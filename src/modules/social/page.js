@@ -10,12 +10,12 @@
    ============================================================ */
 
 import { store } from '../../core/index.js';
-import { ui } from '../../components/ui.js';
+import { mountShell } from '../../components/shell.js';
 
   async function init() {
     await store.ready();
     var page = document.body.getAttribute('data-page');
-    ui.mountShell({ active: page === 'user' ? 'user' : 'profile' });
+    mountShell({ active: page === 'user' ? 'user' : 'profile' });
     // TODO(D)：P1 在此实现个人主页 / 用户主页逻辑
   }
 
