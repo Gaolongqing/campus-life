@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  openFeed, openStorePage, login, callStore, currentUser,
+  openFeed, openStorePage, openSessionStorePage, login, callStore, currentUser,
   installListPostsProbe, addListPostsProbe, holdListPosts, releaseListPosts,
   waitForListPostCall
 } from './helpers.js';
@@ -227,7 +227,7 @@ test('删帖与权限变化刷新跑马灯，跨页登出复位 Tab 并清除私
   await expect(page.locator('#feed-list .cl-skel-card')).toHaveCount(0);
 
   const second = await context.newPage();
-  await openStorePage(second, '/index.html');
+  await openSessionStorePage(second);
   expect((await currentUser(second))?.id).toBe('u02');
   expect((await callStore(second, 'logout')).ok).toBe(true);
   await expect(page.getByRole('tab', { name: '全站动态' })).toHaveAttribute('aria-selected', 'true');

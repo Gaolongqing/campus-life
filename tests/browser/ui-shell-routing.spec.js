@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  openStorePage, login, loginAndOpen, callStore, currentUser, makeMainInputDirty
+  openStorePage, openSessionStorePage, login, loginAndOpen, callStore, currentUser, makeMainInputDirty
 } from './helpers.js';
 
 test('本地登录由表单延时回跳，跨标签页远端登录立即回跳', async ({ page, context }) => {
@@ -10,11 +10,12 @@ test('本地登录由表单延时回跳，跨标签页远端登录立即回跳',
   await expect(page.locator('#login-alert')).toContainText('登录成功');
   await expect(page).toHaveURL(/\/publish\.html$/);
   await expect(page.locator('#cl-sidebar')).toContainText('林小满');
-  expect((await callStore(page, 'logout')).ok).toBe(true);
+  const second = await context.newPage();
+  await openSessionStorePage(second);
+  expect((await callStore(second, 'logout')).ok).toBe(true);
+  await page.waitForURL(/\/login\.html\?next=publish\.html$/);
 
   await openStorePage(page, '/login.html?next=publish.html');
-  const second = await context.newPage();
-  await openStorePage(second, '/index.html');
   const result = await callStore(second, 'login', {
     studentId: '2024150101', password: 'Campus@2027', remember: true
   });
@@ -30,8 +31,8 @@ test('mountShell 初始 guest 守卫让已登录用户直接离开登录页', as
   await expect(page.locator('#cl-sidebar')).toContainText('林小满');
 });
 
-test('guest、authenticated、admin 守卫与无权限提示在真实页面生效', async ({ page }) => {
-  await openStorePage(page, '/publish.html?id=p01');
+test('guest、authenticated、admin 守卫与无权限提示在真实页面生效', async ({ page, context }) => {
+  await page.goto('/publish.html?id=p01');
   await expect(page).toHaveURL(/\/login\.html\?next=publish\.html%3Fid%3Dp01$/);
 
   await page.goto('/admin.html');
@@ -44,8 +45,11 @@ test('guest、authenticated、admin 守卫与无权限提示在真实页面生�
   await expect(page.locator('#cl-sidebar .cl-nav-item')).not.toHaveCount(0);
   await expect(page).toHaveURL(/\/admin\.html$/);
 
-  expect((await callStore(page, 'logout')).ok).toBe(true);
-  await expect(page).toHaveURL(/\/login\.html\?next=admin\.html$/);
+  const helper = await context.newPage();
+  await openSessionStorePage(helper);
+  expect((await callStore(helper, 'logout')).ok).toBe(true);
+  await helper.close();
+  await page.waitForURL(/\/login\.html\?next=admin\.html$/);
   await login(page, 'admin');
   await page.goto('/admin.html');
   await expect(page.locator('html')).toHaveClass(/cl-shell-ready/);
@@ -93,7 +97,7 @@ test('profile 有输入时远端登出仍离开，避免旧账号内容滞留', 
   await loginAndOpen(page, '/profile.html', '2024150101', { remember: true });
   await makeMainInputDirty(page, '账号 A 的预填资料');
   const second = await context.newPage();
-  await openStorePage(second, '/index.html');
+  await openSessionStorePage(second);
 
   expect((await callStore(second, 'logout')).ok).toBe(true);
   await expect(page).toHaveURL(/\/login\.html\?next=profile\.html$/);
@@ -105,7 +109,7 @@ test('profile 远端切号刷新真实文档，不保留旧账号视图', async 
   await makeMainInputDirty(page, '账号 A 的预填资料');
   await page.evaluate(() => { window.__profileDocumentMarker = 'before-switch'; });
   const second = await context.newPage();
-  await openStorePage(second, '/index.html');
+  await openSessionStorePage(second);
 
   const switched = await callStore(second, 'login', {
     studentId: '2024150102', password: 'Campus@2027', remember: true
@@ -123,7 +127,7 @@ test('publish 有草稿时远端登出保留正文与焦点，刷新壳层并提
   await makeMainInputDirty(page);
   await page.evaluate(() => { window.__publishDocumentMarker = 'keep-draft'; });
   const second = await context.newPage();
-  await openStorePage(second, '/index.html');
+  await openSessionStorePage(second);
 
   expect((await callStore(second, 'logout')).ok).toBe(true);
   await expect(page.locator('#cl-toast-wrap')).toContainText('请先保存草稿或重新登录');
@@ -147,7 +151,7 @@ test('跨标签页切号关闭挂起确认框并 resolve false，公开页随后
   });
   await expect(page.getByRole('dialog', { name: '删除动态？' })).toBeVisible();
   const second = await context.newPage();
-  await openStorePage(second, '/index.html');
+  await openSessionStorePage(second);
 
   const switched = await callStore(second, 'login', {
     studentId: '2024150102', password: 'Campus@2027', remember: true
