@@ -146,7 +146,7 @@ const textFiles = walk('.', ['.html', '.js', '.mjs', '.css', '.md', '.json', '.y
   .filter(f => !f.startsWith('node_modules/') && !f.startsWith('dist/') && f !== 'package-lock.json');
 for (const file of textFiles) {
   const text = read(file);
-  if (/[A-Za-z]:\\Users\\|\\Users\\[^\\\s]+\\|\/home\/[^/\s]+\//.test(text)) {
+  if (/[A-Za-z]:\\Users\\|\\Users\\[^\\\s]+\\|\/home\/[^/\s]+\/|(?<![A-Za-z0-9_.-])\/Users\/[^/\s]+\//.test(text)) {
     fail(file + ' 包含本机绝对路径');
   }
 }

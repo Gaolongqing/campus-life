@@ -348,20 +348,25 @@ import { getSeenAt, setSeenAt } from './seen.js';
     if (railUsers) {
       railUsers.addEventListener('click', async function (e) {
         var btn = e.target.closest('[data-rail-follow]');
-        if (!btn) return;
+        if (!btn || btn.dataset.busy === '1') return;
         if (!store.currentUser()) {
           requireLogin('登录后才能关注同学。');
           return;
         }
         var uid = btn.getAttribute('data-rail-follow');
-        btn.disabled = true;
-        var r = await store.follow(uid);
-        btn.disabled = false;
-        if (!r.ok) {
-          toast(r.error || '关注失败', 'error');
-          return;
+        btn.dataset.busy = '1';
+        btn.setAttribute('aria-disabled', 'true');
+        try {
+          var r = await store.follow(uid);
+          if (!r.ok) {
+            toast(r.error || '关注失败', 'error');
+            return;
+          }
+          toast('已关注，切换到「关注动态」就能看到 TA 的更新', 'success');
+        } finally {
+          delete btn.dataset.busy;
+          btn.removeAttribute('aria-disabled');
         }
-        toast('已关注，切换到「关注动态」就能看到 TA 的更新', 'success');
       });
     }
 

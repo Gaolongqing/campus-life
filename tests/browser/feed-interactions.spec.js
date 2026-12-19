@@ -5,6 +5,11 @@ import {
   waitForListPostCall
 } from './helpers.js';
 
+test('首页首屏完成后加载指示器不可见', async ({ page }) => {
+  await openFeed(page);
+  await expect(page.locator('#feed-loader')).toBeHidden();
+});
+
 test('store change 静默重查保留旧列表与焦点，不显示骨架屏', async ({ page }) => {
   await openFeed(page, '2024150101');
   await installListPostsProbe(page);
@@ -92,6 +97,44 @@ test('关注更新推荐列表，签到只更新右栏并保持动态与跑马�
   await expect(page.locator('#rail-checkin')).toContainText('今日已签');
   await expect(page.locator('#feed-list')).toHaveJSProperty('innerHTML', listHtml);
   await expect(page.locator('#feed-marquee')).toHaveJSProperty('innerHTML', marqueeHtml);
+});
+
+test('右栏关注重复点击只提交一次，忙碌保留焦点且失败后解锁', async ({ page }) => {
+  await openFeed(page, '2024150101');
+  const follow = page.locator('#rail-users [data-rail-follow]').first();
+  await expect(follow).toBeVisible();
+  await follow.focus();
+  await page.evaluate(() => {
+    const store = window.SY.store;
+    const originalFollow = store.follow;
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    window.__railFollowProbe = {
+      calls: 0,
+      release,
+      restore() { store.follow = originalFollow; }
+    };
+    store.follow = async function (...args) {
+      window.__railFollowProbe.calls++;
+      await held;
+      return { ok: false, error: '注入关注失败' };
+    };
+  });
+
+  await follow.click();
+  await follow.click({ force: true });
+  await expect(follow).toHaveAttribute('data-busy', '1');
+  await expect(follow).toHaveAttribute('aria-disabled', 'true');
+  await expect(follow).toBeFocused();
+  expect(await follow.evaluate(button => button.disabled)).toBe(false);
+  await expect.poll(() => page.evaluate(() => window.__railFollowProbe.calls)).toBe(1);
+
+  await page.evaluate(() => window.__railFollowProbe.release());
+  await expect(page.locator('#cl-toast-wrap')).toContainText('注入关注失败');
+  expect(await follow.getAttribute('data-busy')).toBeNull();
+  expect(await follow.getAttribute('aria-disabled')).toBeNull();
+  await expect(follow).toBeFocused();
+  await page.evaluate(() => window.__railFollowProbe.restore());
 });
 
 test('启动期并发事件保留最新跑马灯与 NEW，过期响应不提交 seenAt', async ({ page }) => {

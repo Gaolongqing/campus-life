@@ -40,7 +40,7 @@
               <h2>管理员后台待实现（P1 · 12/21–12/27）</h2>
               <p><strong>角色守卫：</strong>仅 <code>role === 'admin'</code> 可进入；游客跳 <code>login.html?next=admin.html</code>；普通学生提示「无权限」并展示空状态。（演示账号：<code>admin / Campus@2027</code>）</p>
               <p><strong>数据概览：</strong>调用 <code>store.adminStats()</code> 展示用户数、动态数、评论数、点赞/收藏/转发总数、今日发布、被封禁人数、下架动态数、话题数、签到总次数、最近 7 天活跃用户数，以及最新注册用户与最新动态。</p>
-              <p><strong>用户管理：</strong><code>store.listUsers({keyword})</code> 列表 + 搜索；封禁（<code>banUser(id, reason, days)</code>，支持选天数或永久）/ 解封（<code>unbanUser(id)</code>）/ 重置资料（<code>resetUserProfile(id)</code>）；所有危险操作走 <code>ui.confirmDialog</code> 二次确认，禁止操作管理员账号。</p>
+              <p><strong>用户管理：</strong><code>store.listUsers({keyword})</code> 列表 + 搜索；封禁（<code>banUser(id, reason, days)</code>，支持选天数或永久）/ 解封（<code>unbanUser(id)</code>）/ 重置资料（<code>resetUserProfile(id)</code>）；所有危险操作走 <code>src/components/overlay.js</code> 的 <code>confirmDialog</code> 二次确认，禁止操作管理员账号。</p>
               <p><strong>动态管理：</strong><code>listPosts({scope:'all', includeHidden:true})</code> 查看全部（含已下架）；下架（<code>takeDownPost(id, reason)</code>）/ 恢复（<code>restorePost(id)</code>）；同样需要二次确认。</p>
               <p><strong>演示重置：</strong>「重置演示数据」按钮调用 <code>store.resetDemo()</code>（恢复 8 个种子账号、18 条动态、19 条关注关系并清空草稿）。</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
