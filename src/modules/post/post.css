@@ -1,18 +1,313 @@
 /* ============================================================
-   荔园圈 · 动态详情页样式（src/modules/post/post.css）
-   负责人：曾子煜（C）｜ post.html?id=
-   P0 空壳：仅占位，P1 在此实现大图、评论列表、评论输入等样式。
+   荔园圈 · 动态详情页：正文、单列大图、互动与只读评论
    ============================================================ */
 
 .post-layout {
+  width: 100%;
   max-width: 680px;
+  min-width: 0;
   margin: 0 auto;
 }
 
-.post-detail-card {
+.post-stage {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.post-detail-card,
+.post-comments-card {
+  min-width: 0;
   padding: 22px;
   background: var(--cl-surface);
   border: 1px solid var(--cl-border);
   border-radius: var(--cl-radius-lg);
   box-shadow: var(--cl-shadow-sm);
+}
+
+.post-detail-head,
+.post-comment-head {
+  min-width: 0;
+}
+
+.post-author-missing {
+  align-items: flex-start;
+}
+
+.post-detail-body {
+  margin-top: 18px;
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.post-detail-body--text {
+  padding: 18px 20px;
+  background: var(--cl-surface-paper);
+  border-radius: var(--cl-radius-md);
+  font-family: var(--cl-font-serif);
+  line-height: 1.9;
+}
+
+.post-detail-topics {
+  margin-top: 14px;
+}
+
+.post-detail-images {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.post-image-btn {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--cl-surface-muted);
+  border-radius: var(--cl-radius-md);
+  cursor: zoom-in;
+}
+
+.post-image-btn img {
+  width: 100%;
+  height: auto;
+  max-height: 72dvh;
+  object-fit: contain;
+}
+
+.post-detail-actions {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cl-border);
+}
+
+.post-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 40px;
+}
+
+.post-action-group[hidden] {
+  display: none;
+}
+
+.post-action-group .cl-action {
+  min-height: 40px;
+}
+
+.post-action--repost.is-active {
+  background: var(--cl-success-soft);
+  color: var(--cl-success);
+}
+
+.post-readonly-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  color: var(--cl-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.post-readonly-stat .cl-ic {
+  width: 18px;
+  height: 18px;
+}
+
+.post-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--cl-radius-md);
+  font-size: 13px;
+}
+
+.post-notice--takedown {
+  background: var(--cl-gold-soft);
+  color: var(--cl-gold);
+}
+
+.post-notice--error {
+  background: var(--cl-danger-soft);
+  color: var(--cl-danger);
+}
+
+.post-notice-message {
+  flex: 1;
+  min-width: 160px;
+  overflow-wrap: anywhere;
+}
+
+.post-notice .cl-btn {
+  flex: none;
+  margin: 0;
+}
+
+.post-comments-card {
+  scroll-margin-top: calc(var(--cl-topbar-h) + 16px);
+}
+
+.post-comments-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.post-comments-head h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.post-comments-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  background: var(--cl-surface-muted);
+  border-radius: var(--cl-radius-pill);
+  color: var(--cl-ink-2);
+  font-size: 12px;
+}
+
+.post-comment-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.post-comment {
+  min-width: 0;
+  padding: 14px;
+  background: var(--cl-surface-muted);
+  border-radius: var(--cl-radius-md);
+}
+
+.post-comment-body {
+  margin-top: 10px;
+  color: var(--cl-ink);
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.post-comment-image-btn {
+  display: block;
+  width: min(240px, 100%);
+  margin-top: 10px;
+  overflow: hidden;
+  background: var(--cl-surface);
+  border-radius: var(--cl-radius-sm);
+  cursor: zoom-in;
+}
+
+.post-comment-image-btn img {
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  object-fit: contain;
+}
+
+.post-comments-empty {
+  padding: 26px 16px;
+  background: var(--cl-surface-muted);
+  border-radius: var(--cl-radius-md);
+  color: var(--cl-ink-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+.post-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.post-empty-actions .cl-btn {
+  margin-top: 0;
+}
+
+.post-lightbox .cl-modal {
+  width: min(920px, 94vw);
+  max-width: 94vw;
+  overscroll-behavior: contain;
+}
+
+.post-lightbox .cl-modal-body {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.post-lightbox-image {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 76dvh;
+  object-fit: contain;
+}
+
+@media (hover: hover) {
+  .post-action--repost:hover {
+    background: var(--cl-success-soft);
+    color: var(--cl-success);
+  }
+
+  .post-image-btn:hover,
+  .post-comment-image-btn:hover {
+    box-shadow: 0 0 0 2px var(--cl-primary-ring);
+  }
+}
+
+@media (max-width: 767px) {
+  .post-detail-card,
+  .post-comments-card {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  .post-detail-body {
+    font-size: 16px;
+  }
+
+  .post-detail-body--text {
+    padding: 16px;
+  }
+
+  .post-action-group {
+    gap: 2px;
+  }
+
+  .post-action-group .cl-action,
+  .post-readonly-stat {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .post-comment {
+    padding: 12px;
+  }
+
+  .post-lightbox {
+    align-items: center;
+    padding: 12px;
+  }
+
+  .post-lightbox .cl-modal {
+    padding: 16px;
+    border-radius: var(--cl-radius-lg);
+  }
 }
