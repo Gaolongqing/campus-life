@@ -25,12 +25,12 @@ async function listPosts(opts) {
 async function getPost(id, viewerId) {
   const db = await prepareRead();
   const post = findPostIn(db, id);
-  if (!post) return fail('动态不存在或已被删除');
+  if (!post) return fail('动态不存在或已被删除', { code: 'POST_NOT_FOUND' });
   const uid = resolveViewerId(db, viewerId);
   const viewer = uid ? findUserIn(db, uid) : null;
   const admin = isAdminUser(viewer);
-  if (post.status === 'taken_down' && !admin) return fail('该动态已被管理员下架', { forbidden: true });
-  if (!admin && !canViewPostIn(db, post, uid)) return fail('无权查看该动态（仅作者或互关好友可见）', { forbidden: true });
+  if (post.status === 'taken_down' && !admin) return fail('该动态已被管理员下架', { forbidden: true, code: 'POST_TAKEN_DOWN' });
+  if (!admin && !canViewPostIn(db, post, uid)) return fail('无权查看该动态（仅作者或互关好友可见）', { forbidden: true, code: 'POST_FORBIDDEN' });
   const author = findUserIn(db, post.authorId);
   const item = clone(post);
   item.author = publicUser(author);
@@ -43,7 +43,8 @@ async function getPost(id, viewerId) {
     reposted: !!(viewer && (post.reposts || []).some(function (r) { return r.userId === viewer.id; })),
     canEdit: !!(viewer && viewer.id === post.authorId && post.status === 'normal'),
     canDelete: !!(viewer && (post.status === 'normal' ? (viewer.id === post.authorId || admin) : admin)),
-    canView: true
+    canView: true,
+    canInteract: post.status === 'normal' && canViewPostIn(db, post, uid)
   });
 }
 
