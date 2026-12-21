@@ -38,7 +38,7 @@ import { emptyState } from './post-card.js';
       ? '<a class="cl-side-user" href="profile.html" title="' + esc(me.nickname) + '" aria-label="我的主页（' + esc(me.nickname) + '）">' + avatar(me, 'sm') +
           '<span class="cl-side-user-info"><span class="cl-side-user-name">' + esc(me.nickname) + '</span>' +
           '<span class="cl-side-user-role">' + (me.role === 'admin' ? '管理员' : '学号 ' + esc(me.studentId)) + '</span></span></a>'
-      : '<div class="cl-side-auth"><a class="cl-btn cl-btn--ghost cl-btn--sm" href="' + loginHref(next) + '">登录</a><a class="cl-btn cl-btn--ink cl-btn--sm" href="' + registerHref + '">注册</a></div>';
+      : '<div class="cl-side-auth"><a class="cl-btn cl-btn--ghost cl-btn--sm" href="' + loginHref(next) + '" title="登录" aria-label="登录">' + icon('user') + '<span class="cl-side-auth-label">登录</span></a><a class="cl-btn cl-btn--ink cl-btn--sm" href="' + registerHref + '" title="注册" aria-label="注册">' + icon('plus') + '<span class="cl-side-auth-label">注册</span></a></div>';
     return '' +
       '<a class="cl-brand" href="index.html" aria-label="荔园圈首页">' +
         '<img class="cl-brand-logo" src="assets/logo.svg" alt=""><span class="cl-brand-name">荔园圈</span>' +

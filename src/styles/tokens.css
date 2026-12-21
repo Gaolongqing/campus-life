@@ -62,13 +62,13 @@
   --cl-dur: 260ms;
 
   /* 布局尺寸 */
-  --cl-sidebar-w: 232px;
+  --cl-sidebar-collapsed: 76px;
+  --cl-sidebar-expanded: 232px;
+  --cl-sidebar-w: var(--cl-sidebar-collapsed);
   --cl-topbar-h: 64px;
   --cl-content-max: 1280px;
-  /* 页面内容容器最大宽度（不含侧栏）；首页在下方覆盖为 640 + 24 + 300 + 48 = 1012px */
   --cl-page-max: var(--cl-content-max);
-  --cl-feed-max: 640px;
-  --cl-rail-w: 300px;
+  --cl-rail-w: clamp(280px, 19vw, 360px);
 
   /* 层级 */
   --cl-z-topbar: 40;
@@ -114,28 +114,34 @@ html[data-theme="dark"] {
   --cl-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.6);
 }
 
-/* 首页：主列 640 + 间距 24 + 右栏 300 + 主容器左右内边距 48 = 1012px */
-body[data-page="home"] {
-  --cl-page-max: calc(var(--cl-feed-max) + 24px + var(--cl-rail-w) + 48px);
-}
-
-/* 居中舞台：侧栏 + 内容容器作为整体居中，超宽屏两侧只留页面底色。
-   在 body 上计算，确保首页覆盖 --cl-page-max 后舞台宽度同步生效 */
-body {
-  --cl-stage-max: calc(var(--cl-page-max) + var(--cl-sidebar-w));
-}
-
-/* 统一断点第二档（≤1279px）：侧栏收窄为图标轨 */
-@media (max-width: 1279px) {
+/* 首页为全宽两列布局，不再用 --cl-page-max / 居中舞台限制宽度。
+   浏览器继续放大（视口 CSS 宽度收窄）时逐档压缩左右栏，把空间让给中间内容：
+   ≤1365px（约 1920 屏 140% 放大）→ ≤1199px → ≤1023px；≤767px 切换为手机底栏布局。 */
+@media (max-width: 1365px) {
   :root {
-    --cl-sidebar-w: 74px;
+    --cl-sidebar-collapsed: 68px;
+    --cl-rail-w: 260px;
   }
 }
 
-/* 统一断点第四档（≤767px）：侧栏隐藏，改为底部导航 */
+@media (max-width: 1199px) {
+  :root {
+    --cl-sidebar-collapsed: 60px;
+    --cl-rail-w: 230px;
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --cl-sidebar-collapsed: 56px;
+    --cl-rail-w: 210px;
+  }
+}
+
 @media (max-width: 767px) {
   :root {
-    --cl-sidebar-w: 0px;
+    --cl-sidebar-collapsed: 0px;
     --cl-topbar-h: 56px;
+    --cl-rail-w: 0px;
   }
 }

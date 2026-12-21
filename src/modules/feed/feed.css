@@ -1,26 +1,41 @@
 /* ============================================================
    荔园圈 · 首页信息流（src/modules/feed/feed.css）
    负责人：高龙青（A）
-   前两层 Grid：主列（最大 640px 时间流）+ 右栏（300px 发现与推荐）
+   全宽两列工作区：中间动态流 + 右侧热门/发现栏，两列各自独立滚动；
+   左右栏宽度都由 tokens 控制，放大（视口收窄）时逐档压缩、空间让给中间列
    ============================================================ */
 
 .cl-home-grid {
   display: grid;
-  grid-template-columns: minmax(0, var(--cl-feed-max)) var(--cl-rail-w);
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) var(--cl-rail-w);
+  gap: 0;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
 }
 
 .cl-feed-col {
   min-width: 0;
+  min-height: 0;
+  padding: 20px clamp(18px, 2.2vw, 44px) 72px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .cl-rail {
-  /* 随页面一起滚动：不吸顶，避免缩放或矮屏下右栏高于视口时底部卡片被钉住无法看到 */
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+  min-height: 0;
+  padding: 20px 22px 48px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--cl-surface-paper);
+  border-left: 1px solid var(--cl-border);
+  scrollbar-gutter: stable;
 }
 
 /* ---------- 游客欢迎条 ---------- */
@@ -423,25 +438,82 @@
   color: var(--cl-ink-3);
 }
 
-/* ---------- 断点（与 tokens/components 统一为 1279 / 1023 / 767） ---------- */
-@media (max-width: 1279px) {
-  .cl-home-grid {
-    grid-template-columns: minmax(0, 1fr) 264px;
-    gap: 18px;
+/* ---------- 放大压缩档（与 tokens 的 1365 / 1199 / 1023 / 767 对齐） ---------- */
+@media (max-width: 1365px) {
+  .cl-feed-col {
+    padding: 18px 22px 64px;
+  }
+  .cl-rail {
+    padding: 18px 18px 44px 16px;
+  }
+}
+
+@media (max-width: 1199px) {
+  .cl-feed-col {
+    padding: 16px 18px 56px;
+  }
+  .cl-rail {
+    gap: 12px;
+    padding: 16px 14px 40px;
+  }
+  .cl-home-rail .cl-card {
+    padding: 13px;
+  }
+  .checkin-days {
+    gap: 2px;
+  }
+  .checkin-day {
+    font-size: 9px;
+  }
+  .checkin-day-dot {
+    width: 18px;
+    height: 18px;
   }
 }
 
 @media (max-width: 1023px) {
+  .cl-rail {
+    padding: 14px 10px 36px;
+  }
+  .cl-home-rail .cl-card {
+    padding: 12px;
+  }
+  .cl-home-rail .cl-card-title {
+    gap: 4px;
+    font-size: 13.5px;
+  }
+  .cl-home-rail .cl-card-title-main,
+  .cl-home-rail .cl-card-more {
+    white-space: nowrap;
+  }
+  .cl-home-rail .cl-card-more {
+    font-size: 11px;
+  }
+  .checkin-meta {
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 899px) {
   .cl-home-grid {
-    grid-template-columns: minmax(0, 660px);
-    justify-content: center;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cl-home-rail {
     display: none;
   }
 }
 
+/* 手机端（≤767px）：恢复整页文档滚动 + 底部导航，由 shell.css 切回单列流式布局 */
 @media (max-width: 767px) {
+  .cl-home-grid {
+    display: block;
+    height: auto;
+  }
+  .cl-feed-col {
+    padding: 0;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
   .feed-toolbar .cl-select {
     width: 112px;
   }
