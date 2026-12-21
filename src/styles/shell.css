@@ -8,13 +8,14 @@
 /* ============================================================
    1. 应用壳层
    ============================================================ */
-/* 居中舞台：侧栏与主体作为一个整体居中；超过舞台宽度后两侧只留页面底色 */
+/* 全宽应用壳层：桌面端铺满视口；侧栏固定并占图标轨宽度，悬停/聚焦时浮层展开 */
 .cl-app {
   display: flex;
   width: 100%;
-  max-width: var(--cl-stage-max);
+  max-width: none;
   min-height: 100vh;
-  margin: 0 auto;
+  margin: 0;
+  padding-left: var(--cl-sidebar-collapsed);
 }
 
 .cl-app-body {
@@ -23,7 +24,6 @@
   flex-direction: column;
   min-width: 0;
   min-height: 100vh;
-  border-right: 1px solid var(--cl-border);
 }
 
 .cl-main {
@@ -34,36 +34,70 @@
   padding: 24px;
 }
 
+/* 首页：顶栏下方占满剩余视口高度，中间信息流与右栏各自独立滚动 */
+body[data-page="home"] .cl-app {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+body[data-page="home"] .cl-app-body {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
 .cl-main--home {
-  max-width: var(--cl-page-max);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
-/* ---------- 侧栏 ---------- */
+/* ---------- 侧栏（默认图标轨；鼠标悬停或键盘聚焦展开详情） ---------- */
 .cl-sidebar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  align-self: flex-start;
-  flex: none;
+  bottom: 0;
+  left: 0;
   z-index: var(--cl-z-sidebar);
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 6px;
-  width: var(--cl-sidebar-w);
+  width: var(--cl-sidebar-collapsed);
   height: 100vh;
   height: 100dvh;
-  padding: 20px 14px 16px;
+  padding: 20px 10px 16px;
   background: var(--cl-surface);
   border-right: 1px solid var(--cl-border);
-  border-left: 1px solid var(--cl-border);
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: none;
+  transition: width var(--cl-dur) var(--cl-ease), padding var(--cl-dur) var(--cl-ease),
+    box-shadow var(--cl-dur) var(--cl-ease);
+}
+.cl-sidebar::-webkit-scrollbar {
+  display: none;
+}
+.cl-sidebar:hover,
+.cl-sidebar:focus-within {
+  align-items: stretch;
+  width: var(--cl-sidebar-expanded);
+  padding: 20px 14px 16px;
+  box-shadow: var(--cl-shadow-lg);
 }
 
 .cl-brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 4px 8px 16px;
+  width: 100%;
+  padding: 4px 0 16px;
   min-width: 0;
 }
 .cl-brand-logo {
@@ -74,6 +108,7 @@
   box-shadow: 0 4px 12px var(--cl-primary-ring);
 }
 .cl-brand-name {
+  display: none;
   font-size: 19px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -83,14 +118,20 @@
 .cl-nav {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 4px;
+  width: 100%;
 }
 .cl-nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  max-width: 46px;
+  height: 44px;
+  padding: 0;
   border-radius: var(--cl-radius-sm);
   color: var(--cl-ink-2);
   font-size: 14px;
@@ -115,7 +156,7 @@
   position: absolute;
   top: 10px;
   bottom: 10px;
-  left: -14px;
+  left: -10px;
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--cl-primary);
@@ -131,11 +172,16 @@
   height: 100%;
   stroke-width: 1.75;
 }
+.cl-nav-label {
+  display: none;
+}
 
 .cl-sidebar-foot {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
+  width: 100%;
   margin-top: auto;
   padding-top: 12px;
 }
@@ -143,9 +189,11 @@
 .cl-theme-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   width: 100%;
-  padding: 9px 12px;
+  max-width: 46px;
+  padding: 10px 0;
   border-radius: var(--cl-radius-sm);
   color: var(--cl-ink-2);
   font-size: 13px;
@@ -157,17 +205,23 @@
   background: var(--cl-surface-muted);
   color: var(--cl-ink);
 }
+.cl-theme-btn > span:not(.cl-ic) {
+  display: none;
+}
 
 .cl-side-user {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 8px;
+  width: 100%;
+  max-width: 46px;
+  padding: 4px;
   border-radius: 12px;
   min-width: 0;
 }
 .cl-side-user-info {
-  display: flex;
+  display: none;
   flex-direction: column;
   min-width: 0;
   line-height: 1.35;
@@ -185,12 +239,96 @@
 }
 .cl-side-auth {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 6px;
-  padding: 4px;
+  width: 100%;
+  padding: 0;
 }
 .cl-side-auth .cl-btn {
+  width: 100%;
+  max-width: 46px;
+  height: 36px;
+  padding: 0;
+  font-size: 12px;
+}
+.cl-side-auth-label {
+  display: none;
+}
+
+/* 展开态：悬停或键盘聚焦后显示完整文字与用户信息 */
+.cl-sidebar:hover .cl-brand,
+.cl-sidebar:focus-within .cl-brand {
+  justify-content: flex-start;
+  padding: 4px 8px 16px;
+}
+.cl-sidebar:hover .cl-brand-name,
+.cl-sidebar:focus-within .cl-brand-name {
+  display: inline;
+}
+.cl-sidebar:hover .cl-nav,
+.cl-sidebar:focus-within .cl-nav {
+  align-items: stretch;
+}
+.cl-sidebar:hover .cl-nav-item,
+.cl-sidebar:focus-within .cl-nav-item {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  padding: 10px 12px;
+}
+.cl-sidebar:hover .cl-nav-label,
+.cl-sidebar:focus-within .cl-nav-label {
+  display: inline;
+}
+.cl-sidebar:hover .cl-nav-item.is-active::before,
+.cl-sidebar:focus-within .cl-nav-item.is-active::before {
+  left: -14px;
+}
+.cl-sidebar:hover .cl-sidebar-foot,
+.cl-sidebar:focus-within .cl-sidebar-foot {
+  align-items: stretch;
+}
+.cl-sidebar:hover .cl-theme-btn,
+.cl-sidebar:focus-within .cl-theme-btn {
+  justify-content: flex-start;
+  width: 100%;
+  max-width: none;
+  padding: 9px 12px;
+}
+.cl-sidebar:hover .cl-theme-btn > span:not(.cl-ic),
+.cl-sidebar:focus-within .cl-theme-btn > span:not(.cl-ic) {
+  display: inline;
+}
+.cl-sidebar:hover .cl-side-user,
+.cl-sidebar:focus-within .cl-side-user {
+  justify-content: flex-start;
+  width: auto;
+  max-width: none;
+  padding: 8px;
+}
+.cl-sidebar:hover .cl-side-user-info,
+.cl-sidebar:focus-within .cl-side-user-info {
+  display: flex;
+}
+.cl-sidebar:hover .cl-side-auth,
+.cl-sidebar:focus-within .cl-side-auth {
+  flex-direction: row;
+  width: auto;
+  padding: 4px;
+}
+.cl-sidebar:hover .cl-side-auth .cl-btn,
+.cl-sidebar:focus-within .cl-side-auth .cl-btn {
   flex: 1;
+  width: auto;
+  max-width: none;
   padding: 0 8px;
+}
+.cl-sidebar:hover .cl-side-auth-label,
+.cl-sidebar:focus-within .cl-side-auth-label {
+  display: inline;
 }
 
 /* ---------- 顶栏 ---------- */
@@ -199,6 +337,7 @@
   top: 0;
   z-index: var(--cl-z-topbar);
   display: flex;
+  flex: none;
   align-items: center;
   gap: 14px;
   height: var(--cl-topbar-h);
@@ -1114,56 +1253,19 @@ button.cl-chip:hover {
 }
 
 /* ============================================================
-   9. 响应式：平板图标轨 + 手机底部导航
+   9. 响应式：放大压缩档 + 手机底部导航
    ============================================================ */
-@media (max-width: 1279px) and (min-width: 768px) {
+/* 桌面端放大/窄屏时左右栏尺寸由 tokens 中的 --cl-sidebar-collapsed / --cl-rail-w 逐档压缩，
+   这里只同步内边距；侧栏始终保留悬停展开能力。 */
+@media (max-width: 1365px) {
   .cl-sidebar {
-    align-items: center;
-    padding: 18px 10px 14px;
+    padding-right: 8px;
+    padding-left: 8px;
   }
-  .cl-brand {
-    padding: 4px 0 14px;
-  }
-  .cl-brand-name,
-  .cl-nav-label,
-  .cl-side-user-info,
-  .cl-theme-btn span:not(.cl-ic) {
-    display: none;
-  }
-  .cl-nav {
-    width: 100%;
-    align-items: center;
-  }
-  .cl-nav-item {
-    justify-content: center;
-    width: 46px;
-    height: 44px;
-    padding: 0;
-  }
-  .cl-nav-item.is-active::before {
-    left: -13px;
-  }
-  .cl-sidebar-foot {
-    width: 100%;
-    align-items: center;
-  }
-  .cl-theme-btn {
-    justify-content: center;
-    width: 46px;
-    padding: 10px 0;
-  }
-  .cl-side-user {
-    justify-content: center;
-    padding: 4px;
-  }
-  .cl-side-auth {
-    flex-direction: column;
-    width: 54px;
-    padding: 0;
-  }
-  .cl-side-auth .cl-btn {
-    padding: 0;
-    font-size: 12px;
+  .cl-sidebar:hover,
+  .cl-sidebar:focus-within {
+    padding-right: 14px;
+    padding-left: 14px;
   }
   .cl-main {
     padding: 20px;
@@ -1171,17 +1273,52 @@ button.cl-chip:hover {
   .cl-topbar {
     padding: 0 20px;
   }
+  .cl-nav-item.is-active::before {
+    left: -8px;
+  }
+  .cl-sidebar:hover .cl-nav-item.is-active::before,
+  .cl-sidebar:focus-within .cl-nav-item.is-active::before {
+    left: -14px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .cl-sidebar {
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+  .cl-sidebar:hover,
+  .cl-sidebar:focus-within {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .cl-nav-item.is-active::before {
+    left: -6px;
+  }
+  .cl-sidebar:hover .cl-nav-item.is-active::before,
+  .cl-sidebar:focus-within .cl-nav-item.is-active::before {
+    left: -12px;
+  }
 }
 
 @media (max-width: 767px) {
   .cl-sidebar {
     display: none;
   }
-  .cl-app-body {
-    border-right: 0;
+  .cl-app {
+    padding-left: 0;
+  }
+  body[data-page="home"] .cl-app,
+  body[data-page="home"] .cl-app-body {
+    height: auto;
+    overflow: visible;
   }
   .cl-main {
     padding: 16px 14px calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+  .cl-main--home {
+    display: block;
+    overflow: visible;
   }
   .cl-topbar {
     gap: 8px;
@@ -1189,6 +1326,9 @@ button.cl-chip:hover {
   }
   .cl-topbar-brand {
     display: flex;
+    flex: none;
+    justify-content: flex-start;
+    width: auto;
     padding: 0;
     gap: 8px;
   }
@@ -1197,6 +1337,7 @@ button.cl-chip:hover {
     height: 30px;
   }
   .cl-topbar-brand .cl-brand-name {
+    display: inline;
     font-size: 17px;
   }
   .cl-topbar .cl-search,
