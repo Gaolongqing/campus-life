@@ -10,7 +10,7 @@ import { mountShell, restoreLikeBumps } from '../../components/shell.js';
 import { esc, avatar } from '../../components/format.js';
 import { icon } from '../../components/icons.js';
 import { toast, requireLogin } from '../../components/overlay.js';
-import { postCard, skeletonCards, emptyState } from '../../components/post-card.js';
+import { feedCard, feedSkeletonCards, emptyState, imageList } from '../../components/post-card.js';
 import { render as renderCheckinCard } from './checkin.js';
 import { getSeenAt, setSeenAt } from './seen.js';
 
@@ -32,11 +32,17 @@ import { getSeenAt, setSeenAt } from './seen.js';
     marqueeVersion: 0,
     reloadQueued: false,
     seenCommitted: false,
-    marqueeHtml: null
+    marqueeHtml: null,
+    layoutCols: 0,
+    layoutWidth: 0,
+    layoutObserver: null,
+    resizeFrame: 0
   };
 
   var els = {};
   var lastStorageToastAt = 0;
+  var ratioCache = Object.create(null);
+  var ratioPending = Object.create(null);
 
   function $(id) { return document.getElementById(id); }
 
@@ -63,6 +69,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
 
     renderGuestBanner();
     bindEvents();
+    setupLayoutObserver();
     refreshRail();
 
     store.on('auth', onStoreAuth);
@@ -211,6 +218,143 @@ import { getSeenAt, setSeenAt } from './seen.js';
     els.loader.hidden = !show;
   }
 
+  function getColumnCount() {
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 767px)').matches) return 1;
+    var width = els.list ? els.list.clientWidth : 0;
+    if (!width && typeof window !== 'undefined') width = window.innerWidth || 0;
+    if (width >= 1180) return 4;
+    if (width >= 840) return 3;
+    if (width >= 520) return 2;
+    return 1;
+  }
+
+  function preloadRatios(items) {
+    var jobs = [];
+    (items || []).forEach(function (p) {
+      var imgs = imageList(p);
+      var src = imgs.length ? imgs[0] : '';
+      if (!src || ratioCache[src] || ratioPending[src]) return;
+      var promise = new Promise(function (resolve) {
+        var settled = false;
+        var probe = new Image();
+        var timer = setTimeout(function () { finish(false); }, 350);
+        function finish(ok) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          delete ratioPending[src];
+          if (ok && probe.naturalWidth && probe.naturalHeight) {
+            ratioCache[src] = { width: probe.naturalWidth, height: probe.naturalHeight };
+          }
+          resolve();
+        }
+        probe.onload = function () { finish(true); };
+        probe.onerror = function () { finish(false); };
+        probe.src = src;
+      });
+      ratioPending[src] = promise;
+      jobs.push(promise);
+    });
+    return jobs.length ? Promise.all(jobs) : Promise.resolve();
+  }
+
+  function makeMasonry(count) {
+    var wrap = document.createElement('div');
+    wrap.className = 'feed-masonry';
+    wrap.style.setProperty('--feed-cols', String(count));
+    for (var i = 0; i < count; i++) {
+      var col = document.createElement('div');
+      col.className = 'feed-masonry-col';
+      col.setAttribute('data-feed-col', String(i));
+      wrap.appendChild(col);
+    }
+    return wrap;
+  }
+
+  function shortestColumn(wrap) {
+    var cols = wrap ? wrap.children : [];
+    var best = cols[0] || null;
+    var minHeight = Infinity;
+    for (var i = 0; i < cols.length; i++) {
+      var height = cols[i].offsetHeight || cols[i].scrollHeight || 0;
+      if (height < minHeight) {
+        minHeight = height;
+        best = cols[i];
+      }
+    }
+    return best;
+  }
+
+  function appendCardToMasonry(wrap, html) {
+    var col = shortestColumn(wrap);
+    if (col) col.insertAdjacentHTML('beforeend', html);
+  }
+
+  function feedCardHtml(p) {
+    return feedCard(p, {
+      isNew: !!state.seenAt && p.createdAt > state.seenAt,
+      ratios: ratioCache
+    });
+  }
+
+  function renderMasonry(items, preserveFocus) {
+    var focus = preserveFocus ? captureListFocus() : null;
+    var count = getColumnCount();
+    state.layoutCols = count;
+    state.layoutWidth = els.list.clientWidth || 0;
+    var wrap = makeMasonry(count);
+    els.list.innerHTML = '';
+    els.list.appendChild(wrap);
+    for (var i = 0; i < items.length; i++) {
+      appendCardToMasonry(wrap, feedCardHtml(items[i]));
+    }
+    if (focus) restoreListFocus(focus);
+    restoreLikeBumps(els.list);
+  }
+
+  function renderFeedSkeleton() {
+    var count = getColumnCount();
+    state.layoutCols = count;
+    state.layoutWidth = els.list.clientWidth || 0;
+    var wrap = makeMasonry(count);
+    els.list.innerHTML = '';
+    els.list.appendChild(wrap);
+    var tpl = document.createElement('template');
+    tpl.innerHTML = feedSkeletonCards(Math.max(count * 2, 4));
+    var cards = Array.prototype.slice.call(tpl.content.children);
+    for (var i = 0; i < cards.length; i++) {
+      var col = shortestColumn(wrap);
+      if (col) col.appendChild(cards[i]);
+    }
+  }
+
+  function setupLayoutObserver() {
+    if (state.layoutObserver) return;
+    function schedule() {
+      if (state.resizeFrame) return;
+      state.resizeFrame = requestAnimationFrame(function () {
+        state.resizeFrame = 0;
+        if (!els.list || els.list.querySelector('.cl-skel-card')) return;
+        if (!els.list.querySelector('.feed-masonry')) return;
+        var width = els.list.clientWidth;
+        if (!width || width === state.layoutWidth) return;
+        var next = getColumnCount();
+        if (next === state.layoutCols) {
+          state.layoutWidth = width;
+          return;
+        }
+        if (!state.items.length) return;
+        renderMasonry(state.items, true);
+      });
+    }
+    if ('ResizeObserver' in window && els.list && els.list.parentElement) {
+      state.layoutObserver = new ResizeObserver(schedule);
+      state.layoutObserver.observe(els.list.parentElement);
+    } else {
+      window.addEventListener('resize', schedule);
+    }
+  }
+
   async function loadPage(page, append, silent) {
     var snapshot = {
       scope: state.scope,
@@ -230,7 +374,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
     } else {
       setLoadingMore(false);
       if (els.end) els.end.hidden = true;
-      if (!snapshot.silent) els.list.innerHTML = skeletonCards(3);
+      if (!snapshot.silent) renderFeedSkeleton();
     }
 
     var res = null;
@@ -258,6 +402,10 @@ import { getSeenAt, setSeenAt } from './seen.js';
       res = { ok: false, error: '加载失败，请稍后重试' };
     }
     if (version !== state.version) return;
+    if (res && res.ok !== false && res.items && res.items.length) {
+      await preloadRatios(res.items);
+      if (version !== state.version) return;
+    }
     state.loading = false;
     setLoadingMore(false);
 
@@ -331,13 +479,18 @@ import { getSeenAt, setSeenAt } from './seen.js';
   function renderList(items, append) {
     if (!items.length && !append) {
       replaceList(renderEmpty());
+      state.layoutCols = 0;
       return;
     }
-    var html = items.map(function (p) {
-      return postCard(p, { isNew: !!state.seenAt && p.createdAt > state.seenAt });
-    }).join('');
-    if (append) els.list.insertAdjacentHTML('beforeend', html);
-    else replaceList(html);
+    if (append && els.list.querySelector('.feed-masonry')) {
+      var wrap = els.list.querySelector('.feed-masonry');
+      for (var i = 0; i < items.length; i++) {
+        appendCardToMasonry(wrap, feedCardHtml(items[i]));
+      }
+      restoreLikeBumps(els.list);
+      return;
+    }
+    renderMasonry(items, false);
   }
 
   function renderEmpty() {
@@ -388,6 +541,18 @@ import { getSeenAt, setSeenAt } from './seen.js';
 
   /* ---------------- 事件 ---------------- */
   function bindEvents() {
+    if (els.list) {
+      els.list.addEventListener('load', function (e) {
+        var img = e.target;
+        if (!img || img.tagName !== 'IMG' || !img.closest) return;
+        var media = img.closest('.feed-card-media');
+        if (!media || !img.naturalWidth || !img.naturalHeight) return;
+        var src = img.getAttribute('src') || '';
+        if (src) ratioCache[src] = { width: img.naturalWidth, height: img.naturalHeight };
+        media.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
+      }, true);
+    }
+
     if (els.tabs) {
       els.tabs.addEventListener('click', function (e) {
         var btn = e.target.closest('.cl-tab');
