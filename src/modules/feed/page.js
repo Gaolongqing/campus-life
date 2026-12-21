@@ -490,7 +490,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
       restoreLikeBumps(els.list);
       return;
     }
-    renderMasonry(items, false);
+    renderMasonry(items, true);
   }
 
   function renderEmpty() {
