@@ -68,6 +68,7 @@
   --cl-topbar-h: 64px;
   --cl-content-max: 1280px;
   --cl-page-max: var(--cl-content-max);
+  --cl-app-max: 1920px;
   --cl-rail-w: clamp(280px, 19vw, 360px);
 
   /* 层级 */
@@ -114,8 +115,9 @@ html[data-theme="dark"] {
   --cl-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.6);
 }
 
-/* 首页为全宽两列布局，不再用 --cl-page-max / 居中舞台限制宽度。
-   浏览器继续放大（视口 CSS 宽度收窄）时逐档压缩左右栏，把空间让给中间内容：
+/* 桌面壳层设计宽度上限 1920px：≤1920px 时铺满视口，>1920px（宽屏或浏览器缩小）
+   时保持 1920px 布局并居中，让所有元素随浏览器缩放等比缩小，不再只拉伸中间列。
+   浏览器放大（视口 CSS 宽度收窄）时逐档压缩左右栏，把空间让给中间内容：
    ≤1365px（约 1920 屏 140% 放大）→ ≤1199px → ≤1023px；≤767px 切换为手机底栏布局。 */
 @media (max-width: 1365px) {
   :root {
