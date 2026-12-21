@@ -8,13 +8,14 @@
 /* ============================================================
    1. 应用壳层
    ============================================================ */
-/* 全宽应用壳层：桌面端铺满视口；侧栏固定并占图标轨宽度，悬停/聚焦时浮层展开 */
+/* 应用壳层：≤1920px 铺满视口，>1920px（宽屏或浏览器缩小）保持设计宽度并居中，
+   让浏览器缩放时所有元素等比缩小；侧栏固定并占图标轨宽度，悬停/聚焦时浮层展开 */
 .cl-app {
   display: flex;
   width: 100%;
-  max-width: none;
+  max-width: var(--cl-app-max);
   min-height: 100vh;
-  margin: 0;
+  margin: 0 auto;
   padding-left: var(--cl-sidebar-collapsed);
 }
 
@@ -62,7 +63,7 @@ body[data-page="home"] .cl-app-body {
   position: fixed;
   top: 0;
   bottom: 0;
-  left: 0;
+  left: max(0px, calc(50% - var(--cl-app-max) / 2));
   z-index: var(--cl-z-sidebar);
   display: flex;
   flex-direction: column;
@@ -862,10 +863,28 @@ button.cl-chip:hover {
   transform: scale(1.03);
 }
 .cl-imgrid--1 {
-  grid-template-columns: 1fr;
+  display: block;
+  width: fit-content;
+  max-width: min(100%, 780px);
+  margin-inline: auto;
+  overflow: visible;
+  background: transparent;
+  border-radius: 0;
+}
+.cl-imgrid--1 a {
+  display: block;
+  width: fit-content;
+  max-width: min(100%, 780px);
+  border-radius: var(--cl-radius-md);
+  overflow: hidden;
 }
 .cl-imgrid--1 img {
-  max-height: 440px;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 780px);
+  max-height: 520px;
+  object-fit: contain;
   border-radius: var(--cl-radius-md);
 }
 .cl-imgrid--2 {
