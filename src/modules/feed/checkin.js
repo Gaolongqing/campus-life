@@ -9,6 +9,8 @@ import { requireLogin, toast } from '../../components/overlay.js';
 
   export async function render(el) {
     if (!el) return;
+    var active = document.activeElement;
+    var hadFocus = !!(active && el.contains(active));
     var me = store.currentUser();
     var res = await store.getCheckin();
     if (!res || !res.ok) return;
@@ -68,5 +70,14 @@ import { requireLogin, toast } from '../../components/overlay.js';
         if (r.already) toast('今天已经签到过啦');
         else toast('签到成功！已连续签到 ' + r.streak + ' 天', 'success');
       });
+    }
+
+    if (hadFocus) {
+      if (btn && !btn.disabled) {
+        try { btn.focus({ preventScroll: true }); } catch { btn.focus(); }
+      } else {
+        el.setAttribute('tabindex', '-1');
+        try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+      }
     }
   }

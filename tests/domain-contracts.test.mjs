@@ -588,3 +588,36 @@ console.log(JSON.stringify({ draftSafety: true }));
 `);
   assert.equal(result.draftSafety, true);
 });
+
+test('getPost 返回 canInteract 与失败原因码 code', async () => {
+  const result = await runNode(`
+const { initStore } = await import('./src/core/store-core.js');
+const { store } = await import('./src/core/index.js');
+await initStore({ storageMode: 'localStorage' });
+const missing = await store.getPost('p_missing');
+assert.equal(missing.ok, false);
+assert.equal(missing.code, 'POST_NOT_FOUND');
+const guestPrivate = await store.getPost('p17');
+assert.equal(guestPrivate.ok, false);
+assert.equal(guestPrivate.code, 'POST_FORBIDDEN');
+assert.equal(guestPrivate.forbidden, true);
+const guestPublic = await store.getPost('p01');
+assert.equal(guestPublic.ok, true);
+assert.equal(guestPublic.canInteract, true);
+assert.equal((await store.login({ studentId: 'admin', password: 'Campus@2027' })).ok, true);
+const adminPrivate = await store.getPost('p17');
+assert.equal(adminPrivate.ok, true);
+assert.equal(adminPrivate.canInteract, false);
+assert.equal((await store.takeDownPost('p01', 'canInteract 验证')).ok, true);
+const adminTakenDown = await store.getPost('p01');
+assert.equal(adminTakenDown.ok, true);
+assert.equal(adminTakenDown.canInteract, false);
+store.logout();
+const guestTakenDown = await store.getPost('p01');
+assert.equal(guestTakenDown.ok, false);
+assert.equal(guestTakenDown.code, 'POST_TAKEN_DOWN');
+assert.equal(guestTakenDown.forbidden, true);
+console.log(JSON.stringify({ postDetailContract: true }));
+`);
+  assert.equal(result.postDetailContract, true);
+});

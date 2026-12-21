@@ -94,7 +94,8 @@
   width: max-content;
   animation: feed-marquee-scroll 26s linear infinite;
 }
-.feed-marquee:hover .feed-marquee-inner {
+.feed-marquee:hover .feed-marquee-inner,
+.feed-marquee:focus-within .feed-marquee-inner {
   animation-play-state: paused;
 }
 .feed-marquee-group {
@@ -142,6 +143,17 @@
 @keyframes feed-marquee-scroll {
   to { transform: translateX(-50%); }
 }
+@media (prefers-reduced-motion: reduce) {
+  .feed-marquee-inner {
+    animation: none;
+  }
+  .feed-marquee-track {
+    overflow-x: auto;
+  }
+  .feed-marquee-group[aria-hidden="true"] {
+    display: none;
+  }
+}
 
 /* ---------- 工具条：Tab + 排序 ---------- */
 .feed-toolbar {
@@ -167,6 +179,13 @@
   text-align: center;
   font-size: 12px;
   color: var(--cl-ink-3);
+}
+.feed-end a {
+  color: var(--cl-primary);
+  font-weight: 600;
+}
+.feed-end a:hover {
+  text-decoration: underline;
 }
 .feed-loader {
   display: flex;

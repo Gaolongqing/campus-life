@@ -31,15 +31,23 @@ import { getSeenAt, setSeenAt } from './seen.js';
     railVersion: 0,
     marqueeVersion: 0,
     reloadQueued: false,
-    seenCommitted: false
+    seenCommitted: false,
+    marqueeHtml: null
   };
 
   var els = {};
+  var lastStorageToastAt = 0;
 
   function $(id) { return document.getElementById(id); }
 
   async function init() {
-    await store.ready();
+    try {
+      await store.ready();
+    } catch (error) {
+      console.error('[feed] 数据层初始化失败', error);
+      renderFatalError(error);
+      return;
+    }
     mountShell({ active: 'home' });
     state.viewer = store.currentUser();
     state.seenAt = getSeenAt();
@@ -59,8 +67,51 @@ import { getSeenAt, setSeenAt } from './seen.js';
 
     store.on('auth', onStoreAuth);
     store.on('change', onStoreChange);
+    store.on('storage-error', onStorageError);
 
     await initFeed();
+  }
+
+  function onStorageError() {
+    var now = Date.now();
+    if (now - lastStorageToastAt < 3000) return;
+    lastStorageToastAt = now;
+    toast('本地数据保存失败，请检查浏览器存储空间或清理站点数据', 'error');
+  }
+
+  function renderFatalError(error) {
+    var main = $('cl-main');
+    if (!main) return;
+    var corrupt = !!(error && error.code === 'DB_CORRUPT');
+    main.innerHTML =
+      '<div class="cl-page-head"><div><h1 class="cl-page-title">首页</h1>' +
+      '<p class="cl-page-sub">数据加载失败</p></div></div>' +
+      emptyState({
+        title: corrupt ? '本地数据损坏，无法加载' : '页面初始化失败',
+        desc: corrupt
+          ? '浏览器里的荔园圈本地数据已损坏。可以重置演示数据后继续使用（会清空本机上的草稿和登录状态）。'
+          : (error && error.message) || '请刷新页面重试。',
+        actionHtml: corrupt
+          ? '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-feed-reset-db>重置演示数据并重试</button>'
+          : '<a class="cl-btn cl-btn--primary cl-btn--sm" href="index.html">刷新页面</a>'
+      });
+    var resetBtn = main.querySelector('[data-feed-reset-db]');
+    if (!resetBtn) return;
+    resetBtn.addEventListener('click', async function () {
+      if (resetBtn.dataset.busy === '1') return;
+      resetBtn.dataset.busy = '1';
+      resetBtn.setAttribute('aria-disabled', 'true');
+      resetBtn.textContent = '正在重置…';
+      var res = await store.resetDemo();
+      if (res && res.ok) {
+        location.reload();
+        return;
+      }
+      delete resetBtn.dataset.busy;
+      resetBtn.removeAttribute('aria-disabled');
+      resetBtn.textContent = '重置演示数据并重试';
+      toast((res && res.error) || '重置失败，请稍后重试', 'error');
+    });
   }
 
   /* ---------------- 首屏 ---------------- */
@@ -96,31 +147,42 @@ import { getSeenAt, setSeenAt } from './seen.js';
     return t;
   }
 
-  function renderMarquee(items) {
-    if (!els.marquee) return;
-    var top = (items || []).slice(0, 4);
-    if (!top.length) {
-      els.marquee.innerHTML = '';
-      return;
-    }
-    var group = top.map(function (p) {
+  function marqueeGroup(items, duplicate) {
+    return items.map(function (p) {
       var isNew = !!state.seenAt && p.createdAt > state.seenAt;
       var author = p.author || {};
-      return '<a class="feed-marquee-item' + (isNew ? ' is-new' : '') + '" href="post.html?id=' + encodeURIComponent(p.id) + '">' +
+      return '<a class="feed-marquee-item' + (isNew ? ' is-new' : '') + '"' +
+        (duplicate ? ' tabindex="-1"' : '') +
+        ' href="post.html?id=' + encodeURIComponent(p.id) + '">' +
         '<span class="feed-marquee-dot"></span>' +
         (isNew ? '<span class="feed-marquee-newtag">NEW</span>' : '') +
         '<span>' + esc(author.nickname || '同学') + '：' + esc(snippet(p)) + '</span>' +
       '</a>';
     }).join('');
+  }
 
-    els.marquee.innerHTML =
+  function renderMarquee(items) {
+    if (!els.marquee) return;
+    var top = (items || []).slice(0, 4);
+    if (!top.length) {
+      if (state.marqueeHtml !== '') {
+        state.marqueeHtml = '';
+        els.marquee.innerHTML = '';
+      }
+      return;
+    }
+    var group = marqueeGroup(top, false);
+    var html =
       '<span class="feed-marquee-label">' + icon('sparkles') + '最新动态</span>' +
       '<div class="feed-marquee-track">' +
         '<div class="feed-marquee-inner">' +
           '<div class="feed-marquee-group">' + group + '</div>' +
-          '<div class="feed-marquee-group" aria-hidden="true">' + group + '</div>' +
+          '<div class="feed-marquee-group" aria-hidden="true">' + marqueeGroup(top, true) + '</div>' +
         '</div>' +
       '</div>';
+    if (state.marqueeHtml === html) return;
+    state.marqueeHtml = html;
+    els.marquee.innerHTML = html;
   }
 
   async function refreshMarquee() {
@@ -136,10 +198,6 @@ import { getSeenAt, setSeenAt } from './seen.js';
       });
       if (version !== state.marqueeVersion) return false;
       renderMarquee((all && all.items) || []);
-      if (!state.seenCommitted) {
-        state.seenCommitted = true;
-        setSeenAt(Date.now());
-      }
       return true;
     } catch (e) {
       if (version === state.marqueeVersion) console.error('[feed] 刷新跑马灯失败', e);
@@ -223,6 +281,15 @@ import { getSeenAt, setSeenAt } from './seen.js';
     renderList(res.items, snapshot.append);
     updateEnd();
     syncObserver();
+    if (!snapshot.append) commitSeen();
+  }
+
+  function commitSeen() {
+    if (state.seenCommitted) return;
+    state.seenCommitted = true;
+    var committedAt = Date.now();
+    state.seenAt = committedAt;
+    setSeenAt(committedAt);
   }
 
   function captureListFocus() {
@@ -334,6 +401,22 @@ import { getSeenAt, setSeenAt } from './seen.js';
         state.scope = scope;
         syncTabs();
         loadPage(1, false, false);
+      });
+
+      els.tabs.addEventListener('keydown', function (e) {
+        var key = e.key;
+        if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'Home' && key !== 'End') return;
+        var tabList = Array.prototype.slice.call(els.tabs.querySelectorAll('.cl-tab'));
+        var current = tabList.indexOf(document.activeElement);
+        if (current === -1) return;
+        e.preventDefault();
+        var next = current;
+        if (key === 'ArrowRight') next = (current + 1) % tabList.length;
+        else if (key === 'ArrowLeft') next = (current - 1 + tabList.length) % tabList.length;
+        else if (key === 'Home') next = 0;
+        else next = tabList.length - 1;
+        tabList[next].focus();
+        tabList[next].click();
       });
     }
 
@@ -457,7 +540,16 @@ import { getSeenAt, setSeenAt } from './seen.js';
       viewerId: state.viewer ? state.viewer.id : null
     });
     if (version !== state.railVersion) return;
-    var items = res && res.items ? res.items : [];
+    var head =
+      '<div class="cl-card-title">' +
+        '<span class="cl-card-title-main">' + icon('flame') + '热门推荐</span>' +
+        '<span class="cl-card-more">按互动热度</span>' +
+      '</div>';
+    if (!res || res.ok === false) {
+      el.innerHTML = head + '<div class="feed-rail-empty">' + esc((res && res.error) || '热门推荐加载失败，请稍后重试') + '</div>';
+      return;
+    }
+    var items = res.items || [];
     var body = items.length
       ? items.map(function (p, i) {
           var heat = Math.round(p.hotScore || 0);
@@ -468,11 +560,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
           '</a>';
         }).join('')
       : '<div class="feed-rail-empty">暂时还没有动态</div>';
-    el.innerHTML =
-      '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + icon('flame') + '热门推荐</span>' +
-        '<span class="cl-card-more">按互动热度</span>' +
-      '</div>' + body;
+    el.innerHTML = head + body;
   }
 
   async function renderTopics(version) {
