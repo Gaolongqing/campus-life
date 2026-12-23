@@ -199,6 +199,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       '<div data-slot="notice"></div>' +
       '<article class="post-detail-card" aria-label="动态正文">' +
         '<div data-slot="meta-body"></div>' +
+        '<div data-slot="edit-entry"></div>' +
         '<div data-slot="images"></div>' +
         '<footer class="post-detail-actions" data-slot="actions">' +
           '<div class="post-action-group" data-action-group="interactive" hidden>' +
@@ -271,6 +272,15 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     state.noticeSignature = html;
   }
 
+  function updateEditEntry(result) {
+    var slot = state.stage.querySelector('[data-slot="edit-entry"]');
+    if (!slot) return;
+    var html = result.canEdit
+      ? '<a class="cl-btn cl-btn--ghost cl-btn--sm post-detail-edit" href="publish.html?id=' + encodeURIComponent(result.post.id) + '">' + icon('edit') + '编辑</a>'
+      : '';
+    if (slot.innerHTML !== html) slot.innerHTML = html;
+  }
+
   function renderDetail(result) {
     if (!state.hasContent) mountDetail(result);
     var post = result.post;
@@ -291,6 +301,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       state.commentSignature = nextComments;
     }
     updateNotice(takedownNotice(post));
+    updateEditEntry(result);
     updateActions(result);
     var author = post.author || result.author;
     document.title = String(author && author.nickname || '未知用户') + '的动态 · 荔园圈';

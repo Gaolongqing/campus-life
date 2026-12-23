@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 发布动态">
+  <meta name="description" content="荔园圈 · 发布或编辑动态">
   <title>发布动态 · 荔园圈</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
@@ -31,22 +31,99 @@
         <div class="pub-layout">
           <div class="cl-page-head">
             <div>
-              <h1 class="cl-page-title">发布动态</h1>
-              <p class="cl-page-sub">P0 骨架占位 · 负责人：曾子煜（C）</p>
+              <h1 class="cl-page-title" id="publish-title">发布动态</h1>
+              <p class="cl-page-sub" id="publish-subtitle">记录校园里的此刻，与同学分享。</p>
+            </div>
+            <a class="cl-btn cl-btn--ghost cl-btn--sm" id="publish-back" href="index.html">返回首页</a>
+          </div>
+
+          <div id="pub-stage" class="pub-stage" aria-live="polite">
+            <div class="pub-card pub-loading" role="status">
+              <span class="cl-sr-only">正在准备编辑器</span>
+              <div class="cl-skeleton cl-skel-line" style="width:42%"></div>
+              <div class="cl-skeleton cl-skel-img"></div>
+              <div class="cl-skeleton cl-skel-line" style="width:68%"></div>
             </div>
           </div>
-          <section class="pub-card" aria-label="发布占位">
-            <div class="cl-placeholder">
-              <h2>动态发布页待实现（P1 · 12/21–12/27）</h2>
-              <p>正文（≤1000 字，带字数统计）、多图上传（<code>&lt;input type="file" multiple&gt;</code>，最多 9 张，经 <code>src/components/image.js</code> 的 <code>compressImage</code> 压缩为最长边 1080px / JPEG 0.78 的 dataURL）、图片链接添加、拖拽调序与「设为封面」、<code>#话题#</code> 解析（最多 5 个）、可见范围（公开 / 仅互关好友 / 仅自己）、存草稿（<code>store.saveDraft</code>）与自动恢复草稿。</p>
-              <p><strong>编辑模式：</strong>访问 <code>publish.html?id=p01</code> 时回填动态并调用 <code>store.updatePost(id, patch)</code>。</p>
-              <p><strong>权限：</strong>仅学生 / 管理员可进入；未登录跳转 <code>login.html?next=publish.html</code>（由 B 提供的统一守卫工具或本页自行判断）。</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="post.html?id=p01">查看详情页占位</a>
+
+          <form class="pub-card" id="publish-form" aria-label="动态编辑器" novalidate hidden>
+            <div class="pub-notice" id="publish-account-notice" role="alert" hidden></div>
+
+            <section class="pub-composer" aria-labelledby="publish-content-label">
+              <label class="cl-sr-only" id="publish-content-label" for="publish-content">动态正文</label>
+              <textarea id="publish-content" name="content" maxlength="1000" rows="7" placeholder="今天有什么想分享的？" aria-describedby="publish-count"></textarea>
+              <div class="pub-compose-meta">
+                <span class="pub-count" id="publish-count" aria-live="polite">0/1000</span>
               </div>
+            </section>
+
+            <section class="pub-topic-section" aria-labelledby="publish-topics-title">
+              <div class="pub-section-head">
+                <h2 id="publish-topics-title">话题</h2>
+                <span class="pub-section-count" id="publish-topic-count">0/5</span>
+              </div>
+              <div class="pub-topic-add">
+                <label class="cl-sr-only" for="publish-topic-input">话题名称</label>
+                <input class="cl-input" id="publish-topic-input" type="text" placeholder="添加话题，如 校园晚霞" autocomplete="off" aria-describedby="publish-topic-rule publish-topic-message">
+                <button class="cl-btn cl-btn--outline cl-btn--sm" id="publish-add-topic" type="button">添加话题</button>
+              </div>
+              <p class="pub-topic-hint" id="publish-topic-rule">最多 5 个，每个不超过 12 个字</p>
+              <p class="pub-inline-message" id="publish-topic-message" role="status" hidden></p>
+              <div class="pub-topics" id="publish-topics" aria-label="已选话题"></div>
+            </section>
+
+            <section class="pub-images" aria-labelledby="publish-images-title">
+              <div class="pub-section-head">
+                <h2 id="publish-images-title">图片</h2>
+                <span class="pub-section-count" id="publish-image-count">0/9</span>
+              </div>
+              <div class="pub-image-tools">
+                <button class="cl-btn cl-btn--ghost cl-btn--sm" id="publish-upload" type="button">上传图片</button>
+                <input id="publish-files" type="file" accept="image/*" multiple hidden>
+                <div class="pub-link-add">
+                  <label class="cl-sr-only" for="publish-link-input">图片链接</label>
+                  <input class="cl-input" id="publish-link-input" type="url" inputmode="url" placeholder="粘贴 http(s) 图片链接" autocomplete="off">
+                  <button class="cl-btn cl-btn--outline cl-btn--sm" id="publish-add-link" type="button">添加链接图</button>
+                </div>
+              </div>
+              <p class="pub-image-help">单张原图不超过 8MB，最多 9 张。可拖拽或用前移、后移按钮调序。</p>
+              <p class="pub-inline-message" id="publish-image-message" role="status" hidden></p>
+              <p class="pub-images-empty" id="publish-images-empty">还没有图片，纯文字也可以发布。</p>
+              <ul class="pub-image-list" id="publish-images" aria-label="待发布图片"></ul>
+            </section>
+
+            <fieldset class="pub-visibility">
+              <legend>谁可以看</legend>
+              <div class="pub-visibility-options">
+                <label class="pub-visibility-option">
+                  <input type="radio" name="visibility" value="public" checked>
+                  <span><strong>公开</strong><small>所有访客可见</small></span>
+                </label>
+                <label class="pub-visibility-option">
+                  <input type="radio" name="visibility" value="friends">
+                  <span><strong>仅好友</strong><small>互相关注的同学可见</small></span>
+                </label>
+                <label class="pub-visibility-option">
+                  <input type="radio" name="visibility" value="private">
+                  <span><strong>仅自己</strong><small>保存在个人动态中</small></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="pub-notice" id="publish-draft-notice" role="status" hidden></div>
+            <div class="pub-notice pub-notice--error" id="publish-submit-error" role="alert" hidden>
+              <span id="publish-submit-error-text"></span>
+              <button class="cl-btn cl-btn--outline cl-btn--sm" id="publish-reload-latest" type="button" hidden>重新载入最新内容</button>
             </div>
-          </section>
+
+            <footer class="pub-footer">
+              <span class="pub-draft-status" id="publish-draft-status" role="status">输入后自动保存草稿</span>
+              <div class="pub-footer-actions">
+                <a class="cl-btn cl-btn--ghost cl-btn--sm" id="publish-cancel" href="index.html">取消</a>
+                <button class="cl-btn cl-btn--primary" id="publish-submit" type="submit" disabled>发布</button>
+              </div>
+            </footer>
+          </form>
         </div>
       </main>
     </div>
