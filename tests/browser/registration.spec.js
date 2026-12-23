@@ -38,6 +38,16 @@ test('注册页分隔符多标签与真实入库一致', async ({ page }) => {
   await expect(page.locator('#selected-tags .auth-tag span')).toHaveText(['#摄影', '#Citywalk', '#读书', '#音乐', '#电影']);
 
   await page.locator('#register-submit').click();
+  await expect(page.locator('#reg-agree-error')).toHaveText('请先阅读并同意《用户协议》和《隐私说明》');
+  await expect(page.locator('#reg-agree-error')).toBeVisible();
+
+  await page.locator('[data-agreement="user"]').click();
+  await expect(page.locator('.cl-modal-title')).toHaveText('用户协议');
+  await page.locator('#agree-accept').click();
+  await expect(page.locator('#reg-agree')).toBeChecked();
+  await expect(page.locator('#reg-agree-error')).toBeHidden();
+
+  await page.locator('#register-submit').click();
   await expect(page).toHaveURL(/\/index\.html$/);
   const user = await currentUser(page);
   expect(user.studentId).toBe('202499999');

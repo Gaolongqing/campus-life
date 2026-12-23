@@ -117,6 +117,19 @@
                 <p class="auth-hint">最多选择 5 个标签，每个不超过 12 个字符</p>
               </div>
 
+              <div class="cl-field auth-agree-field" data-field="agree">
+                <div class="auth-agree-row">
+                  <label class="auth-check auth-agree-check">
+                    <input type="checkbox" id="reg-agree" name="agree">
+                    <span>我已阅读并同意</span>
+                  </label>
+                  <button type="button" class="auth-agree-link" data-agreement="user">《用户协议》</button>
+                  <span class="auth-agree-sep">和</span>
+                  <button type="button" class="auth-agree-link" data-agreement="privacy">《隐私说明》</button>
+                </div>
+                <p class="cl-field-error" id="reg-agree-error" hidden></p>
+              </div>
+
               <button type="submit" class="cl-btn cl-btn--primary cl-btn--lg auth-submit" id="register-submit">注册并进入荔园圈</button>
             </form>
 
