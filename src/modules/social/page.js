@@ -191,6 +191,319 @@ function openFollowListDialog(opts) {
   return handle;
 }
 
+/* ---------------- 私信抽屉（F25 · 仅界面展示，不写数据层） ----------------
+   会话列表与初始消息由当前用户的关注 / 粉丝关系 + 固定演示文案拼出；发送只在本地追加
+   一条标注「演示预览 · 未发送」的气泡，不调用 store 写接口、不落库、不持久化。 */
+var DM_HINT_DEFAULT = '演示版本，暂未接入真实发送，输入内容不会保存。';
+var DM_DEMO_THREADS = [
+  { preview: '周末一起去图书馆自习吗？', reply: '好呀，周六下午三点老地方见～' },
+  { preview: '看到你发的那条动态啦，拍得真好看！', reply: '谢谢夸奖，下次拍照叫上你！' },
+  { preview: '明天的小组讨论记得带上电脑～', reply: '收到，我把上次的文档也整理一下。' },
+  { preview: '下课一起去食堂吗？', reply: '走呀，等我收拾完书包就下去。' },
+  { preview: '上次你推荐的那家店我去打卡了。', reply: '怎么样？是不是很好吃哈哈。' },
+  { preview: '今晚操场夜跑一起吗？', reply: '好呀，八点看台下面集合！' },
+  { preview: '实验报告的数据你整理好了吗？', reply: '刚弄完，我一会儿发你参考一下。' },
+  { preview: '图书馆三楼还有空位吗？', reply: '靠窗还有两个，我先帮你占一个。' }
+];
+var DM_DEMO_TIMES = ['刚刚', '12 分钟前', '昨天', '2 天前'];
+var _dmOpen = null;
+
+function dmSeed(id) {
+  var s = String(id || '');
+  var sum = 0;
+  for (var i = 0; i < s.length; i++) sum = (sum + s.charCodeAt(i)) % 997;
+  return sum;
+}
+
+function dmDemoOf(user) {
+  return DM_DEMO_THREADS[dmSeed(user && user.id) % DM_DEMO_THREADS.length];
+}
+
+function dmSkeletonHtml() {
+  var row = '<div class="prof-dm-conv-skel" aria-hidden="true">' +
+    '<span class="cl-skeleton prof-dm-skel-avatar"></span>' +
+    '<span class="prof-dm-skel-lines"><span class="cl-skeleton prof-dm-skel-line"></span>' +
+    '<span class="cl-skeleton prof-dm-skel-line prof-dm-skel-line--short"></span></span></div>';
+  return row + row + row;
+}
+
+function openDmDrawer(opts) {
+  opts = opts || {};
+  var me = store.currentUser();
+  if (!me) return false;
+  if (_dmOpen) _dmOpen.close(false);
+  var triggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  var layer = document.createElement('div');
+  layer.className = 'prof-dm-layer';
+  layer.innerHTML =
+    '<div class="prof-dm-backdrop" data-dm-close></div>' +
+    '<aside class="prof-dm-drawer" role="dialog" aria-modal="true" aria-labelledby="prof-dm-title" tabindex="-1">' +
+      '<header class="prof-dm-head">' +
+        '<div><h2 class="prof-dm-title" id="prof-dm-title">私信</h2>' +
+        '<p class="prof-dm-sub">和同学聊两句（界面演示）</p></div>' +
+        '<button type="button" class="cl-icon-btn" data-dm-close aria-label="关闭私信">' + icon('close') + '</button>' +
+      '</header>' +
+      '<p class="prof-dm-notice" role="note">' + icon('sparkles') +
+        '<span>演示版本，暂未接入真实发送，不会写入数据。</span></p>' +
+      '<div class="prof-dm-body">' +
+        '<nav class="prof-dm-conv-list" data-dm-convs aria-label="会话列表" aria-busy="true">' + dmSkeletonHtml() + '</nav>' +
+        '<section class="prof-dm-thread" data-dm-thread aria-label="消息预览"></section>' +
+      '</div>' +
+      '<form class="prof-dm-compose" data-dm-form novalidate>' +
+        '<label class="cl-sr-only" for="prof-dm-input">输入私信内容</label>' +
+        '<input class="cl-input prof-dm-input" id="prof-dm-input" data-dm-input type="text" maxlength="200" ' +
+          'autocomplete="off" placeholder="输入消息（仅演示，不会发送）" disabled>' +
+        '<button type="submit" class="cl-btn cl-btn--primary cl-btn--sm prof-dm-send" data-dm-send disabled>发送</button>' +
+      '</form>' +
+      '<p class="prof-dm-hint" id="prof-dm-hint" data-dm-hint role="note">' + esc(DM_HINT_DEFAULT) + '</p>' +
+    '</aside>';
+  (document.getElementById('cl-overlays') || document.body).appendChild(layer);
+
+  var drawer = layer.querySelector('.prof-dm-drawer');
+  var convsEl = layer.querySelector('[data-dm-convs]');
+  var threadEl = layer.querySelector('[data-dm-thread]');
+  var formEl = layer.querySelector('[data-dm-form]');
+  var inputEl = layer.querySelector('[data-dm-input]');
+  var sendEl = layer.querySelector('[data-dm-send]');
+  var hintEl = layer.querySelector('[data-dm-hint]');
+  var appEl = document.querySelector('.cl-app');
+  var prevOverflow = document.body.style.overflow;
+  var D = { closed: false, contacts: [], activeId: '', threads: Object.create(null) };
+  var offAuth = null;
+
+  document.body.style.overflow = 'hidden';
+  if (appEl) appEl.inert = true;
+
+  function setHint(text, isError) {
+    hintEl.textContent = text;
+    hintEl.classList.toggle('is-error', !!isError);
+  }
+
+  function activeUser() {
+    for (var i = 0; i < D.contacts.length; i++) {
+      if (D.contacts[i].id === D.activeId) return D.contacts[i];
+    }
+    return null;
+  }
+
+  function threadFor(user) {
+    if (!D.threads[user.id]) {
+      var demo = dmDemoOf(user);
+      D.threads[user.id] = [
+        { from: 'them', text: demo.preview },
+        { from: 'me', text: demo.reply }
+      ];
+    }
+    return D.threads[user.id];
+  }
+
+  function renderConvs() {
+    if (!D.contacts.length) {
+      convsEl.innerHTML = '<p class="prof-dm-conv-empty">还没有可以私信的同学，先去关注或发布动态认识新朋友吧。</p>';
+      return;
+    }
+    convsEl.innerHTML = D.contacts.map(function (u) {
+      var name = String(u.nickname || '同学');
+      var active = u.id === D.activeId;
+      return '<button type="button" class="prof-dm-conv' + (active ? ' is-active' : '') + '" data-dm-peer="' + esc(u.id) + '"' +
+          (active ? ' aria-current="true"' : '') + '>' +
+        avatar(u, 'sm') +
+        '<span class="prof-dm-conv-text">' +
+          '<span class="prof-dm-conv-name">' + esc(name) + '</span>' +
+          '<span class="prof-dm-conv-preview">' + esc(dmDemoOf(u).preview) + '</span>' +
+        '</span>' +
+        '<span class="prof-dm-conv-time">' + esc(DM_DEMO_TIMES[dmSeed(u.id) % DM_DEMO_TIMES.length]) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderThread() {
+    var u = activeUser();
+    if (!u) {
+      threadEl.innerHTML = '<div class="prof-dm-placeholder">' + icon('comment') +
+        '<p>选择一位同学，查看演示会话</p></div>';
+      inputEl.disabled = true;
+      sendEl.disabled = true;
+      return;
+    }
+    var name = String(u.nickname || '同学');
+    var msgs = threadFor(u);
+    threadEl.innerHTML =
+      '<div class="prof-dm-thread-head">' + avatar(u, 'sm') +
+        '<span class="prof-dm-thread-name">' + esc(name) + '</span>' +
+        '<a class="prof-dm-visit" href="user.html?id=' + encodeURIComponent(u.id) + '">查看主页</a>' +
+      '</div>' +
+      '<div class="prof-dm-messages" data-dm-messages role="log" aria-live="polite" aria-label="与 ' + esc(name) + ' 的演示会话">' +
+        msgs.map(function (m) {
+          var mine = m.from === 'me';
+          return '<div class="prof-dm-msg ' + (mine ? 'is-me' : 'is-them') + (m.demo ? ' is-demo' : '') + '">' +
+            '<div class="prof-dm-bubble">' + esc(m.text) + '</div>' +
+            (m.demo ? '<span class="prof-dm-demo-tag">演示预览 · 未发送</span>' : '') +
+          '</div>';
+        }).join('') +
+      '</div>';
+    inputEl.disabled = false;
+    sendEl.disabled = false;
+    var box = threadEl.querySelector('[data-dm-messages]');
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  function selectPeer(id, initial) {
+    var exists = D.contacts.some(function (u) { return u.id === id; });
+    if (!exists) return;
+    D.activeId = id;
+    renderConvs();
+    renderThread();
+    setHint(DM_HINT_DEFAULT, false);
+    if (initial) {
+      try { inputEl.focus(); } catch { /* ignore */ }
+      return;
+    }
+    var btns = convsEl.querySelectorAll('[data-dm-peer]');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-dm-peer') === id) {
+        try { btns[i].focus(); } catch { /* ignore */ }
+        break;
+      }
+    }
+  }
+
+  function loadContacts() {
+    var list = [];
+    var seen = Object.create(null);
+    function push(u) {
+      if (!u || !u.id || u.id === me.id || seen[u.id]) return;
+      seen[u.id] = true;
+      list.push(u);
+    }
+    if (opts.initialPeerId) {
+      try { push(store.getUser(String(opts.initialPeerId))); } catch { /* ignore */ }
+    }
+    return Promise.resolve()
+      .then(function () { return store.getFollowing(me.id); })
+      .catch(function () { return null; })
+      .then(function (res) {
+        if (res && res.ok) (res.items || []).forEach(push);
+        return Promise.resolve().then(function () { return store.getFollowers(me.id); }).catch(function () { return null; });
+      })
+      .then(function (res) {
+        if (res && res.ok) (res.items || []).forEach(push);
+        return list;
+      });
+  }
+
+  function onKeydown(e) {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    var focusable = Array.prototype.filter.call(
+      drawer.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+      function (el) { return !el.hidden && el.getClientRects().length > 0; }
+    );
+    if (!focusable.length) {
+      e.preventDefault();
+      drawer.focus();
+      return;
+    }
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey && (active === first || !drawer.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !drawer.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function close(restoreFocus) {
+    if (D.closed) return;
+    D.closed = true;
+    document.removeEventListener('keydown', onKeydown, true);
+    if (offAuth) { offAuth(); offAuth = null; }
+    if (layer.parentNode) layer.parentNode.removeChild(layer);
+    if (appEl) appEl.inert = false;
+    document.body.style.overflow = prevOverflow;
+    if (_dmOpen === handle) _dmOpen = null;
+    if (restoreFocus === false) return;
+    var target = triggerEl && triggerEl.isConnected ? triggerEl : document.querySelector('[data-prof-act="open-dm"]');
+    if (target && typeof target.focus === 'function') {
+      try { target.focus(); } catch { /* ignore */ }
+    }
+  }
+
+  var handle = { el: layer, close: close };
+  _dmOpen = handle;
+
+  layer.addEventListener('click', function (e) {
+    var closer = e.target instanceof Element ? e.target.closest('[data-dm-close]') : null;
+    if (closer) close();
+  });
+  convsEl.addEventListener('click', function (e) {
+    var btn = e.target instanceof Element ? e.target.closest('[data-dm-peer]') : null;
+    if (!btn || !convsEl.contains(btn)) return;
+    var id = btn.getAttribute('data-dm-peer');
+    if (id && id !== D.activeId) selectPeer(id, false);
+  });
+  formEl.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var u = activeUser();
+    if (!u) return;
+    var text = String(inputEl.value || '').trim();
+    if (!text) {
+      setHint('请输入消息内容后再演示发送。', true);
+      try { inputEl.focus(); } catch { /* ignore */ }
+      return;
+    }
+    threadFor(u).push({ from: 'me', text: text, demo: true });
+    inputEl.value = '';
+    setHint(DM_HINT_DEFAULT, false);
+    renderThread();
+    try { inputEl.focus(); } catch { /* ignore */ }
+    toast('演示版本，暂未接入真实发送');
+  });
+  inputEl.addEventListener('input', function () {
+    if (hintEl.classList.contains('is-error')) setHint(DM_HINT_DEFAULT, false);
+  });
+  document.addEventListener('keydown', onKeydown, true);
+  offAuth = store.on('auth', function () { close(false); });
+
+  renderThread();
+  loadContacts().then(function (list) {
+    if (D.closed) return;
+    D.contacts = list;
+    convsEl.setAttribute('aria-busy', 'false');
+    if (!list.length) {
+      renderConvs();
+      renderThread();
+      try { drawer.focus(); } catch { /* ignore */ }
+      return;
+    }
+    var initial = '';
+    if (opts.initialPeerId) {
+      var want = String(opts.initialPeerId);
+      if (list.some(function (u) { return u.id === want; })) initial = want;
+    }
+    if (!initial) initial = list[0].id;
+    selectPeer(initial, true);
+  }).catch(function () {
+    if (D.closed) return;
+    convsEl.setAttribute('aria-busy', 'false');
+    convsEl.innerHTML = '<p class="prof-dm-conv-empty" role="alert">会话加载失败，请稍后重试。</p>';
+    renderThread();
+    try { drawer.focus(); } catch { /* ignore */ }
+  });
+
+  return handle;
+}
+
 /* 资料 / 用户资料卡共用：重绘前记住焦点所在的 data-prof-act 按钮，重绘后还回焦点 */
 function makeCardPainter(card, state) {
   return function paintCard(html) {
@@ -323,6 +636,7 @@ async function initProfilePage() {
         '</div>' +
         '<div class="prof-actions">' +
           '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-prof-act="edit-profile">' + icon('edit') + '<span>编辑资料</span></button>' +
+          '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-prof-act="open-dm" aria-haspopup="dialog">' + icon('comment') + '<span>私信</span></button>' +
           '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-prof-act="change-password">' + icon('lock') + '<span>修改密码</span></button>' +
         '</div>' +
       '</div>';
@@ -951,6 +1265,7 @@ async function initProfilePage() {
       var act = target.getAttribute('data-prof-act');
       if (act === 'edit-profile') openEditProfile();
       else if (act === 'change-password') openChangePassword();
+      else if (act === 'open-dm') openDmDrawer({});
       else if (act === 'open-following') openProfileFollowList('following');
       else if (act === 'open-followers') openProfileFollowList('followers');
     });
@@ -1120,6 +1435,7 @@ async function initUserPage() {
         '</div>' +
         '<div class="prof-actions">' +
           '<button type="button" class="prof-follow-btn cl-btn ' + (following ? 'cl-btn--ghost' : 'cl-btn--primary') + ' cl-btn--sm" data-prof-act="toggle-follow" data-follow-state="' + followState + '" aria-pressed="' + (following ? 'true' : 'false') + '" aria-label="' + esc(followTitle) + '" title="' + esc(followTitle) + '">' + icon(following ? 'check' : 'plus') + '<span data-follow-label>' + followLabel + '</span></button>' +
+          '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm prof-dm-btn" data-prof-act="open-dm" aria-haspopup="dialog" aria-label="私信 ' + esc(nickname) + '">' + icon('comment') + '<span>私信</span></button>' +
         '</div>' +
       '</div>';
   }
@@ -1400,6 +1716,10 @@ async function initUserPage() {
       if (!target || !els.card.contains(target)) return;
       var act = target.getAttribute('data-prof-act');
       if (act === 'toggle-follow') onToggleFollow();
+      else if (act === 'open-dm') {
+        if (!store.currentUser()) requireLogin('登录后才能私信 TA。', { next: currentNext() });
+        else openDmDrawer({ initialPeerId: state.id });
+      }
       else if (act === 'open-following') openUserFollowList('following');
       else if (act === 'open-followers') openUserFollowList('followers');
     });
