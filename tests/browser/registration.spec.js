@@ -53,3 +53,49 @@ test('注册页分隔符多标签与真实入库一致', async ({ page }) => {
   expect(user.studentId).toBe('202499999');
   expect(user.tags).toEqual(['摄影', 'Citywalk', '读书', '音乐', '电影']);
 });
+
+test('头像裁剪确认后可重新裁剪，移除后入口隐藏', async ({ page }) => {
+  await openStorePage(page, '/register.html');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=', 'base64');
+  await page.locator('#avatar-file').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('#avatar-crop')).toBeVisible();
+  await page.locator('#crop-confirm').click();
+  await expect(page.locator('#avatar-crop')).toBeHidden();
+  await expect(page.locator('#avatar-recrop')).toBeVisible();
+  await expect(page.locator('#avatar-preview img')).toBeVisible();
+
+  await page.locator('#avatar-recrop').click();
+  await expect(page.locator('#avatar-crop')).toBeVisible();
+  await page.locator('#crop-cancel').click();
+  await expect(page.locator('#avatar-crop')).toBeHidden();
+
+  await page.locator('#avatar-remove').click();
+  await expect(page.locator('#avatar-recrop')).toBeHidden();
+  await expect(page.locator('#avatar-remove')).toBeHidden();
+});
+
+test('登录页可查看用户协议与隐私说明弹窗', async ({ page }) => {
+  await openStorePage(page, '/login.html');
+  await page.locator('#login-form [data-agreement="user"]').click();
+  await expect(page.locator('.cl-modal-title')).toHaveText('用户协议');
+  await expect(page.locator('#agree-accept')).toHaveText('我知道了');
+  await page.locator('#agree-accept').click();
+  await expect(page.locator('.cl-modal-title')).toHaveCount(0);
+
+  await page.locator('#login-form [data-agreement="privacy"]').click();
+  await expect(page.locator('.cl-modal-title')).toHaveText('隐私说明');
+  await page.locator('#agree-accept').click();
+  await expect(page.locator('.cl-modal-title')).toHaveCount(0);
+});
+
+test('找回密码成功后焦点落在返回登录按钮，步骤条标记当前步骤', async ({ page }) => {
+  await openStorePage(page, '/forgot.html');
+  await expect(page.locator('#forgot-steps li[data-step="1"]')).toHaveAttribute('aria-current', 'step');
+  await page.locator('#forgot-student-id').fill('2024150101');
+  await page.locator('#forgot-password').fill('abc12345');
+  await page.locator('#forgot-confirm').fill('abc12345');
+  await page.locator('#forgot-submit').click();
+  await expect(page.locator('#forgot-success')).toBeVisible();
+  await expect(page.locator('#forgot-steps li[data-step="3"]')).toHaveAttribute('aria-current', 'step');
+  await expect(page.locator('#forgot-success a.cl-btn')).toBeFocused();
+});

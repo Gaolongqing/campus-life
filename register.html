@@ -45,6 +45,7 @@
                 </div>
                 <div class="auth-avatar-actions">
                   <label class="cl-btn cl-btn--ghost cl-btn--sm" for="avatar-file">选择头像</label>
+                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="avatar-recrop" hidden>重新裁剪</button>
                   <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="avatar-remove" hidden>移除</button>
                   <input class="cl-sr-only" id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
                 </div>
@@ -76,7 +77,7 @@
                   <span class="auth-strength-bar" data-bar="1"></span>
                   <span class="auth-strength-bar" data-bar="2"></span>
                   <span class="auth-strength-bar" data-bar="3"></span>
-                  <span class="auth-strength-text" id="pwd-strength-text">密码强度：弱</span>
+                  <span class="auth-strength-text" id="pwd-strength-text" aria-live="polite">密码强度：弱</span>
                 </div>
                 <p class="cl-field-error" id="reg-password-error" hidden></p>
               </div>

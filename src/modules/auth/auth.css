@@ -151,6 +151,24 @@
   color: var(--cl-ink-3);
 }
 
+.auth-caps {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--cl-danger);
+}
+
+.auth-caps[hidden] {
+  display: none;
+}
+
+.auth-login-agree {
+  margin-top: 2px;
+  justify-content: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
 .auth-input-wrap {
   position: relative;
 }

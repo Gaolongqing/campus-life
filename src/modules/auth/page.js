@@ -110,6 +110,48 @@ function setLoading(btn, loading, loadingText) {
   }
 }
 
+/* 通用：用户协议 / 隐私说明弹窗（注册页与登录页共用） */
+function openAgreementModal(type, options) {
+  const doc = AGREEMENTS[type];
+  if (!doc) return;
+  const opts = options || {};
+  const acceptText = opts.acceptText || (opts.onAccept ? '同意并继续' : '我知道了');
+  modal({
+    title: doc.title,
+    bodyHtml: doc.html,
+    actionsHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-modal-close>关闭</button>'
+      + '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" id="agree-accept">' + acceptText + '</button>',
+    onMount: function (wrap, close) {
+      const accept = wrap.querySelector('#agree-accept');
+      if (accept) {
+        accept.addEventListener('click', function () {
+          if (typeof opts.onAccept === 'function') opts.onAccept();
+          close();
+        });
+      }
+    }
+  });
+}
+
+/* 通用：密码框大写锁定提示 */
+function bindCapsHint(input) {
+  if (!input) return;
+  const anchor = input.closest('.auth-input-wrap') || input;
+  const hint = document.createElement('p');
+  hint.className = 'auth-caps';
+  hint.hidden = true;
+  hint.setAttribute('aria-live', 'polite');
+  hint.textContent = '大写锁定已开启（Caps Lock）';
+  anchor.insertAdjacentElement('afterend', hint);
+  function update(e) {
+    if (!e || typeof e.getModifierState !== 'function') return;
+    hint.hidden = !e.getModifierState('CapsLock');
+  }
+  input.addEventListener('keydown', update);
+  input.addEventListener('keyup', update);
+  input.addEventListener('blur', function () { hint.hidden = true; });
+}
+
 /* ---------------- 校验规则（与数据层共用 ./rules.js） ---------------- */
 function findTagIndex(tags, value) {
   const key = String(value || '').toLowerCase();
@@ -214,6 +256,15 @@ function initLogin() {
   let lockTimer = null;
 
   bindPasswordToggle('login-eye', 'login-password');
+  bindCapsHint(pwd);
+
+  /* 登录页协议与隐私说明入口 */
+  const loginAgreeBtns = form.querySelectorAll('[data-agreement]');
+  for (let i = 0; i < loginAgreeBtns.length; i++) {
+    loginAgreeBtns[i].addEventListener('click', function () {
+      openAgreementModal(this.getAttribute('data-agreement'));
+    });
+  }
 
   function syncForgotHref() {
     if (!forgotLink) return;
@@ -368,27 +419,17 @@ function initRegister() {
 
   bindPasswordToggle('reg-eye', 'reg-password');
   bindPasswordToggle('reg-confirm-eye', 'reg-confirm');
+  bindCapsHint(pwd);
+  bindCapsHint(confirm);
 
   /* ---------------- 用户协议 / 隐私说明 ---------------- */
   const agree = $('reg-agree');
   function openAgreement(type) {
-    const doc = AGREEMENTS[type];
-    if (!doc) return;
-    modal({
-      title: doc.title,
-      bodyHtml: doc.html,
-      actionsHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-modal-close>关闭</button>'
-        + '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" id="agree-accept">同意并继续</button>',
-      onMount: function (wrap, close) {
-        const accept = wrap.querySelector('#agree-accept');
-        if (accept) {
-          accept.addEventListener('click', function () {
-            if (agree) {
-              agree.checked = true;
-              setFieldError(form, 'agree', '');
-            }
-            close();
-          });
+    openAgreementModal(type, {
+      onAccept: function () {
+        if (agree) {
+          agree.checked = true;
+          setFieldError(form, 'agree', '');
         }
       }
     });
@@ -539,9 +580,11 @@ function initRegister() {
 
   /* ---------------- 头像上传与 1:1 裁剪 ---------------- */
   let avatarData = '';
+  let lastCrop = null;
   const preview = $('avatar-preview');
   const fileInput = $('avatar-file');
   const removeBtn = $('avatar-remove');
+  const recropBtn = $('avatar-recrop');
   const cropEl = $('avatar-crop');
   const cropCanvas = $('crop-canvas');
   const cropCtx = cropCanvas ? cropCanvas.getContext('2d') : null;
@@ -558,9 +601,11 @@ function initRegister() {
       img.alt = '头像预览';
       preview.appendChild(img);
       removeBtn.hidden = false;
+      if (recropBtn) recropBtn.hidden = false;
     } else {
       preview.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
       removeBtn.hidden = true;
+      if (recropBtn) recropBtn.hidden = true;
     }
   }
 
@@ -598,14 +643,17 @@ function initRegister() {
     cropCtx.drawImage(img, g.x, g.y, g.w, g.h);
   }
 
-  function openCrop(src) {
+  function openCrop(src, restore) {
     const img = new Image();
     img.onload = function () {
       cropState.img = img;
-      cropState.zoom = 1;
-      cropState.offX = 0;
-      cropState.offY = 0;
-      zoomInput.value = '1';
+      cropState.src = src;
+      if (!restore) {
+        cropState.zoom = 1;
+        cropState.offX = 0;
+        cropState.offY = 0;
+        zoomInput.value = '1';
+      }
       drawCrop();
       cropEl.hidden = false;
       const confirmBtn = $('crop-confirm');
@@ -635,6 +683,7 @@ function initRegister() {
     }
     try {
       const out = await compressImage(file, { maxSide: 640, quality: 0.9 });
+      lastCrop = { src: out.src, zoom: 1, offX: 0, offY: 0 };
       openCrop(out.src);
     } catch (err) {
       toast((err && err.message) || '图片处理失败，请重试', 'error');
@@ -643,8 +692,20 @@ function initRegister() {
 
   removeBtn.addEventListener('click', function () {
     avatarData = '';
+    lastCrop = null;
     setAvatarPreview('');
   });
+
+  if (recropBtn) {
+    recropBtn.addEventListener('click', function () {
+      if (!lastCrop) return;
+      cropState.zoom = lastCrop.zoom;
+      cropState.offX = lastCrop.offX;
+      cropState.offY = lastCrop.offY;
+      zoomInput.value = String(lastCrop.zoom);
+      openCrop(lastCrop.src, true);
+    });
+  }
 
   zoomInput.addEventListener('input', function () {
     cropState.zoom = parseFloat(zoomInput.value) || 1;
@@ -691,6 +752,12 @@ function initRegister() {
     const g = cropGeometry(img, AVATAR_OUT);
     ctx.drawImage(img, g.x, g.y, g.w, g.h);
     avatarData = out.toDataURL('image/jpeg', 0.86);
+    lastCrop = {
+      src: cropState.src,
+      zoom: cropState.zoom,
+      offX: cropState.offX,
+      offY: cropState.offY
+    };
     setAvatarPreview(avatarData);
     closeCrop();
     toast('头像已裁剪', 'success');
@@ -776,6 +843,8 @@ function initForgot() {
 
   bindPasswordToggle('forgot-eye', 'forgot-password');
   bindPasswordToggle('forgot-confirm-eye', 'forgot-confirm');
+  bindCapsHint(pwd);
+  bindCapsHint(confirm);
 
   try {
     const prefill = new URLSearchParams(location.search).get('studentId');
@@ -787,14 +856,19 @@ function initForgot() {
     const items = stepsEl.querySelectorAll('li');
     for (let i = 0; i < items.length; i++) {
       const s = parseInt(items[i].getAttribute('data-step'), 10);
-      items[i].classList.toggle('is-active', s === n);
+      const active = s === n;
+      items[i].classList.toggle('is-active', active);
       items[i].classList.toggle('is-done', s < n);
+      if (active) items[i].setAttribute('aria-current', 'step');
+      else items[i].removeAttribute('aria-current');
     }
   }
 
   const vSid = attachLiveValidation(sid, form, 'studentId', function (v) { return validateStudentId(v, false); });
   const vPwd = attachLiveValidation(pwd, form, 'newPassword', validatePassword);
   const vConfirm = attachLiveValidation(confirm, form, 'confirmPassword', function (v) { return validateConfirm(pwd.value, v); });
+
+  setStep(1);
 
   sid.addEventListener('input', function () { setStep(1); });
   pwd.addEventListener('input', function () {
@@ -829,7 +903,11 @@ function initForgot() {
             : '请使用新密码登录，登录失败冻结状态也已一并清除。';
         }
         const successEl = $('forgot-success');
-        if (successEl) successEl.hidden = false;
+        if (successEl) {
+          successEl.hidden = false;
+          const backLink = successEl.querySelector('a.cl-btn');
+          if (backLink) backLink.focus();
+        }
         toast('密码重置成功', 'success');
         return;
       }
@@ -839,7 +917,7 @@ function initForgot() {
         setFieldError(form, 'studentId', msg);
         sid.focus();
       } else if (msg.indexOf('密码') > -1) {
-        setFieldError(form, 'password', msg);
+        setFieldError(form, 'newPassword', msg);
         pwd.focus();
       } else {
         setAlert(alertEl, msg, 'error');
