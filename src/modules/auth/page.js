@@ -10,7 +10,7 @@
 
 import { store } from '../../core/index.js';
 import { sanitizeNext, loginHref } from '../../components/routing.js';
-import { toast } from '../../components/overlay.js';
+import { toast, modal } from '../../components/overlay.js';
 import { compressImage } from '../../components/image.js';
 import { mountShell } from '../../components/shell.js';
 import {
@@ -19,6 +19,35 @@ import {
 } from './rules.js';
 
 const TAG_SUGGESTIONS = ['摄影', 'Citywalk', '音乐', '运动', '读书', '美食', '电影', '旅行', '学习', '宠物', '游戏', '手作'];
+
+const AGREEMENTS = {
+  user: {
+    title: '用户协议',
+    html: '<div class="auth-agree-doc">'
+      + '<p>欢迎使用“荔园圈”。本平台是《基于Web的编程》课程大作业演示项目，不提供真实社交服务。注册即表示你已阅读并同意以下约定：</p>'
+      + '<h4>1. 账号与身份</h4>'
+      + '<p>请使用本人学号或演示学号注册，账号仅限本人使用，不得冒用他人身份；请妥善保管密码，因保管不善造成的损失由本人承担。</p>'
+      + '<h4>2. 内容规范</h4>'
+      + '<p>禁止发布违法违规、侵权、骚扰、虚假或不当内容。管理员有权对违规动态进行下架，并对违规账号采取临时或永久封禁措施。</p>'
+      + '<h4>3. 数据与演示说明</h4>'
+      + '<p>本平台为纯前端课程演示，所有数据仅保存在当前浏览器本地，不会上传服务器，也不构成任何服务承诺。清除浏览器站点数据或重置演示数据后，本地内容将被删除。</p>'
+      + '</div>'
+  },
+  privacy: {
+    title: '隐私说明',
+    html: '<div class="auth-agree-doc">'
+      + '<p>我们重视你的个人信息保护。本平台不设服务器，以下说明仅针对保存在当前浏览器本地的数据：</p>'
+      + '<h4>1. 本地保存哪些数据</h4>'
+      + '<p>注册与使用过程中会在浏览器本地保存：学号、昵称、头像、个性签名、兴趣标签、动态与互动记录。头像经压缩与 1:1 裁剪后以 base64 形式保存在本地，仅用于页面展示。</p>'
+      + '<h4>2. 如何保存</h4>'
+      + '<p>数据保存在浏览器 IndexedDB 与 Web Storage 中；勾选“记住我”时会话写入 localStorage（有效期 7 天），否则写入 sessionStorage（关闭标签页即失效）。</p>'
+      + '<h4>3. 不收集的信息</h4>'
+      + '<p>本平台不收集手机号、邮箱、位置、通讯录等敏感信息，也不会将本地数据发送给任何第三方。</p>'
+      + '<h4>4. 如何删除</h4>'
+      + '<p>清除浏览器站点数据，或由管理员在后台执行“重置演示数据”，即可删除全部本地数据。找回密码为课程演示功能，不提供短信或邮箱验证。</p>'
+      + '</div>'
+  }
+};
 
 /* ---------------- 通用工具 ---------------- */
 function $(id) {
@@ -340,6 +369,42 @@ function initRegister() {
   bindPasswordToggle('reg-eye', 'reg-password');
   bindPasswordToggle('reg-confirm-eye', 'reg-confirm');
 
+  /* ---------------- 用户协议 / 隐私说明 ---------------- */
+  const agree = $('reg-agree');
+  function openAgreement(type) {
+    const doc = AGREEMENTS[type];
+    if (!doc) return;
+    modal({
+      title: doc.title,
+      bodyHtml: doc.html,
+      actionsHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-modal-close>关闭</button>'
+        + '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" id="agree-accept">同意并继续</button>',
+      onMount: function (wrap, close) {
+        const accept = wrap.querySelector('#agree-accept');
+        if (accept) {
+          accept.addEventListener('click', function () {
+            if (agree) {
+              agree.checked = true;
+              setFieldError(form, 'agree', '');
+            }
+            close();
+          });
+        }
+      }
+    });
+  }
+  const agreementBtns = document.querySelectorAll('[data-agreement]');
+  for (let i = 0; i < agreementBtns.length; i++) {
+    agreementBtns[i].addEventListener('click', function () {
+      openAgreement(this.getAttribute('data-agreement'));
+    });
+  }
+  if (agree) {
+    agree.addEventListener('change', function () {
+      if (agree.checked) setFieldError(form, 'agree', '');
+    });
+  }
+
   const vSid = attachLiveValidation(sid, form, 'studentId', function (v) { return validateStudentId(v, true); });
   const vNick = attachLiveValidation(nick, form, 'nickname', validateNicknameFormat);
   const vPwd = attachLiveValidation(pwd, form, 'password', validatePassword);
@@ -647,9 +712,12 @@ function initRegister() {
     const tagError = validateTagList(tags);
     const tagsOk = !tagError;
     if (tagError) showTagError(tagError);
-    if (!okSid || !okNick || !okPwd || !okConfirm || !okBio || !tagsOk) {
+    const agreed = !!(agree && agree.checked);
+    setFieldError(form, 'agree', agreed ? '' : '请先阅读并同意《用户协议》和《隐私说明》');
+    if (!okSid || !okNick || !okPwd || !okConfirm || !okBio || !tagsOk || !agreed) {
       const first = form.querySelector('.cl-field.is-invalid .cl-input, .cl-field.is-invalid .cl-textarea');
       if (first) first.focus();
+      else if (!agreed && agree) agree.focus();
       return;
     }
     setLoading(submit, true, '注册中…');
