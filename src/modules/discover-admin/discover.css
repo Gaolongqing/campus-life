@@ -1,18 +1,607 @@
 /* ============================================================
    荔园圈 · 发现页样式（src/modules/discover-admin/discover.css）
    负责人：张逸（E）｜ discover.html（?q= 搜索 / ?topic= 话题）
-   P0 空壳：仅占位，P1 在此实现搜索栏、话题筛选、搜索结果高亮、签到日历等样式。
+   覆盖：全站搜索与防抖筛选、关键词高亮、热门话题、28 天签到日历、
+        兴趣推荐动态与推荐同学卡片（严格使用 --cl-* 双主题令牌）
    ============================================================ */
 
 .disc-layout {
-  max-width: 860px;
+  width: 100%;
+  max-width: 1160px;
+  min-width: 0;
   margin: 0 auto;
 }
 
-.disc-panel {
-  padding: 20px;
+.disc-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.disc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 332px;
+  align-items: start;
+  gap: 22px;
+}
+
+.disc-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.disc-rail {
+  position: sticky;
+  top: calc(var(--cl-topbar-h) + 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ---------- 搜索与话题面板 ---------- */
+.disc-search-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: var(--cl-radius-lg);
+}
+
+.disc-search-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.disc-search-box {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px 0 14px;
+  background: var(--cl-surface-muted);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-pill);
+  color: var(--cl-ink-3);
+  transition: background var(--cl-dur-fast), border-color var(--cl-dur-fast), box-shadow var(--cl-dur-fast);
+}
+
+.disc-search-box:focus-within {
+  background: var(--cl-surface);
+  border-color: var(--cl-border-strong);
+  box-shadow: 0 0 0 4px var(--cl-primary-ring);
+  color: var(--cl-ink-2);
+}
+
+.disc-search-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: inherit;
+}
+
+.disc-search-icon .cl-ic {
+  width: 18px;
+  height: 18px;
+}
+
+.disc-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  font-size: 14px;
+  color: var(--cl-ink);
+}
+
+.disc-search-input::placeholder {
+  color: var(--cl-ink-3);
+}
+
+.disc-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.disc-search-clear {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.disc-search-clear[hidden] {
+  display: none;
+}
+
+.disc-search-clear .cl-ic {
+  width: 16px;
+  height: 16px;
+}
+
+.disc-search-submit {
+  flex: none;
+  height: 44px;
+  padding: 0 22px;
+}
+
+.disc-topics-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.disc-topics-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.disc-topics-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cl-ink-2);
+}
+
+.disc-topics-label .cl-ic {
+  width: 15px;
+  height: 15px;
+  color: var(--cl-primary);
+}
+
+.disc-reset-link {
+  font-size: 12px;
+}
+
+.disc-reset-link[hidden] {
+  display: none;
+}
+
+.disc-topics-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.disc-topic-chip {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.disc-topic-chip.is-selected {
+  background: var(--cl-primary);
+  color: #fff;
+  box-shadow: 0 4px 12px var(--cl-primary-ring);
+}
+
+.disc-topic-chip.is-selected:hover {
+  background: var(--cl-primary-hover);
+  color: #fff;
+}
+
+.disc-topic-count {
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+/* ---------- 筛选摘要与排序条 ---------- */
+.disc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.disc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--cl-ink-2);
+}
+
+.disc-summary strong {
+  color: var(--cl-ink);
+  font-weight: 700;
+}
+
+/* ---------- 主内容区与区块 ---------- */
+.disc-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.disc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.disc-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.disc-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cl-ink);
+}
+
+.disc-section-title .cl-ic {
+  width: 17px;
+  height: 17px;
+  color: var(--cl-primary);
+}
+
+.disc-section-sub {
+  font-size: 12px;
+  color: var(--cl-ink-3);
+}
+
+.disc-match-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- 用户搜索结果卡片 ---------- */
+.disc-user-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.disc-user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
   background: var(--cl-surface);
   border: 1px solid var(--cl-border);
-  border-radius: var(--cl-radius-lg);
+  border-radius: var(--cl-radius-md);
   box-shadow: var(--cl-shadow-sm);
+  transition: border-color var(--cl-dur-fast), box-shadow var(--cl-dur) var(--cl-ease);
+}
+
+.disc-user-card:hover {
+  border-color: var(--cl-border-strong);
+  box-shadow: var(--cl-shadow-md);
+}
+
+.disc-user-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.disc-user-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cl-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.disc-user-name:hover {
+  color: var(--cl-primary);
+}
+
+.disc-user-bio {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--cl-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.disc-user-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.disc-mini-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--cl-radius-pill);
+  background: var(--cl-surface-muted);
+  color: var(--cl-ink-2);
+  font-size: 11px;
+}
+
+/* ---------- 兴趣推荐提示条 ---------- */
+.disc-rec-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.disc-rec-reason {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--cl-ink-2);
+}
+
+.disc-rec-reason .cl-ic {
+  width: 14px;
+  height: 14px;
+  color: var(--cl-gold);
+}
+
+/* ---------- 关键词高亮 ---------- */
+.disc-hl {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--cl-gold-soft);
+  color: var(--cl-ink);
+  font-weight: 600;
+}
+
+.disc-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.disc-list-end {
+  text-align: center;
+  font-size: 12px;
+  color: var(--cl-ink-3);
+  padding: 6px 0 4px;
+}
+
+/* ---------- 右栏：28 天签到日历 ---------- */
+.disc-checkin-card,
+.disc-users-card {
+  border-radius: var(--cl-radius-lg);
+}
+
+.disc-checkin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.disc-checkin-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.disc-checkin-title .cl-ic {
+  width: 18px;
+  height: 18px;
+  color: var(--cl-gold);
+}
+
+.disc-checkin-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.disc-stat-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 6px;
+  background: var(--cl-surface-muted);
+  border-radius: var(--cl-radius-sm);
+}
+
+.disc-stat-num {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--cl-ink);
+}
+
+.disc-stat-label {
+  font-size: 11px;
+  color: var(--cl-ink-3);
+}
+
+.disc-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cl-ink-3);
+}
+
+.disc-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.disc-cal-spacer {
+  aspect-ratio: 1 / 1;
+}
+
+.disc-cal-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-xs);
+  background: var(--cl-surface-paper);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cl-ink-2);
+  transition: background var(--cl-dur-fast), border-color var(--cl-dur-fast), color var(--cl-dur-fast);
+}
+
+.disc-cal-cell.is-checked {
+  background: var(--cl-success-soft);
+  border-color: var(--cl-success);
+  color: var(--cl-success);
+}
+
+.disc-cal-cell.is-today {
+  border-color: var(--cl-primary);
+  box-shadow: 0 0 0 2px var(--cl-primary-ring);
+  color: var(--cl-primary);
+  font-weight: 700;
+}
+
+.disc-cal-cell.is-today.is-checked {
+  background: var(--cl-success);
+  border-color: var(--cl-success);
+  box-shadow: 0 0 0 2px var(--cl-success-soft);
+  color: #fff;
+}
+
+.disc-cal-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+}
+
+.disc-cal-cell.is-checked .disc-cal-dot {
+  opacity: 1;
+}
+
+.disc-checkin-btn {
+  width: 100%;
+}
+
+.disc-checkin-hint {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--cl-ink-3);
+}
+
+/* ---------- 右栏：推荐关注同学 ---------- */
+.disc-rec-user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.disc-rec-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 2px;
+}
+
+.disc-rec-user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.disc-rec-user-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cl-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.disc-rec-user-name:hover {
+  color: var(--cl-primary);
+}
+
+.disc-rec-user-meta {
+  font-size: 11.5px;
+  color: var(--cl-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.disc-rec-empty {
+  padding: 10px 4px;
+  font-size: 12.5px;
+  color: var(--cl-ink-3);
+}
+
+/* ---------- 响应式断点 ---------- */
+@media (max-width: 1023px) {
+  .disc-grid {
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 899px) {
+  .disc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .disc-rail {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (max-width: 639px) {
+  .disc-search-card {
+    padding: 14px;
+  }
+  .disc-search-form {
+    gap: 8px;
+  }
+  .disc-search-submit {
+    padding: 0 16px;
+  }
+  .disc-user-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

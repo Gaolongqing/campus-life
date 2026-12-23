@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 发现">
+  <meta name="description" content="荔园圈 · 发现校园动态、热门话题、每日签到与兴趣推荐">
   <title>发现 · 荔园圈</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
@@ -32,22 +32,59 @@
           <div class="cl-page-head">
             <div>
               <h1 class="cl-page-title">发现</h1>
-              <p class="cl-page-sub">P0 骨架占位 · 负责人：张逸（E）</p>
+              <p class="cl-page-sub">搜索全站动态与同学，探索热门话题，每日签到领连续记录</p>
+            </div>
+            <div class="disc-head-actions">
+              <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">返回首页</a>
             </div>
           </div>
-          <section class="disc-panel" aria-label="发现页占位">
-            <div class="cl-placeholder">
-              <h2>发现页待实现（P1 · 12/21–12/27）</h2>
-              <p><strong>搜索：</strong>读取 <code>?q=</code>，输入防抖 300ms 调用 <code>store.search(keyword)</code> 或 <code>listPosts({keyword})</code>；结果中的关键词高亮（用 <code>src/components/format.js</code> 的 <code>esc</code> 转义后再拼高亮标签）；空结果展示空状态。</p>
-              <p><strong>话题：</strong>读取 <code>?topic=</code>，调用 <code>store.getHotTopics()</code> 与 <code>listPosts({topic})</code>；点击话题 chip 筛选对应动态。</p>
-              <p><strong>每日签到日历：</strong>调用 <code>store.getCheckin()</code> 渲染近 28 天日历与连续天数；点击签到调用 <code>store.checkin()</code>（首页右栏已有轻量版签到卡可参考 <code>src/modules/feed/checkin.js</code>）。</p>
-              <p><strong>权限：</strong>游客可只读浏览；学生 / 管理员登录后可使用全部功能。</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">← 返回首页</a>
-                <a class="cl-btn cl-btn--ghost cl-btn--sm" href="discover.html?topic=Citywalk">话题筛选测试链接</a>
+
+          <div class="disc-grid">
+            <div class="disc-main-col">
+              <section class="cl-card disc-search-card" aria-label="搜索与话题筛选">
+                <form class="disc-search-form" id="disc-search-form" role="search">
+                  <div class="disc-search-box">
+                    <span class="disc-search-icon" id="disc-search-icon" aria-hidden="true"></span>
+                    <input
+                      type="search"
+                      id="disc-search-input"
+                      class="disc-search-input"
+                      name="q"
+                      maxlength="80"
+                      placeholder="搜索动态正文、#话题或同学昵称…"
+                      aria-label="发现页搜索"
+                      autocomplete="off"
+                    >
+                    <button type="button" id="disc-search-clear" class="cl-icon-btn disc-search-clear" aria-label="清空搜索词" hidden></button>
+                  </div>
+                  <button type="submit" class="cl-btn cl-btn--primary disc-search-submit">搜索</button>
+                </form>
+
+                <div class="disc-topics-bar" aria-label="热门话题">
+                  <div class="disc-topics-head">
+                    <span class="disc-topics-label" id="disc-topics-label">热门话题</span>
+                    <button type="button" class="cl-link disc-reset-link" id="disc-clear-all" hidden>清空筛选</button>
+                  </div>
+                  <div class="disc-topics-list" id="disc-topics"></div>
+                </div>
+              </section>
+
+              <div class="disc-toolbar">
+                <div class="disc-summary" id="disc-summary" aria-live="polite"></div>
+                <div class="cl-tabs" id="disc-sort" role="tablist" aria-label="动态排序方式">
+                  <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-sort="latest">最新</button>
+                  <button type="button" class="cl-tab" role="tab" aria-selected="false" data-sort="hot">最热</button>
+                </div>
               </div>
+
+              <div id="disc-stage" class="disc-stage"></div>
             </div>
-          </section>
+
+            <aside class="disc-rail" aria-label="签到日历与兴趣推荐">
+              <section class="cl-card disc-checkin-card" id="disc-checkin" aria-label="28天签到日历"></section>
+              <section class="cl-card disc-users-card" id="disc-rec-users" aria-label="可能感兴趣的同学"></section>
+            </aside>
+          </div>
         </div>
       </main>
     </div>

@@ -1,18 +1,574 @@
 /* ============================================================
    荔园圈 · 管理员后台样式（src/modules/discover-admin/admin.css）
    负责人：张逸（E）｜ admin.html（仅 role=admin 可进入）
-   P0 空壳：仅占位，P1 在此实现数据概览、用户管理、动态管理等表格样式。
+   覆盖：数据概览 KPI 网格、近期快照、用户管理表格/卡片、动态审核列表、
+        封禁/下架弹窗表单（严格使用 --cl-* 双主题令牌）
    ============================================================ */
 
 .admin-layout {
-  max-width: 1080px;
+  width: 100%;
+  max-width: 1120px;
+  min-width: 0;
   margin: 0 auto;
 }
 
-.admin-panel {
-  padding: 20px;
+.admin-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* ---------- 概览 KPI 卡片 ---------- */
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
   background: var(--cl-surface);
   border: 1px solid var(--cl-border);
-  border-radius: var(--cl-radius-lg);
+  border-radius: var(--cl-radius-md);
   box-shadow: var(--cl-shadow-sm);
+}
+
+.admin-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cl-ink-2);
+}
+
+.admin-kpi-top .cl-ic {
+  width: 16px;
+  height: 16px;
+  color: var(--cl-ink-3);
+}
+
+.admin-kpi-card--primary .admin-kpi-top .cl-ic {
+  color: var(--cl-primary);
+}
+
+.admin-kpi-card--gold .admin-kpi-top .cl-ic {
+  color: var(--cl-gold);
+}
+
+.admin-kpi-card--danger .admin-kpi-top .cl-ic {
+  color: var(--cl-danger);
+}
+
+.admin-kpi-card--success .admin-kpi-top .cl-ic {
+  color: var(--cl-success);
+}
+
+.admin-kpi-val {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--cl-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-kpi-hint {
+  font-size: 11.5px;
+  color: var(--cl-ink-3);
+}
+
+/* ---------- 概览双列快照 ---------- */
+.admin-snap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-snap-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: var(--cl-radius-lg);
+}
+
+.admin-snap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-snap-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--cl-surface-paper);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-sm);
+}
+
+.admin-snap-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-snap-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cl-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-snap-title:hover {
+  color: var(--cl-primary);
+}
+
+.admin-snap-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--cl-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 工具栏（用户 / 动态管理共用） ---------- */
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-md);
+  box-shadow: var(--cl-shadow-sm);
+}
+
+.admin-search-box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 220px;
+  height: 38px;
+  padding: 0 12px;
+  background: var(--cl-surface-muted);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-pill);
+  color: var(--cl-ink-3);
+  transition: background var(--cl-dur-fast), border-color var(--cl-dur-fast), box-shadow var(--cl-dur-fast);
+}
+
+.admin-search-box:focus-within {
+  background: var(--cl-surface);
+  border-color: var(--cl-border-strong);
+  box-shadow: 0 0 0 4px var(--cl-primary-ring);
+  color: var(--cl-ink-2);
+}
+
+.admin-search-box .cl-ic {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  font-size: 13.5px;
+  color: var(--cl-ink);
+}
+
+.admin-search-box input::placeholder {
+  color: var(--cl-ink-3);
+}
+
+.admin-filter-select {
+  width: auto;
+  min-width: 126px;
+  height: 38px;
+  padding-left: 12px;
+  font-size: 13px;
+}
+
+.admin-count-note {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--cl-ink-3);
+}
+
+/* ---------- 用户表格 ---------- */
+.admin-table-card {
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--cl-radius-lg);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.admin-table th {
+  padding: 13px 16px;
+  background: var(--cl-surface-paper);
+  border-bottom: 1px solid var(--cl-border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cl-ink-2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--cl-border);
+  vertical-align: middle;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-table tbody tr:hover {
+  background: var(--cl-surface-paper);
+}
+
+.admin-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-user-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-user-name {
+  font-weight: 700;
+  color: var(--cl-ink);
+}
+
+.admin-user-name:hover {
+  color: var(--cl-primary);
+}
+
+.admin-user-sub {
+  font-size: 12px;
+  color: var(--cl-ink-3);
+}
+
+.admin-user-bio {
+  max-width: 240px;
+  font-size: 12.5px;
+  color: var(--cl-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.admin-ban-detail {
+  max-width: 220px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--cl-danger);
+  word-break: break-word;
+}
+
+.admin-actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* ---------- 动态审核列表 ---------- */
+.admin-post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-post-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--cl-radius-lg);
+}
+
+.admin-post-card.is-hidden-post {
+  border-color: var(--cl-danger-soft);
+  background: var(--cl-surface-paper);
+}
+
+.admin-post-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-post-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-post-author-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.admin-post-author-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--cl-ink);
+}
+
+.admin-post-author-name:hover {
+  color: var(--cl-primary);
+}
+
+.admin-post-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--cl-ink-3);
+}
+
+.admin-post-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-post-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.admin-post-thumb {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: var(--cl-radius-sm);
+  object-fit: cover;
+  background: var(--cl-surface-muted);
+  border: 1px solid var(--cl-border);
+}
+
+.admin-post-content-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-post-excerpt {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--cl-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.admin-post-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.admin-takedown-note {
+  padding: 8px 12px;
+  border-radius: var(--cl-radius-sm);
+  background: var(--cl-danger-soft);
+  color: var(--cl-danger);
+  font-size: 12.5px;
+}
+
+.admin-post-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cl-border);
+}
+
+.admin-post-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--cl-ink-3);
+}
+
+.admin-post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+/* ---------- 弹窗表单 ---------- */
+.admin-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-modal-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--cl-surface-muted);
+  border-radius: var(--cl-radius-sm);
+}
+
+.admin-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-preset-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--cl-border-strong);
+  border-radius: var(--cl-radius-pill);
+  background: var(--cl-surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cl-ink-2);
+  transition: background var(--cl-dur-fast), border-color var(--cl-dur-fast), color var(--cl-dur-fast);
+}
+
+.admin-preset-btn:hover {
+  background: var(--cl-surface-muted);
+  color: var(--cl-ink);
+}
+
+.admin-preset-btn.is-active {
+  background: var(--cl-primary);
+  border-color: var(--cl-primary);
+  color: #fff;
+}
+
+/* ---------- 响应式断点 ---------- */
+@media (max-width: 1023px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-snap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-count-note {
+    width: 100%;
+    margin-left: 0;
+  }
+  .admin-table thead {
+    display: none;
+  }
+  .admin-table,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table td {
+    display: block;
+    width: 100%;
+  }
+  .admin-table tr {
+    padding: 14px;
+    border-bottom: 1px solid var(--cl-border);
+  }
+  .admin-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .admin-table td {
+    padding: 5px 0;
+    border-bottom: 0;
+  }
+  .admin-table td[data-label]::before {
+    content: attr(data-label) "：";
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--cl-ink-3);
+  }
+  .admin-user-bio {
+    max-width: none;
+    white-space: normal;
+  }
+  .admin-actions-cell {
+    justify-content: flex-start;
+    padding-top: 8px;
+  }
 }
