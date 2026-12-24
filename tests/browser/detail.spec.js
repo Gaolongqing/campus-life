@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  login, loginAndOpen, openStorePage, openSessionStorePage, callStore, currentUser
+  loginAndOpen, openStorePage, openSessionStorePage, callStore, currentUser
 } from './helpers.js';
 
 const ONE_PIXEL_PNG = Buffer.from(
@@ -25,21 +25,18 @@ function commentArticle(page, commentId) {
   return page.locator(`article.post-comment[data-comment-id="${commentId}"]`);
 }
 
-// 切换账号时 login() 会先打开 /login.html；此时已有会话，壳层的 guest 守卫会
-// location.replace() 跳走，可能打断紧随其后的 page.goto（net::ERR_ABORTED）。
-// 这里只对「被应用自身导航打断」和「执行上下文被销毁」做有限重试，其余错误照常抛出。
+// 切换账号不要经过 /login.html：已有会话时壳层的 guest 守卫会 location.replace() 跳到首页，
+// 这个应用自发导航可能打断紧随其后的 page.goto（CI 上出现过 net::ERR_ABORTED）。
+// 改在中性页面（无壳层、无守卫）里登录，再打开目标页，这条路径上没有任何应用自发导航。
 async function switchAccountAndOpen(page, studentId, path) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await login(page, studentId, { remember: true });
-      await openStorePage(page, path);
-      return;
-    } catch (error) {
-      const message = String((error && error.message) || '');
-      const transient = /ERR_ABORTED|Execution context was destroyed/.test(message);
-      if (attempt >= 3 || !transient) throw error;
-    }
-  }
+  await openSessionStorePage(page);
+  const result = await callStore(page, 'login', {
+    studentId,
+    password: 'Campus@2027',
+    remember: true
+  });
+  if (!result?.ok) throw new Error(`登录失败：${result?.error || studentId}`);
+  await openStorePage(page, path);
 }
 
 test('游客只看公开动态与登录评论入口，登录回跳保留详情地址', async ({ page }) => {
