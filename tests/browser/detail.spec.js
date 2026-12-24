@@ -25,6 +25,23 @@ function commentArticle(page, commentId) {
   return page.locator(`article.post-comment[data-comment-id="${commentId}"]`);
 }
 
+// 切换账号时 login() 会先打开 /login.html；此时已有会话，壳层的 guest 守卫会
+// location.replace() 跳走，可能打断紧随其后的 page.goto（net::ERR_ABORTED）。
+// 这里只对「被应用自身导航打断」和「执行上下文被销毁」做有限重试，其余错误照常抛出。
+async function switchAccountAndOpen(page, studentId, path) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await login(page, studentId, { remember: true });
+      await openStorePage(page, path);
+      return;
+    } catch (error) {
+      const message = String((error && error.message) || '');
+      const transient = /ERR_ABORTED|Execution context was destroyed/.test(message);
+      if (attempt >= 3 || !transient) throw error;
+    }
+  }
+}
+
 test('游客只看公开动态与登录评论入口，登录回跳保留详情地址', async ({ page }) => {
   await openDetail(page);
   await expect(page.getByRole('button', { name: '登录后评论', exact: true })).toBeVisible();
@@ -170,21 +187,17 @@ test('评论删除权限矩阵正确，取消不删，确认只删目标评论�
   await expect(commentArticle(page, 'c_p01_1').locator('[data-post-act="delete-comment"]')).toHaveCount(1);
   await expect(commentArticle(page, 'c_p01_2').locator('[data-post-act="delete-comment"]')).toHaveCount(0);
 
-  await login(page, '2024150101', { remember: true });
-  await openStorePage(page, '/post.html?id=p01');
+  await switchAccountAndOpen(page, '2024150101', '/post.html?id=p01');
   await expect(commentArticle(page, 'c_p01_1').locator('[data-post-act="delete-comment"]')).toHaveCount(1);
   await expect(commentArticle(page, 'c_p01_2').locator('[data-post-act="delete-comment"]')).toHaveCount(1);
 
-  await login(page, '2024150103', { remember: true });
-  await openStorePage(page, '/post.html?id=p01');
+  await switchAccountAndOpen(page, '2024150103', '/post.html?id=p01');
   await expect(page.locator('[data-post-act="delete-comment"]')).toHaveCount(0);
 
-  await login(page, 'admin', { remember: true });
-  await openStorePage(page, '/post.html?id=p01');
+  await switchAccountAndOpen(page, 'admin', '/post.html?id=p01');
   await expect(page.locator('[data-post-act="delete-comment"]')).toHaveCount(2);
 
-  await login(page, '2024150101', { remember: true });
-  await openStorePage(page, '/post.html?id=p01');
+  await switchAccountAndOpen(page, '2024150101', '/post.html?id=p01');
   const targetButton = page.getByRole('button', { name: '删除 陈屿 的评论', exact: true });
   await targetButton.click();
   await page.getByRole('button', { name: '取消', exact: true }).click();
@@ -241,13 +254,11 @@ test('管理员下架原因必填，下架后只读且焦点合理，恢复后�
 test('已下架动态对作者不可见，管理员仍可删评论、恢复或删除', async ({ page }) => {
   await openDetail(page, 'p01', 'admin');
   expect((await callStore(page, 'takeDownPost', 'p01', '审核回归')).ok).toBe(true);
-  await login(page, '2024150101', { remember: true });
-  await openStorePage(page, '/post.html?id=p01');
+  await switchAccountAndOpen(page, '2024150101', '/post.html?id=p01');
   await expect(page.locator('.cl-empty-title')).toHaveText('无法查看这条动态');
   await expect(page.locator('[data-action="delete-post"]')).toHaveCount(0);
 
-  await login(page, 'admin', { remember: true });
-  await openStorePage(page, '/post.html?id=p01');
+  await switchAccountAndOpen(page, 'admin', '/post.html?id=p01');
   await expect(page.locator('.post-notice--takedown')).toBeVisible();
   await expect(page.locator('[data-comment-form]')).toBeHidden();
   await expect(page.locator('[data-post-act="restore-post"]')).toBeVisible();
