@@ -791,7 +791,7 @@ async function submitPost() {
   try {
     result = state.postId
       ? await store.updatePost(state.postId, payload)
-      : await store.createPost(payload);
+      : await store.createPost(Object.assign({}, payload, { expectedAuthorId: current.id }));
   } catch {
     result = { ok: false, error: state.postId ? '保存失败，请稍后重试' : '发布失败，请稍后重试' };
   }

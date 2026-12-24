@@ -1,5 +1,5 @@
 /* ============================================================
-   荔园圈 · 动态详情页：正文、单列大图、互动与只读评论
+   荔园圈 · 动态详情页：正文、互动、评论与内容管理
    ============================================================ */
 
 .post-layout {
@@ -228,6 +228,181 @@
   text-align: center;
 }
 
+.post-detail-manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.post-comment-login {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px;
+  background: var(--cl-surface-muted);
+  border-radius: var(--cl-radius-md);
+  color: var(--cl-ink-2);
+  font-size: 13px;
+}
+
+.post-comment-login[hidden],
+.post-comment-composer[hidden],
+.post-emoji-panel[hidden],
+.post-comment-error[hidden] {
+  display: none;
+}
+
+.post-comment-composer {
+  min-width: 0;
+  margin-top: 16px;
+}
+
+.post-comment-input {
+  min-height: 96px;
+  background: var(--cl-surface-muted);
+}
+
+.post-comment-error {
+  margin-top: 8px;
+  color: var(--cl-danger);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.post-comment-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.post-comment-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.post-comment-tools .cl-btn,
+.post-comment-toolbar > .cl-btn {
+  min-height: 40px;
+}
+
+.post-comment-count {
+  margin-left: auto;
+  color: var(--cl-ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.post-comment-count.is-over {
+  color: var(--cl-danger);
+  font-weight: 600;
+}
+
+.post-comment-hint {
+  margin-top: 8px;
+  color: var(--cl-ink-3);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.post-emoji-wrap {
+  position: relative;
+}
+
+.post-emoji-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 12;
+  display: grid;
+  grid-template-columns: repeat(6, 40px);
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  padding: 8px;
+  background: var(--cl-surface-elevated);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-md);
+  box-shadow: var(--cl-shadow-lg);
+}
+
+.post-emoji-option {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--cl-radius-sm);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.post-emoji-option:focus-visible {
+  outline: 2px solid var(--cl-primary);
+  outline-offset: 1px;
+}
+
+.post-comment-image-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--cl-surface-muted);
+  border-radius: var(--cl-radius-md);
+}
+
+.post-comment-image-preview {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--cl-radius-sm);
+  outline: 1px solid var(--cl-border);
+  outline-offset: -1px;
+}
+
+.post-comment-image-status {
+  flex: 1;
+  min-width: 140px;
+  color: var(--cl-ink-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.post-comment-image-item[data-status="error"] .post-comment-image-status {
+  color: var(--cl-danger);
+}
+
+.post-comment-image-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.post-comment-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.post-comment-head .cl-post-author {
+  flex: 1;
+}
+
+.post-comment-delete {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-top: -6px;
+  margin-right: -6px;
+}
+
 .post-empty-actions {
   display: flex;
   flex-wrap: wrap;
@@ -261,6 +436,10 @@
 }
 
 @media (hover: hover) {
+  .post-emoji-option:hover {
+    background: var(--cl-surface-muted);
+  }
+
   .post-action--repost:hover {
     background: var(--cl-success-soft);
     color: var(--cl-success);
@@ -299,6 +478,23 @@
 
   .post-comment {
     padding: 12px;
+  }
+
+  .post-comment-toolbar {
+    align-items: center;
+  }
+
+  .post-comment-count {
+    margin-left: auto;
+  }
+
+  .post-emoji-panel {
+    grid-template-columns: repeat(4, 40px);
+  }
+
+  .post-comment-image-preview {
+    width: 72px;
+    height: 72px;
   }
 
   .post-lightbox {
