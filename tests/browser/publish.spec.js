@@ -340,3 +340,156 @@ test('正文中的井号文本不会生成话题', async ({ page }) => {
   const result = await callStore(page, 'getPost', postId);
   expect(result.post.topics).toEqual([]);
 });
+
+test('带图草稿刷新后保持图片顺序与封面，发布成功清除草稿', async ({ page }) => {
+  await loginAndOpen(page, '/publish.html', '2024150101', { remember: true });
+  await fillContent(page, '带图草稿恢复后发布');
+  await page.locator('#publish-files').setInputFiles({
+    name: 'draft.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG
+  });
+  await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(1);
+  const imageUrl = new URL('/assets/seed/s02.jpg', page.url()).href;
+  await page.locator('#publish-link-input').fill(imageUrl);
+  await page.locator('#publish-add-link').click();
+  await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(2);
+
+  await page.locator('.pub-image-item').nth(1).locator('[data-image-action="cover"]').click();
+  await page.locator('.pub-image-item').first().locator('[data-image-action="move-right"]').click();
+  await expect(page.locator('.pub-image-item').first().locator('.pub-image-cover')).toHaveText('封面');
+  await expect(page.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  const before = await page.locator('.pub-image-item img').evaluateAll(images => images.map(image => image.getAttribute('src')));
+  const disk = await callStore(page, 'getDraft', 'u01');
+  expect(disk.images.map(image => image.src)).toEqual(before);
+  expect(disk.coverIndex).toBe(0);
+  expect(typeof disk.updatedAt).toBe('number');
+
+  await page.reload();
+  await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(2);
+  await expect(page.locator('#publish-content')).toHaveValue('带图草稿恢复后发布');
+  expect(await page.locator('.pub-image-item img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual(before);
+  await expect(page.locator('.pub-image-item').first().locator('.pub-image-cover')).toHaveText('封面');
+  await page.locator('#publish-submit').click();
+  await expect(page).toHaveURL(/\/post\.html\?id=/);
+  expect(await page.locator('.post-detail-images img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual(before);
+  expect(await callStore(page, 'getDraft', 'u01')).toBeNull();
+});
+
+test('纯图片、旧格式与含非法图片的草稿都能按归一化结果恢复', async ({ page }) => {
+  await loginAndOpen(page, '/publish.html', '2024150101', { remember: true });
+  const imageUrl = new URL('/assets/seed/s03.jpg', page.url()).href;
+  await page.locator('#publish-link-input').fill(imageUrl);
+  await page.locator('#publish-add-link').click();
+  await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(1);
+  await expect(page.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  await page.reload();
+  await expect(page.locator('#publish-content')).toHaveValue('');
+  await expect(page.locator('.pub-image-item[data-status="ready"] img')).toHaveAttribute('src', imageUrl);
+  await expect(page.locator('#publish-submit')).toBeEnabled();
+
+  expect(await callStore(page, 'saveDraft', 'u01', {
+    content: '旧版文字草稿', topics: ['阅读'], visibility: 'friends'
+  })).toBe(true);
+  await page.reload();
+  await expect(page.locator('#publish-content')).toHaveValue('旧版文字草稿');
+  await expect(page.locator('#publish-topics .cl-chip')).toHaveText(['阅读']);
+  await expect(page.locator('input[name="visibility"][value="friends"]')).toBeChecked();
+  await expect(page.locator('.pub-image-item')).toHaveCount(0);
+
+  expect(await callStore(page, 'saveDraft', 'u01', {
+    content: '清洗图片草稿',
+    images: [
+      { src: 'assets/seed/s01.jpg', kind: 'upload' },
+      { src: 'javascript:alert(1)', kind: 'link' },
+      { src: 'assets/seed/s02.jpg', kind: 'link' },
+      { src: 'assets/seed/s04.jpg', kind: 'upload' }
+    ],
+    coverIndex: 2,
+    topics: [],
+    visibility: 'public',
+    updatedAt: 1
+  })).toBe(true);
+  await page.reload();
+  await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(3);
+  expect(await page.locator('.pub-image-item img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual([
+    'assets/seed/s01.jpg', 'assets/seed/s02.jpg', 'assets/seed/s04.jpg'
+  ]);
+  await expect(page.locator('.pub-image-item').nth(1).locator('.pub-image-cover')).toHaveText('封面');
+});
+
+test('草稿配额不足时降级保正文，连续保存不误报冲突且发布后清空', async ({ page }) => {
+  await loginAndOpen(page, '/publish.html', '2024150101', { remember: true });
+  await page.evaluate(() => {
+    const store = window.SY.store;
+    const original = store.saveDraft;
+    window.__restoreDraftSave = () => { store.saveDraft = original; };
+    store.saveDraft = function (uid, draft) {
+      if (draft.images?.length) return false;
+      return original.call(this, uid, draft);
+    };
+  });
+  await fillContent(page, '配额不足时保留正文');
+  const imageUrl = new URL('/assets/seed/s05.jpg', page.url()).href;
+  await page.locator('#publish-link-input').fill(imageUrl);
+  await page.locator('#publish-add-link').click();
+  await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(1);
+  await expect(page.locator('#publish-draft-status')).toHaveText('正文草稿已保存，图片因存储空间不足未保存');
+  let disk = await callStore(page, 'getDraft', 'u01');
+  expect(disk.content).toBe('配额不足时保留正文');
+  expect(disk.images).toEqual([]);
+  await expect(page.locator('.pub-image-item[data-status="ready"] img')).toHaveAttribute('src', imageUrl);
+
+  await fillContent(page, '配额不足时保留正文，继续编辑');
+  await expect(page.locator('#publish-draft-status')).toHaveText('正文草稿已保存，图片因存储空间不足未保存');
+  await expect(page.locator('#publish-draft-notice')).toBeHidden();
+  disk = await callStore(page, 'getDraft', 'u01');
+  expect(disk.content).toBe('配额不足时保留正文，继续编辑');
+  expect(disk.images).toEqual([]);
+
+  await page.evaluate(() => window.__restoreDraftSave());
+  await page.locator('#publish-submit').click();
+  await expect(page).toHaveURL(/\/post\.html\?id=/);
+  await expect(page.locator('.post-detail-body')).toHaveText('配额不足时保留正文，继续编辑');
+  expect(await callStore(page, 'getDraft', 'u01')).toBeNull();
+});
+
+test('纯图片草稿配额不足时不写空壳降级草稿，也不覆盖既有图片草稿', async ({ page }) => {
+  await loginAndOpen(page, '/publish.html', '2024150101', { remember: true });
+  const firstUrl = new URL('/assets/seed/s06.jpg', page.url()).href;
+  const secondUrl = new URL('/assets/seed/s07.jpg', page.url()).href;
+
+  // 先正常落盘第一张图片草稿，再加第二张图触发配额失败：旧草稿不能被空文字降级覆盖
+  await page.locator('#publish-link-input').fill(firstUrl);
+  await page.locator('#publish-add-link').click();
+  await expect(page.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  await page.evaluate(() => {
+    const store = window.SY.store;
+    const original = store.saveDraft;
+    window.__restoreDraftSave = () => { store.saveDraft = original; };
+    store.saveDraft = function (uid, draft) {
+      if (draft.images?.length) return false;
+      return original.call(this, uid, draft);
+    };
+  });
+  await page.locator('#publish-link-input').fill(secondUrl);
+  await page.locator('#publish-add-link').click();
+  await expect(page.locator('#publish-draft-status')).toHaveText('草稿保存失败');
+  await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(2);
+  const disk = await callStore(page, 'getDraft', 'u01');
+  expect(disk.images.map(image => image.src)).toEqual([firstUrl]);
+
+  await page.evaluate(() => window.__restoreDraftSave());
+  await page.locator('#publish-submit').click();
+  await expect(page).toHaveURL(/\/post\.html\?id=/);
+  expect(await callStore(page, 'getDraft', 'u01')).toBeNull();
+
+  // 全新发布页上纯图片草稿遇配额失败：不写入空壳降级记录
+  await openStorePage(page, '/publish.html');
+  await page.evaluate(() => {
+    const store = window.SY.store;
+    store.saveDraft = () => false;
+  });
+  await page.locator('#publish-link-input').fill(firstUrl);
+  await page.locator('#publish-add-link').click();
+  await expect(page.locator('#publish-draft-status')).toHaveText('草稿保存失败');
+  expect(await callStore(page, 'getDraft', 'u01')).toBeNull();
+});

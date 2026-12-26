@@ -73,8 +73,24 @@ function payloadSignature(payload) {
 function normalizedDraft(raw) {
   var content = raw && typeof raw.content === 'string' ? raw.content : '';
   var visibility = raw && VALID_VISIBILITY.indexOf(raw.visibility) > -1 ? raw.visibility : 'public';
+  var images = [];
+  var rawImages = raw && Array.isArray(raw.images) ? raw.images : [];
+  rawImages.forEach(function (image, rawIndex) {
+    if (images.length >= MAX_IMAGES) return;
+    var src = safeImageSrc(image && image.src);
+    if (!src || src.length > MAX_DATA_URL_LENGTH) return;
+    images.push({
+      src: src,
+      kind: image && image.kind === 'link' ? 'link' : 'upload',
+      rawIndex: rawIndex
+    });
+  });
+  var rawCoverIndex = raw && Number.isInteger(raw.coverIndex) ? raw.coverIndex : 0;
+  var coverIndex = images.findIndex(function (image) { return image.rawIndex === rawCoverIndex; });
   return {
     content: content,
+    images: images.map(function (image) { return { src: image.src, kind: image.kind }; }),
+    coverIndex: coverIndex >= 0 ? coverIndex : 0,
     topics: normalizeWordList(raw && raw.topics, 5),
     visibility: visibility
   };
@@ -82,13 +98,16 @@ function normalizedDraft(raw) {
 
 function draftFingerprint(raw) {
   var draft = normalizedDraft(raw);
-  if (!draft.content && draft.visibility === 'public' && draft.topics.length === 0) return '';
+  if (!draft.content && draft.visibility === 'public' && draft.topics.length === 0 && draft.images.length === 0) return '';
   return JSON.stringify(draft);
 }
 
 function currentDraft() {
+  var payload = currentPayload();
   return normalizedDraft({
     content: state.content,
+    images: payload.images,
+    coverIndex: payload.coverIndex,
     topics: state.topics,
     visibility: state.visibility
   });
@@ -120,7 +139,7 @@ function flushDraft() {
     pauseDraftSaving();
     return false;
   }
-  var draft = currentDraft();
+  var draft = Object.assign(currentDraft(), { updatedAt: Date.now() });
   var nextFingerprint = draftFingerprint(draft);
   if (!diskFingerprint && !nextFingerprint) {
     state.lastSavedFingerprint = '';
@@ -145,19 +164,48 @@ function flushDraft() {
   } catch {
     saved = false;
   }
-  if (!saved) {
-    byId('publish-draft-status').textContent = '草稿保存失败';
-    if (!state.draftErrorNotified) {
-      toast('草稿保存失败', 'error');
-      state.draftErrorNotified = true;
-    }
-    return false;
+  if (saved) {
+    state.lastDiskFingerprint = nextFingerprint;
+    state.lastSavedFingerprint = nextFingerprint;
+    state.draftErrorNotified = false;
+    byId('publish-draft-status').textContent = '草稿已保存';
+    return true;
   }
-  state.lastDiskFingerprint = nextFingerprint;
-  state.lastSavedFingerprint = nextFingerprint;
-  state.draftErrorNotified = false;
-  byId('publish-draft-status').textContent = '草稿已保存';
-  return true;
+  if (draft.images.length > 0) {
+    var fallbackDraft = {
+      content: draft.content,
+      topics: draft.topics,
+      visibility: draft.visibility,
+      images: [],
+      coverIndex: 0,
+      updatedAt: draft.updatedAt
+    };
+    var fallbackFingerprint = draftFingerprint(fallbackDraft);
+    if (fallbackFingerprint) {
+      var fallbackSaved = false;
+      try {
+        fallbackSaved = store.saveDraft(state.ownerId, fallbackDraft) === true;
+      } catch {
+        fallbackSaved = false;
+      }
+      if (fallbackSaved) {
+        state.lastDiskFingerprint = fallbackFingerprint;
+        state.lastSavedFingerprint = fallbackFingerprint;
+        byId('publish-draft-status').textContent = '正文草稿已保存，图片因存储空间不足未保存';
+        if (!state.draftErrorNotified) {
+          toast('存储空间不足，草稿仅保存了文字，图片未保存', 'error');
+          state.draftErrorNotified = true;
+        }
+        return true;
+      }
+    }
+  }
+  byId('publish-draft-status').textContent = '草稿保存失败';
+  if (!state.draftErrorNotified) {
+    toast('草稿保存失败', 'error');
+    state.draftErrorNotified = true;
+  }
+  return false;
 }
 
 function scheduleDraft() {
@@ -449,6 +497,7 @@ async function processUploadQueue() {
           current.status = 'ready';
           current.src = output.src;
           current.file = null;
+          scheduleDraft();
         }
       }
     } catch (error) {
@@ -476,6 +525,7 @@ function loadLinkImage(image) {
     current.status = 'ready';
     current.src = image.sourceUrl;
     syncImages();
+    scheduleDraft();
   };
   probe.onerror = function () {
     var current = imageById(image.id);
@@ -561,6 +611,7 @@ function addLink() {
     input.value = '';
     setImageMessage('');
     syncImages();
+    scheduleDraft();
   };
   probe.onerror = function () {
     state.linkChecking = false;
@@ -585,6 +636,7 @@ function moveImage(image, offset, action) {
   state.images.splice(index, 1);
   state.images.splice(next, 0, image);
   syncImages({ id: image.id, action: action });
+  scheduleDraft();
 }
 
 function handleImageAction(button) {
@@ -598,6 +650,7 @@ function handleImageAction(button) {
     state.images.splice(index, 1);
     var next = state.images[index] || state.images[index - 1];
     syncImages(next ? { id: next.id, action: 'remove' } : { id: '', action: 'publish-upload' });
+    scheduleDraft();
   } else if (action === 'move-left') {
     moveImage(image, -1, action);
   } else if (action === 'move-right') {
@@ -605,6 +658,7 @@ function handleImageAction(button) {
   } else if (action === 'cover') {
     state.coverId = image.id;
     syncImages({ id: image.id, action: 'cover' });
+    scheduleDraft();
   } else if (action === 'retry') {
     retryImage(image);
     syncImages({ id: image.id, action: 'retry' });
@@ -914,6 +968,7 @@ function bindEvents() {
     state.images.splice(to, 0, dragged);
     state.draggedId = '';
     syncImages({ id: dragged.id, action: 'remove' });
+    scheduleDraft();
   });
 
   byId('publish-images').addEventListener('dragend', function () {
@@ -984,6 +1039,18 @@ async function init() {
   state.content = restored.content;
   state.topics = restored.topics;
   state.visibility = restored.visibility;
+  state.images = restored.images.map(function (image) {
+    return {
+      id: nextImageId(),
+      kind: image.kind,
+      status: 'ready',
+      src: image.src,
+      file: null,
+      sourceUrl: image.kind === 'link' ? image.src : '',
+      error: ''
+    };
+  });
+  state.coverId = state.images[restored.coverIndex]?.id || state.images[0]?.id || '';
   byId('publish-draft-status').textContent = state.lastDiskFingerprint ? '已恢复本机草稿' : '输入后自动保存草稿';
   document.title = '发布动态 · 荔园圈';
   showForm();
