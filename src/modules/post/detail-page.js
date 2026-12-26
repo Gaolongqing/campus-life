@@ -110,6 +110,14 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     });
   }
 
+  function renderTakenDown() {
+    renderEmpty({
+      title: '动态已下架',
+      desc: '该动态已被管理员下架，当前无法查看。',
+      actionHtml: '<div class="post-empty-actions">' + homeAction() + '</div>'
+    });
+  }
+
   function renderForbidden() {
     var actions = '';
     if (!store.currentUser()) {
@@ -117,8 +125,8 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     }
     actions += homeAction();
     renderEmpty({
-      title: '无法查看这条动态',
-      desc: '该动态可能已被下架，或仅对作者及互关好友可见。',
+      title: '没有查看权限',
+      desc: '这条动态仅对作者本人或互关好友可见。',
       actionHtml: '<div class="post-empty-actions">' + actions + '</div>'
     });
   }
@@ -188,7 +196,11 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
   }
 
   function imagesHtml(images) {
-    return '<div class="post-detail-images">' + images.map(function (src, index) {
+    var modifier = images.length === 1 ? 'cl-imgrid--1'
+      : images.length === 2 ? 'cl-imgrid--2'
+      : images.length === 4 ? 'cl-imgrid--4'
+      : 'cl-imgrid--multi';
+    return '<div class="post-detail-images cl-imgrid ' + modifier + '">' + images.map(function (src, index) {
       var number = index + 1;
       return '<button type="button" class="post-image-btn" data-post-act="preview-image" data-src="' + esc(src) + '" aria-label="放大查看第 ' + number + ' 张图片">' +
         '<img src="' + esc(src) + '" alt="动态配图 ' + number + '" loading="lazy"></button>';
@@ -753,7 +765,10 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       state.stage.querySelector('[data-slot="meta-body"]').innerHTML = nextMeta;
       state.metaSignature = nextMeta;
     }
+    var lightboxWasOpen = false;
     if (!sameStrings(images, state.imageSignature)) {
+      lightboxWasOpen = !!state.activeLightbox;
+      if (lightboxWasOpen) closeLightbox();
       var imageSlot = state.stage.querySelector('[data-slot="images"]');
       imageSlot.innerHTML = images.length ? imagesHtml(images) : '';
       state.imageSignature = images.slice();
@@ -768,7 +783,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     updateActions(result);
     syncComposerControls();
     syncCommentDeleteButtons();
-    if (active && (!active.isConnected || active.closest('[hidden]'))) focusCommentsFallback();
+    if (lightboxWasOpen || (active && (!active.isConnected || active.closest('[hidden]')))) focusCommentsFallback();
     var author = post.author || result.author;
     document.title = String(author && author.nickname || '未知用户') + '的动态 · 荔园圈';
   }
@@ -787,7 +802,11 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       });
       return;
     }
-    if (code === 'POST_FORBIDDEN' || code === 'POST_TAKEN_DOWN') {
+    if (code === 'POST_TAKEN_DOWN') {
+      renderTakenDown();
+      return;
+    }
+    if (code === 'POST_FORBIDDEN') {
       renderForbidden();
       return;
     }

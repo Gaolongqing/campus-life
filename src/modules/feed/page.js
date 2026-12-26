@@ -467,6 +467,10 @@ import { getSeenAt, setSeenAt } from './seen.js';
       try { candidate.focus({ preventScroll: true }); } catch { candidate.focus(); }
       return;
     }
+    var selectedTab = els.tabs && els.tabs.querySelector('.cl-tab[aria-selected="true"]');
+    if (selectedTab) {
+      try { selectedTab.focus({ preventScroll: true }); } catch { selectedTab.focus(); }
+    }
   }
 
   function replaceList(html) {

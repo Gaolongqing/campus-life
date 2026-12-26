@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  loginAndOpen, openStorePage, openSessionStorePage, callStore, currentUser
+  login, loginAndOpen, openStorePage, openSessionStorePage, callStore, currentUser
 } from './helpers.js';
 
 const ONE_PIXEL_PNG = Buffer.from(
@@ -252,8 +252,21 @@ test('已下架动态对作者不可见，管理员仍可删评论、恢复或�
   await openDetail(page, 'p01', 'admin');
   expect((await callStore(page, 'takeDownPost', 'p01', '审核回归')).ok).toBe(true);
   await switchAccountAndOpen(page, '2024150101', '/post.html?id=p01');
-  await expect(page.locator('.cl-empty-title')).toHaveText('无法查看这条动态');
+  await expect(page.locator('.cl-empty-title')).toHaveText('动态已下架');
+  await expect(page.locator('.cl-empty-desc')).toHaveText('该动态已被管理员下架，当前无法查看。');
   await expect(page.locator('[data-action="delete-post"]')).toHaveCount(0);
+
+  await openSessionStorePage(page);
+  expect((await callStore(page, 'logout')).ok).toBe(true);
+  await openStorePage(page, '/post.html?id=p01');
+  await expect(page.locator('.cl-empty-title')).toHaveText('动态已下架');
+  await expect(page.getByRole('link', { name: '去登录', exact: true })).toHaveCount(0);
+  await openStorePage(page, '/post.html?id=p17');
+  await expect(page.locator('.cl-empty-title')).toHaveText('没有查看权限');
+  await expect(page.getByRole('link', { name: '去登录', exact: true })).toBeVisible();
+  await switchAccountAndOpen(page, '2024150103', '/post.html?id=p17');
+  await expect(page.locator('.cl-empty-title')).toHaveText('没有查看权限');
+  await expect(page.getByRole('link', { name: '去登录', exact: true })).toHaveCount(0);
 
   await switchAccountAndOpen(page, 'admin', '/post.html?id=p01');
   await expect(page.locator('.post-notice--takedown')).toBeVisible();
@@ -404,4 +417,61 @@ test('跨标签页变更不重建管理栏，取消下架弹窗后焦点回到�
   await expect(dialog).toBeHidden();
   await expect(takeDown).toBeFocused();
   await second.close();
+});
+
+test('详情九宫格按原图序渲染，灯箱关闭恢复焦点，图片更新时关闭灯箱并回退焦点', async ({ page }) => {
+  await login(page, '2024150101');
+  const sources = [1, 2, 3, 4, 5, 6].map(number => `assets/seed/s${String(number).padStart(2, '0')}.jpg`);
+  const created = [];
+  for (const count of [1, 2, 3, 4, 5]) {
+    const result = await callStore(page, 'createPost', {
+      content: `详情 ${count} 图网格回归`,
+      images: sources.slice(0, count).map(src => ({ src, kind: 'upload' })),
+      coverIndex: count - 1
+    });
+    expect(result.ok).toBe(true);
+    created.push({ id: result.post.id, count });
+  }
+
+  for (const post of created) {
+    await openStorePage(page, `/post.html?id=${post.id}`);
+    const grid = page.locator('.post-detail-images');
+    const modifier = post.count === 1 ? 'cl-imgrid--1'
+      : post.count === 2 ? 'cl-imgrid--2'
+      : post.count === 4 ? 'cl-imgrid--4'
+      : 'cl-imgrid--multi';
+    await expect(grid).toHaveClass(new RegExp(`\\b${modifier}\\b`));
+    await expect(grid.locator('img')).toHaveCount(post.count);
+    await expect(grid.locator('img').first()).toHaveCSS('object-fit', post.count === 1 ? 'contain' : 'cover');
+    const expectedColumns = post.count === 1 ? 0 : post.count === 2 || post.count === 4 ? 2 : 3;
+    expect(await grid.evaluate(element => {
+      const columns = getComputedStyle(element).gridTemplateColumns;
+      return columns === 'none' ? 0 : columns.split(' ').length;
+    })).toBe(expectedColumns);
+    expect(await grid.locator('img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual(sources.slice(0, post.count));
+  }
+
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+
+  const firstImage = page.getByRole('button', { name: '放大查看第 1 张图片', exact: true });
+  await firstImage.click();
+  const lightbox = page.getByRole('dialog', { name: '查看图片', exact: true });
+  await expect(lightbox).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(lightbox).toHaveCount(0);
+  await expect(firstImage).toBeFocused();
+
+  await firstImage.click();
+  await expect(lightbox).toBeVisible();
+  const reordered = [sources[5], ...sources.slice(0, 4)];
+  expect((await callStore(page, 'updatePost', created.at(-1).id, {
+    images: reordered.map(src => ({ src, kind: 'upload' })),
+    coverIndex: 0
+  })).ok).toBe(true);
+  await expect(lightbox).toHaveCount(0);
+  expect(await page.locator('.post-detail-images img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual(reordered);
+  await expect(page.locator('#post-comment-input')).toBeFocused();
 });
