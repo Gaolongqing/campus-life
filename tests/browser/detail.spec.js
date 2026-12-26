@@ -252,8 +252,21 @@ test('已下架动态对作者不可见，管理员仍可删评论、恢复或�
   await openDetail(page, 'p01', 'admin');
   expect((await callStore(page, 'takeDownPost', 'p01', '审核回归')).ok).toBe(true);
   await switchAccountAndOpen(page, '2024150101', '/post.html?id=p01');
-  await expect(page.locator('.cl-empty-title')).toHaveText('无法查看这条动态');
+  await expect(page.locator('.cl-empty-title')).toHaveText('动态已下架');
+  await expect(page.locator('.cl-empty-desc')).toHaveText('该动态已被管理员下架，当前无法查看。');
   await expect(page.locator('[data-action="delete-post"]')).toHaveCount(0);
+
+  await openSessionStorePage(page);
+  expect((await callStore(page, 'logout')).ok).toBe(true);
+  await openStorePage(page, '/post.html?id=p01');
+  await expect(page.locator('.cl-empty-title')).toHaveText('动态已下架');
+  await expect(page.getByRole('link', { name: '去登录', exact: true })).toHaveCount(0);
+  await openStorePage(page, '/post.html?id=p17');
+  await expect(page.locator('.cl-empty-title')).toHaveText('没有查看权限');
+  await expect(page.getByRole('link', { name: '去登录', exact: true })).toBeVisible();
+  await switchAccountAndOpen(page, '2024150103', '/post.html?id=p17');
+  await expect(page.locator('.cl-empty-title')).toHaveText('没有查看权限');
+  await expect(page.getByRole('link', { name: '去登录', exact: true })).toHaveCount(0);
 
   await switchAccountAndOpen(page, 'admin', '/post.html?id=p01');
   await expect(page.locator('.post-notice--takedown')).toBeVisible();

@@ -110,6 +110,14 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     });
   }
 
+  function renderTakenDown() {
+    renderEmpty({
+      title: '动态已下架',
+      desc: '该动态已被管理员下架，当前无法查看。',
+      actionHtml: '<div class="post-empty-actions">' + homeAction() + '</div>'
+    });
+  }
+
   function renderForbidden() {
     var actions = '';
     if (!store.currentUser()) {
@@ -117,8 +125,8 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     }
     actions += homeAction();
     renderEmpty({
-      title: '无法查看这条动态',
-      desc: '该动态可能已被下架，或仅对作者及互关好友可见。',
+      title: '没有查看权限',
+      desc: '这条动态仅对作者本人或互关好友可见。',
       actionHtml: '<div class="post-empty-actions">' + actions + '</div>'
     });
   }
@@ -787,7 +795,11 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       });
       return;
     }
-    if (code === 'POST_FORBIDDEN' || code === 'POST_TAKEN_DOWN') {
+    if (code === 'POST_TAKEN_DOWN') {
+      renderTakenDown();
+      return;
+    }
+    if (code === 'POST_FORBIDDEN') {
       renderForbidden();
       return;
     }
