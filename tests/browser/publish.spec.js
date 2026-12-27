@@ -370,7 +370,7 @@ test('带图草稿刷新后保持图片顺序与封面，发布成功清除草�
   await expect(page.locator('.pub-image-item').first().locator('.pub-image-cover')).toHaveText('封面');
   await page.locator('#publish-submit').click();
   await expect(page).toHaveURL(/\/post\.html\?id=/);
-  expect(await page.locator('.post-detail-images img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual(before);
+  await expect.poll(() => page.locator('.post-detail-images img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual(before);
   expect(await callStore(page, 'getDraft', 'u01')).toBeNull();
 });
 
