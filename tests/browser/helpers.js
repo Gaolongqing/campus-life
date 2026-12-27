@@ -2,8 +2,8 @@ import { expect } from '@playwright/test';
 
 export async function openStorePage(page, path = '/index.html') {
   await page.goto(path);
-  await page.waitForFunction(() => !!window.SY?.store);
-  await page.evaluate(() => window.SY.store.ready());
+  // 壳层挂载完才加这个类：它出现说明页面已经 await 过 store.ready()，并且不会再自己跳走
+  await page.waitForFunction(() => document.documentElement.classList.contains('cl-shell-ready'));
 }
 
 export async function openSessionStorePage(page) {
@@ -23,7 +23,8 @@ export async function callStore(page, method, ...args) {
 }
 
 export async function login(page, studentId = '2024150101', options = {}) {
-  await openStorePage(page, '/login.html');
+  // 在没有壳层的页面里登录：壳层会在登录后自己 reload 或 replace，打断测试随后的跳转
+  await openSessionStorePage(page);
   const result = await callStore(page, 'login', {
     studentId,
     password: options.password || 'Campus@2027',

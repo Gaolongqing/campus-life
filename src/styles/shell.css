@@ -983,7 +983,9 @@ button.cl-chip:hover {
   position: relative;
 }
 .cl-avatar-btn {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 2px;
   border-radius: 50%;
   transition: box-shadow var(--cl-dur-fast);

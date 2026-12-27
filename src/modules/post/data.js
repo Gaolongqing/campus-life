@@ -54,6 +54,9 @@ async function createPost(data) {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
       if (!me) return fail('请先登录后再发布动态');
+      if (data.expectedAuthorId !== undefined && data.expectedAuthorId !== me.id) {
+        return fail('账号已变化，请重新提交');
+      }
       const content = String(data.content || '').trim();
       if (content.length > MAX_CONTENT) return fail('正文最多 ' + MAX_CONTENT + ' 字');
       const imgRes = normalizeImages(data.images);
@@ -191,11 +194,14 @@ async function repost(id) {
   }
 }
 
-async function addComment(id, content, image) {
+async function addComment(id, content, image, expectedAuthorId) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
       if (!me) return fail('登录后才能评论');
+      if (expectedAuthorId !== undefined && expectedAuthorId !== me.id) {
+        return fail('账号已变化，请重新提交');
+      }
       const post = findPostIn(db, id);
       if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
       if (!canViewPostIn(db, post, me.id)) return fail('无权评论该动态');
