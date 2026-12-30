@@ -10,32 +10,32 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出代码
+      - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: 安装 Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
 
-      - name: 安装依赖
+      - name: Install dependencies
         run: npm ci
 
-      - name: 代码规范检查（ESLint）
+      - name: Lint (ESLint)
         run: npm run lint
 
-      - name: 项目结构与边界静态检查
+      - name: Static structure and boundary checks
         run: npm run check
 
-      - name: Node 纯函数与数据层单元测试
+      - name: Node unit tests (pure functions and data layer)
         run: npm test
 
-      - name: 安装 Chromium 浏览器测试运行时
+      - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
 
-      - name: 真实浏览器集成测试（Vite + Chromium）
+      - name: Browser integration tests (Vite + Chromium)
         run: npm run test:browser
 
-      - name: 生产构建（Vite 多页面）
+      - name: Production build (Vite multi-page)
         run: npm run build
