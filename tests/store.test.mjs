@@ -66,7 +66,7 @@ test('账号：注册、登录冻结计数、记住我与退出', async () => {
 
   const wrong = await store.login({ studentId: '202499901', password: 'Wrong1234' });
   assert.equal(wrong.ok, false);
-  assert.match(wrong.error, /还可尝试/);
+  assert.match(wrong.error, /attempts left/);
 
   const remembered = await store.login({ studentId: '202499901', password: 'Test1234', remember: true });
   assert.equal(remembered.ok, true, remembered.error);

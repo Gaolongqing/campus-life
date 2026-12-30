@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 同学主页：浏览 TA 的公开动态，关注 TA 即可在首页关注流看到最新分享">
-  <title>同学主页 · 荔园圈</title>
+  <meta name="description" content="Liyuan Circle · Classmate profile: browse their public posts and follow them to see new shares in your Following feed">
+  <title>Classmate profile · Liyuan Circle</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
     (function () {
@@ -21,24 +21,24 @@
   <link rel="stylesheet" href="/src/modules/social/profile.css">
 </head>
 <body data-page="user">
-  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+  <a class="cl-skip-link" href="#cl-main">Skip to main content</a>
 
   <div class="cl-app">
-    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="Sidebar navigation"></aside>
     <div class="cl-app-body">
       <header id="cl-topbar" class="cl-topbar"></header>
       <main id="cl-main" class="cl-main">
         <div class="prof-layout" id="prof-layout">
           <div class="cl-page-head">
             <div>
-              <h1 class="cl-page-title" id="user-page-title">同学主页</h1>
-              <p class="cl-page-sub">浏览 TA 的公开动态，关注后可在首页「关注动态」中查看 TA 的最新分享</p>
+              <h1 class="cl-page-title" id="user-page-title">Classmate profile</h1>
+              <p class="cl-page-sub">Browse their public posts; follow them to see their latest shares in Following on the home page</p>
             </div>
           </div>
 
-          <section class="prof-card" id="prof-card" aria-label="用户资料" aria-busy="true">
+          <section class="prof-card" id="prof-card" aria-label="User profile" aria-busy="true">
             <div class="prof-card-loading" role="status">
-              <span class="cl-sr-only">正在加载用户资料</span>
+              <span class="cl-sr-only">Loading user profile</span>
               <div class="cl-skeleton prof-skel-cover" aria-hidden="true"></div>
               <div class="prof-skel-body" aria-hidden="true">
                 <div class="cl-skeleton prof-skel-avatar"></div>
@@ -51,14 +51,14 @@
             </div>
           </section>
 
-          <section class="prof-panel" id="prof-panel" aria-label="TA 的动态" tabindex="-1">
+          <section class="prof-panel" id="prof-panel" aria-label="Their posts" tabindex="-1">
             <div class="prof-list" id="prof-list" aria-live="polite"></div>
             <div class="prof-more" id="prof-more"></div>
           </section>
         </div>
       </main>
     </div>
-    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <div id="cl-overlays"></div>

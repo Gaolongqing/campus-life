@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 管理员后台：数据概览、用户管理与动态审核">
-  <title>管理后台 · 荔园圈</title>
+  <meta name="description" content="Liyuan Circle · Admin Console: data overview, user management and post moderation">
+  <title>Admin Console · Liyuan Circle</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
     (function () {
@@ -21,31 +21,31 @@
   <link rel="stylesheet" href="/src/modules/discover-admin/admin.css">
 </head>
 <body data-page="admin">
-  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+  <a class="cl-skip-link" href="#cl-main">Skip to main content</a>
 
   <div class="cl-app">
-    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="Sidebar navigation"></aside>
     <div class="cl-app-body">
       <header id="cl-topbar" class="cl-topbar"></header>
       <main id="cl-main" class="cl-main">
         <div class="admin-layout">
           <div class="cl-page-head">
             <div>
-              <h1 class="cl-page-title">管理后台</h1>
-              <p class="cl-page-sub">平台运行数据概览、用户封禁与资料重置、动态下架审核</p>
+              <h1 class="cl-page-title">Admin Console</h1>
+              <p class="cl-page-sub">Overview of platform data, user bans, profile resets and post moderation</p>
             </div>
             <div class="admin-head-actions">
-              <span class="cl-chip" id="admin-storage-chip">本地存储</span>
-              <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">返回首页</a>
-              <button type="button" class="cl-btn cl-btn--danger cl-btn--sm" id="admin-reset-demo">重置演示数据</button>
+              <span class="cl-chip" id="admin-storage-chip">Local storage</span>
+              <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">Back to home</a>
+              <button type="button" class="cl-btn cl-btn--danger cl-btn--sm" id="admin-reset-demo">Reset demo data</button>
             </div>
           </div>
 
           <div class="admin-nav-row">
-            <div class="cl-tabs" id="admin-tabs" role="tablist" aria-label="后台管理分区">
-              <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-admin-tab="overview">数据概览</button>
-              <button type="button" class="cl-tab" role="tab" aria-selected="false" data-admin-tab="users">用户管理</button>
-              <button type="button" class="cl-tab" role="tab" aria-selected="false" data-admin-tab="posts">动态管理</button>
+            <div class="cl-tabs" id="admin-tabs" role="tablist" aria-label="Admin Console sections">
+              <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-admin-tab="overview">Data overview</button>
+              <button type="button" class="cl-tab" role="tab" aria-selected="false" data-admin-tab="users">User management</button>
+              <button type="button" class="cl-tab" role="tab" aria-selected="false" data-admin-tab="posts">Post management</button>
             </div>
           </div>
 
@@ -53,7 +53,7 @@
         </div>
       </main>
     </div>
-    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <div id="cl-overlays"></div>

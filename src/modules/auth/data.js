@@ -23,7 +23,7 @@ function validateNickname(name, db, exceptId) {
   const cleanName = String(name || '').trim();
   const lower = cleanName.toLowerCase();
   for (let i = 0; i < db.users.length; i++) {
-    if (db.users[i].id !== exceptId && db.users[i].nickname.toLowerCase() === lower) return '该昵称已被使用';
+    if (db.users[i].id !== exceptId && db.users[i].nickname.toLowerCase() === lower) return 'This nickname is already taken';
   }
   return '';
 }
@@ -39,12 +39,12 @@ async function register(data) {
   if (err) return fail(err);
   err = validatePassword(pwd);
   if (err) return fail(err);
-  if (bio.length > 120) return fail('个性签名最多 120 字');
-  if (data.avatar !== undefined && data.avatar !== null && data.avatar !== '' && typeof data.avatar !== 'string') return fail('头像地址不合法');
+  if (bio.length > 120) return fail('Bio must be at most 120 characters');
+  if (data.avatar !== undefined && data.avatar !== null && data.avatar !== '' && typeof data.avatar !== 'string') return fail('Invalid avatar URL');
   let avatar = '';
   if (typeof data.avatar === 'string' && data.avatar) {
-    if (data.avatar.length > 1.5 * 1024 * 1024) return fail('头像体积过大，请更换一张图片');
-    try { avatar = normalizeImageSrc(data.avatar); } catch { return fail('头像地址不合法'); }
+    if (data.avatar.length > 1.5 * 1024 * 1024) return fail('Avatar is too large; please choose another image');
+    try { avatar = normalizeImageSrc(data.avatar); } catch { return fail('Invalid avatar URL'); }
   }
   const salt = genSalt();
   const hash = await hashPassword(salt, pwd);
@@ -54,7 +54,7 @@ async function register(data) {
       const nicknameError = validateNickname(nickname, db, null);
       if (nicknameError) return fail(nicknameError);
       for (let i = 0; i < db.users.length; i++) {
-        if (db.users[i].studentId.toLowerCase() === sid.toLowerCase()) return fail('该学号已注册，请直接登录');
+        if (db.users[i].studentId.toLowerCase() === sid.toLowerCase()) return fail('This student ID is already registered — please log in');
       }
       const t = now();
       const user = {
@@ -67,13 +67,13 @@ async function register(data) {
       return ok({ user: publicUser(user), session: { userId: user.id, loginAt: t, remember: false } });
     }, { reason: 'register' });
   } catch {
-    return fail('本地存储空间不足，注册失败');
+    return fail('Not enough local storage; registration failed');
   }
   if (!result.ok) return result;
   const session = result.session;
   delete result.session;
   if (sessionEpoch() === startEpoch) {
-    if (!writeSession(session)) return fail('账号已注册，但登录状态保存失败，请直接登录');
+    if (!writeSession(session)) return fail('Account created, but the session could not be saved — please log in');
     advanceSessionEpoch();
     broadcastAuth('register', session);
     emit('auth', { user: result.user, source: 'local', reason: 'register' });
@@ -86,29 +86,29 @@ async function login(data) {
   const startEpoch = sessionEpoch();
   const sid = String(data.studentId || '').trim();
   const pwd = String(data.password || '');
-  if (!sid) return fail('请输入学号');
-  if (!pwd) return fail('请输入密码');
+  if (!sid) return fail('Please enter your student ID');
+  if (!pwd) return fail('Please enter your password');
   const currentDb = await prepareRead();
   const existing = currentDb.users.find(function (u) { return u.studentId.toLowerCase() === sid.toLowerCase(); });
-  if (!existing) return fail('学号或密码不正确');
+  if (!existing) return fail('Incorrect student ID or password');
   let t = now();
   if (existing.loginFail && existing.loginFail.lockedUntil > t) {
     const mins = Math.ceil((existing.loginFail.lockedUntil - t) / 60000);
-    return fail('连续输错次数过多，账号已临时冻结，请 ' + mins + ' 分钟后再试', { lockedUntil: existing.loginFail.lockedUntil });
+    return fail('Too many failed attempts. The account is temporarily locked; please try again in ' + mins + ' minutes', { lockedUntil: existing.loginFail.lockedUntil });
   }
-  if (isUserBanned(existing, t)) return fail('账号已被封禁：' + (existing.banned.reason || '违反社区规范'), { banned: true });
+  if (isUserBanned(existing, t)) return fail('Account banned: ' + (existing.banned.reason || 'violation of community guidelines'), { banned: true });
   const hash = await hashPassword(existing.salt, pwd);
   let result;
   try {
     result = await mutate(function (db, ctx) {
       const user = db.users.find(function (u) { return u.studentId.toLowerCase() === sid.toLowerCase(); });
-      if (!user) return fail('学号或密码不正确');
+      if (!user) return fail('Incorrect student ID or password');
       t = now();
       if (user.loginFail && user.loginFail.lockedUntil > t) {
         const mins = Math.ceil((user.loginFail.lockedUntil - t) / 60000);
-        return fail('连续输错次数过多，账号已临时冻结，请 ' + mins + ' 分钟后再试', { lockedUntil: user.loginFail.lockedUntil });
+        return fail('Too many failed attempts. The account is temporarily locked; please try again in ' + mins + ' minutes', { lockedUntil: user.loginFail.lockedUntil });
       }
-      if (isUserBanned(user, t)) return fail('账号已被封禁：' + (user.banned.reason || '违反社区规范'), { banned: true });
+      if (isUserBanned(user, t)) return fail('Account banned: ' + (user.banned.reason || 'violation of community guidelines'), { banned: true });
       if (user.salt !== existing.salt || hash !== user.passwordHash) {
         ctx.forceCommit();
         user.loginFail = user.loginFail || { count: 0, lockedUntil: 0 };
@@ -116,9 +116,9 @@ async function login(data) {
         if (user.loginFail.count >= MAX_LOGIN_FAIL) {
           user.loginFail.count = 0;
           user.loginFail.lockedUntil = t + LOCK_MS;
-          return fail('连续输错 5 次，账号已冻结 5 分钟', { lockedUntil: user.loginFail.lockedUntil });
+          return fail('Five failed attempts in a row. The account is locked for 5 minutes', { lockedUntil: user.loginFail.lockedUntil });
         }
-        return fail('学号或密码不正确（还可尝试 ' + (MAX_LOGIN_FAIL - user.loginFail.count) + ' 次）');
+        return fail('Incorrect student ID or password (' + (MAX_LOGIN_FAIL - user.loginFail.count) + ' attempts left)');
       }
       user.loginFail = { count: 0, lockedUntil: 0 };
       if (user.banned && user.banned.active && !isUserBanned(user, t)) user.banned = null;
@@ -131,7 +131,7 @@ async function login(data) {
       });
     }, { silent: true, reason: 'login' });
   } catch {
-    return fail('登录状态保存失败，请稍后重试');
+    return fail('Failed to save the session, please try again later');
   }
   if (!result.ok) {
     if (result.lockedUntil) emit('change', { source: 'local', reason: 'login-lock' });
@@ -140,7 +140,7 @@ async function login(data) {
   const session = result.session;
   delete result.session;
   if (sessionEpoch() === startEpoch) {
-    if (!writeSession(session)) return fail('登录状态保存失败，请清理浏览器存储空间后重试');
+    if (!writeSession(session)) return fail('Failed to save the session. Please free up browser storage and try again');
     advanceSessionEpoch();
     broadcastAuth('login', session);
     emit('auth', { user: result.user, source: 'local', reason: 'login' });
@@ -164,7 +164,7 @@ async function updateProfile(patch) {
   try {
     result = await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('请先登录');
+      if (!me) return fail('Please log in first');
       const next = {};
       if (patch.nickname !== undefined) {
         const nickname = String(patch.nickname || '').trim();
@@ -173,14 +173,14 @@ async function updateProfile(patch) {
         next.nickname = nickname;
       }
       if (patch.avatar !== undefined) {
-        if (patch.avatar !== null && typeof patch.avatar !== 'string') return fail('头像地址不合法');
+        if (patch.avatar !== null && typeof patch.avatar !== 'string') return fail('Invalid avatar URL');
         const raw = String(patch.avatar || '');
-        if (raw.length > 1.5 * 1024 * 1024) return fail('头像体积过大，请更换一张图片');
-        try { next.avatar = raw ? normalizeImageSrc(raw) : ''; } catch { return fail('头像地址不合法'); }
+        if (raw.length > 1.5 * 1024 * 1024) return fail('Avatar is too large; please choose another image');
+        try { next.avatar = raw ? normalizeImageSrc(raw) : ''; } catch { return fail('Invalid avatar URL'); }
       }
       if (patch.bio !== undefined) {
         const bio = String(patch.bio || '').trim();
-        if (bio.length > 120) return fail('个性签名最多 120 字');
+        if (bio.length > 120) return fail('Bio must be at most 120 characters');
         next.bio = bio;
       }
       if (patch.tags !== undefined) next.tags = normalizeTags(patch.tags);
@@ -188,7 +188,7 @@ async function updateProfile(patch) {
       return ok({ user: publicUser(me) });
     }, { reason: 'profile' });
   } catch {
-    return fail('保存失败，请稍后重试');
+    return fail('Save failed, please try again later');
   }
   if (result.ok) emit('auth', { user: result.user, source: 'local', reason: 'profile' });
   return result;
@@ -199,21 +199,21 @@ async function changePassword(oldPassword, newPassword) {
   const prevSession = core.readSession();
   const db = await prepareRead();
   const me = currentUserRaw(db);
-  if (!me) return fail('请先登录');
-  if (!oldPassword) return fail('请输入当前密码');
+  if (!me) return fail('Please log in first');
+  if (!oldPassword) return fail('Please enter your current password');
   const err = validatePassword(String(newPassword || ''));
   if (err) return fail(err);
   const oldHash = await hashPassword(me.salt, String(oldPassword));
-  if (oldHash !== me.passwordHash) return fail('当前密码不正确');
+  if (oldHash !== me.passwordHash) return fail('Current password is incorrect');
   const salt = genSalt();
   const nextHash = await hashPassword(salt, String(newPassword));
   let nextSession = null;
   try {
     return await mutate(function (draft) {
-      if (sessionEpoch() !== startEpoch) return fail('登录状态已变化，请重试');
+      if (sessionEpoch() !== startEpoch) return fail('Your session changed, please try again');
       const user = currentUserRaw(draft);
-      if (!user) return fail('请先登录');
-      if (user.id !== me.id || user.salt !== me.salt || oldHash !== user.passwordHash) return fail('当前密码不正确');
+      if (!user) return fail('Please log in first');
+      if (user.id !== me.id || user.salt !== me.salt || oldHash !== user.passwordHash) return fail('Current password is incorrect');
       const cur = core.readSession() || prevSession;
       const nextLoginAt = Math.max(
         now(),
@@ -235,13 +235,13 @@ async function changePassword(oldPassword, newPassword) {
       }
     });
   } catch {
-    return fail('保存失败，请稍后重试');
+    return fail('Save failed, please try again later');
   }
 }
 
 async function resetPasswordByStudentId(studentId, newPassword) {
   const sid = String(studentId || '').trim();
-  if (!sid) return fail('请输入学号');
+  if (!sid) return fail('Please enter your student ID');
   const err = validatePassword(String(newPassword || ''));
   if (err) return fail(err);
   const salt = genSalt();
@@ -249,10 +249,10 @@ async function resetPasswordByStudentId(studentId, newPassword) {
   try {
     return await mutate(function (db) {
       const user = db.users.find(function (u) { return u.studentId.toLowerCase() === sid.toLowerCase(); });
-      if (!user) return fail('未找到该学号对应的账号');
-      if (user.role === 'admin') return fail('管理员账号不支持自助重置密码');
+      if (!user) return fail('No account found for this student ID');
+      if (user.role === 'admin') return fail('Administrator accounts cannot reset their password this way');
       const t = now();
-      if (isUserBanned(user, t)) return fail('该账号处于封禁期，暂不支持自助重置密码');
+      if (isUserBanned(user, t)) return fail('This account is banned and cannot reset its password');
       user.salt = salt;
       user.passwordHash = nextHash;
       user.loginFail = { count: 0, lockedUntil: 0 };
@@ -260,7 +260,7 @@ async function resetPasswordByStudentId(studentId, newPassword) {
       return ok({ user: publicUser(user) });
     }, { reason: 'password-reset' });
   } catch {
-    return fail('保存失败，请稍后重试');
+    return fail('Save failed, please try again later');
   }
 }
 
@@ -273,7 +273,7 @@ function touchActive() {
   let committed = false;
   mutate(function (db) {
     const user = findUserIn(db, userId);
-    if (!user) return fail('用户不存在');
+    if (!user) return fail('User not found');
     user.lastActiveAt = Math.max(user.lastActiveAt || 0, t);
     return ok();
   }, {

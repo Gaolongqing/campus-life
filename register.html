@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 注册">
-  <title>注册 · 荔园圈</title>
+  <meta name="description" content="Liyuan Circle · Register">
+  <title>Register · Liyuan Circle</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
     (function () {
@@ -21,19 +21,19 @@
   <link rel="stylesheet" href="/src/modules/auth/auth.css">
 </head>
 <body data-page="register">
-  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+  <a class="cl-skip-link" href="#cl-main">Skip to main content</a>
 
   <div class="cl-app">
-    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="Sidebar navigation"></aside>
     <div class="cl-app-body">
       <header id="cl-topbar" class="cl-topbar"></header>
       <main id="cl-main" class="cl-main">
         <div class="auth-page">
-          <section class="auth-card auth-card--wide" aria-label="注册">
+          <section class="auth-card auth-card--wide" aria-label="Register">
             <div class="auth-head">
               <img class="auth-logo" src="/assets/logo.svg" alt="" width="44" height="44">
-              <h1 class="auth-title">注册新账号</h1>
-              <p class="auth-sub">加入荔园圈，认识志同道合的同学</p>
+              <h1 class="auth-title">Create your account</h1>
+              <p class="auth-sub">Join Liyuan Circle and meet like-minded classmates</p>
             </div>
 
             <div class="auth-alert auth-alert--error" id="register-alert" role="alert" hidden></div>
@@ -44,31 +44,31 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
                 </div>
                 <div class="auth-avatar-actions">
-                  <label class="cl-btn cl-btn--ghost cl-btn--sm" for="avatar-file">选择头像</label>
-                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="avatar-recrop" hidden>重新裁剪</button>
-                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="avatar-remove" hidden>移除</button>
+                  <label class="cl-btn cl-btn--ghost cl-btn--sm" for="avatar-file">Choose avatar</label>
+                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="avatar-recrop" hidden>Crop again</button>
+                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="avatar-remove" hidden>Remove</button>
                   <input class="cl-sr-only" id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
                 </div>
-                <p class="auth-hint">选填，支持 JPG / PNG / WebP，选择后可拖动、缩放裁剪为 1:1</p>
+                <p class="auth-hint">Optional. JPG / PNG / WebP; after choosing, drag and zoom to crop it 1:1</p>
               </div>
 
               <div class="cl-field" data-field="studentId">
-                <label class="cl-label" for="reg-student-id">学号 <span class="auth-required" aria-hidden="true">*</span></label>
-                <input class="cl-input" id="reg-student-id" name="studentId" type="text" autocomplete="username" maxlength="20" placeholder="5–20 位字母或数字，作为登录账号" aria-describedby="reg-student-id-error">
+                <label class="cl-label" for="reg-student-id">Student ID <span class="auth-required" aria-hidden="true">*</span></label>
+                <input class="cl-input" id="reg-student-id" name="studentId" type="text" autocomplete="username" maxlength="20" placeholder="5–20 letters or digits, used as your login ID" aria-describedby="reg-student-id-error">
                 <p class="cl-field-error" id="reg-student-id-error" hidden></p>
               </div>
 
               <div class="cl-field" data-field="nickname">
-                <label class="cl-label" for="reg-nickname">昵称 <span class="auth-required" aria-hidden="true">*</span></label>
-                <input class="cl-input" id="reg-nickname" name="nickname" type="text" autocomplete="nickname" maxlength="16" placeholder="2–16 个字符，全站唯一" aria-describedby="reg-nickname-error">
+                <label class="cl-label" for="reg-nickname">Nickname <span class="auth-required" aria-hidden="true">*</span></label>
+                <input class="cl-input" id="reg-nickname" name="nickname" type="text" autocomplete="nickname" maxlength="16" placeholder="2–16 characters, unique across the site" aria-describedby="reg-nickname-error">
                 <p class="cl-field-error" id="reg-nickname-error" hidden></p>
               </div>
 
               <div class="cl-field" data-field="password">
-                <label class="cl-label" for="reg-password">密码 <span class="auth-required" aria-hidden="true">*</span></label>
+                <label class="cl-label" for="reg-password">Password <span class="auth-required" aria-hidden="true">*</span></label>
                 <div class="auth-input-wrap">
-                  <input class="cl-input" id="reg-password" name="password" type="password" autocomplete="new-password" maxlength="32" placeholder="6–32 位，需同时包含字母和数字" aria-describedby="reg-password-error">
-                  <button type="button" class="auth-eye" id="reg-eye" aria-label="显示密码" aria-pressed="false">
+                  <input class="cl-input" id="reg-password" name="password" type="password" autocomplete="new-password" maxlength="32" placeholder="6–32 characters, with both letters and digits" aria-describedby="reg-password-error">
+                  <button type="button" class="auth-eye" id="reg-eye" aria-label="Show password" aria-pressed="false">
                     <svg class="auth-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                     <svg class="auth-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
                   </button>
@@ -77,16 +77,16 @@
                   <span class="auth-strength-bar" data-bar="1"></span>
                   <span class="auth-strength-bar" data-bar="2"></span>
                   <span class="auth-strength-bar" data-bar="3"></span>
-                  <span class="auth-strength-text" id="pwd-strength-text" aria-live="polite">密码强度：弱</span>
+                  <span class="auth-strength-text" id="pwd-strength-text" aria-live="polite">Password strength: Weak</span>
                 </div>
                 <p class="cl-field-error" id="reg-password-error" hidden></p>
               </div>
 
               <div class="cl-field" data-field="confirmPassword">
-                <label class="cl-label" for="reg-confirm">确认密码 <span class="auth-required" aria-hidden="true">*</span></label>
+                <label class="cl-label" for="reg-confirm">Confirm password <span class="auth-required" aria-hidden="true">*</span></label>
                 <div class="auth-input-wrap">
-                  <input class="cl-input" id="reg-confirm" name="confirmPassword" type="password" autocomplete="new-password" maxlength="32" placeholder="请再次输入密码" aria-describedby="reg-confirm-error">
-                  <button type="button" class="auth-eye" id="reg-confirm-eye" aria-label="显示密码" aria-pressed="false">
+                  <input class="cl-input" id="reg-confirm" name="confirmPassword" type="password" autocomplete="new-password" maxlength="32" placeholder="Re-enter your password" aria-describedby="reg-confirm-error">
+                  <button type="button" class="auth-eye" id="reg-confirm-eye" aria-label="Show password" aria-pressed="false">
                     <svg class="auth-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                     <svg class="auth-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
                   </button>
@@ -96,68 +96,68 @@
 
               <div class="cl-field" data-field="bio">
                 <div class="auth-label-row">
-                  <label class="cl-label" for="reg-bio">个性签名 <span class="auth-optional">选填</span></label>
+                  <label class="cl-label" for="reg-bio">Bio <span class="auth-optional">Optional</span></label>
                   <span class="auth-counter" id="bio-count">0/120</span>
                 </div>
-                <textarea class="cl-textarea auth-bio" id="reg-bio" name="bio" maxlength="120" rows="2" placeholder="介绍一下你自己吧，比如学院、社团、爱好…" aria-describedby="reg-bio-error"></textarea>
+                <textarea class="cl-textarea auth-bio" id="reg-bio" name="bio" maxlength="120" rows="2" placeholder="Tell us about yourself — school, clubs, hobbies…" aria-describedby="reg-bio-error"></textarea>
                 <p class="cl-field-error" id="reg-bio-error" hidden></p>
               </div>
 
               <div class="cl-field" data-field="tags">
                 <div class="auth-label-row">
-                  <span class="cl-label" id="reg-tags-label">兴趣标签 <span class="auth-optional">选填</span></span>
+                  <span class="cl-label" id="reg-tags-label">Interest tags <span class="auth-optional">Optional</span></span>
                   <span class="auth-counter" id="tag-count">0/5</span>
                 </div>
                 <div class="auth-tags" id="selected-tags" role="list" aria-live="polite" aria-labelledby="reg-tags-label"></div>
-                <div class="auth-tag-suggest" id="tag-suggest" aria-label="推荐标签"></div>
+                <div class="auth-tag-suggest" id="tag-suggest" aria-label="Suggested tags"></div>
                 <div class="auth-tag-add">
-                  <input class="cl-input" id="tag-input" type="text" placeholder="自定义标签，回车或点添加" aria-label="自定义兴趣标签">
-                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="tag-add">添加</button>
+                  <input class="cl-input" id="tag-input" type="text" placeholder="Custom tag, press Enter or click Add" aria-label="Custom interest tag">
+                  <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="tag-add">Add</button>
                 </div>
                 <p class="cl-field-error" id="tags-error" hidden></p>
-                <p class="auth-hint">最多选择 5 个标签，每个不超过 12 个字符</p>
+                <p class="auth-hint">Choose up to 5 tags, 12 characters each</p>
               </div>
 
               <div class="cl-field auth-agree-field" data-field="agree">
                 <div class="auth-agree-row">
                   <label class="auth-check auth-agree-check">
                     <input type="checkbox" id="reg-agree" name="agree">
-                    <span>我已阅读并同意</span>
+                    <span>I have read and agree to the</span>
                   </label>
-                  <button type="button" class="auth-agree-link" data-agreement="user">《用户协议》</button>
-                  <span class="auth-agree-sep">和</span>
-                  <button type="button" class="auth-agree-link" data-agreement="privacy">《隐私说明》</button>
+                  <button type="button" class="auth-agree-link" data-agreement="user">User Agreement</button>
+                  <span class="auth-agree-sep">and the</span>
+                  <button type="button" class="auth-agree-link" data-agreement="privacy">Privacy Notice</button>
                 </div>
                 <p class="cl-field-error" id="reg-agree-error" hidden></p>
               </div>
 
-              <button type="submit" class="cl-btn cl-btn--primary cl-btn--lg auth-submit" id="register-submit">注册并进入荔园圈</button>
+              <button type="submit" class="cl-btn cl-btn--primary cl-btn--lg auth-submit" id="register-submit">Register and join Liyuan Circle</button>
             </form>
 
-            <div class="auth-divider"><span>已有账号？</span></div>
-            <a class="cl-btn cl-btn--ghost auth-submit" href="login.html">去登录</a>
+            <div class="auth-divider"><span>Already have an account?</span></div>
+            <a class="cl-btn cl-btn--ghost auth-submit" href="login.html">Log in</a>
           </section>
         </div>
       </main>
     </div>
-    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <div class="auth-crop" id="avatar-crop" hidden>
     <div class="auth-crop-backdrop" data-crop-cancel></div>
     <div class="auth-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="crop-title">
-      <h2 class="auth-crop-title" id="crop-title">裁剪头像</h2>
-      <p class="auth-crop-sub">拖动图片调整位置，滑动滑块缩放</p>
+      <h2 class="auth-crop-title" id="crop-title">Crop avatar</h2>
+      <p class="auth-crop-sub">Drag the image to reposition and use the slider to zoom</p>
       <div class="auth-crop-stage">
         <canvas id="crop-canvas" width="288" height="288"></canvas>
       </div>
       <label class="auth-crop-range" for="crop-zoom">
-        <span>缩放</span>
+        <span>Zoom</span>
         <input id="crop-zoom" type="range" min="1" max="3" step="0.01" value="1">
       </label>
       <div class="auth-crop-actions">
-        <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="crop-cancel">取消</button>
-        <button type="button" class="cl-btn cl-btn--primary cl-btn--sm" id="crop-confirm">确定</button>
+        <button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" id="crop-cancel">Cancel</button>
+        <button type="button" class="cl-btn cl-btn--primary cl-btn--sm" id="crop-confirm">Confirm</button>
       </div>
     </div>
   </div>

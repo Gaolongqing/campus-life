@@ -59,8 +59,8 @@ test('currentNext 与 loginHref 归一目录根、认证页回跳和默认首页
 test('时间、头像与图片列表对非法输入安全退化，Emoji 首字完整且资源路径归一', () => {
   withCurrentUser(null, () => {
     for (const invalid of [undefined, NaN, 'bad', 1e20, null, {}]) {
-      assert.equal(formatDateTime(invalid), '时间未知');
-      assert.equal(timeAgo(invalid), '时间未知');
+      assert.equal(formatDateTime(invalid), 'Unknown time');
+      assert.equal(timeAgo(invalid), 'Unknown time');
       assert.doesNotThrow(() => postCard({ id: 'p_bad', authorId: 'u02', createdAt: invalid, likes: {}, favorites: null, topics: '', comments: {}, images: {} }));
     }
   });
@@ -94,13 +94,13 @@ test('postCard 输出合法 ISO 与已编辑标记，本人和他人链接分流
       content: '测试', likes: ['u01'], favorites: [], topics: ['摄影'], comments: [{}], images: []
     });
     assert.match(own, new RegExp('datetime="' + new Date(createdAt).toISOString().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"'));
-    assert.match(own, /已编辑/);
+    assert.match(own, /Edited/);
     assert.match(own, /cl-post-avatar-link" href="profile.html"/);
     assert.match(own, /cl-post-name" href="profile.html"/);
     assert.doesNotMatch(own, /NaN|Invalid Date/);
     const other = postCard({ id: 'p02', authorId: 'u02', createdAt: 'bad', updatedAt: 'bad', likes: {}, favorites: {}, topics: {}, comments: {}, images: {} });
     assert.match(other, /user.html\?id=u02/);
-    assert.match(other, /时间未知/);
-    assert.doesNotMatch(other, /datetime=|已编辑|NaN|Invalid Date/);
+    assert.match(other, /Unknown time/);
+    assert.doesNotMatch(other, /datetime=|Edited|NaN|Invalid Date/);
   });
 });

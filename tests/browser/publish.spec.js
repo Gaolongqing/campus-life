@@ -55,7 +55,7 @@ test('上传图与链接图都能发布，封面调序跟随且键盘焦点恢�
   const badImageUrl = new URL('/assets/seed/not-found.jpg', page.url()).href;
   await page.locator('#publish-link-input').fill(badImageUrl);
   await page.locator('#publish-add-link').click();
-  await expect(page.locator('#publish-image-message')).toContainText('无法加载');
+  await expect(page.locator('#publish-image-message')).toContainText('could not be loaded');
   await expect(page.locator('.pub-image-item')).toHaveCount(1);
   await expect(page.locator('#publish-link-input')).toHaveValue(badImageUrl);
 
@@ -66,10 +66,10 @@ test('上传图与链接图都能发布，封面调序跟随且键盘焦点恢�
 
   const second = page.locator('.pub-image-item').nth(1);
   await second.locator('[data-image-action="cover"]').click();
-  await expect(second.locator('.pub-image-cover')).toHaveText('封面');
+  await expect(second.locator('.pub-image-cover')).toHaveText('Cover');
   await second.locator('[data-image-action="move-left"]').click();
   const first = page.locator('.pub-image-item').first();
-  await expect(first.locator('.pub-image-cover')).toHaveText('封面');
+  await expect(first.locator('.pub-image-cover')).toHaveText('Cover');
   await expect(first.locator('[data-image-action="remove"]')).toBeFocused();
 
   await page.locator('#publish-submit').click();
@@ -82,7 +82,7 @@ test('草稿刷新恢复，检测外部修改后暂停，切号清空页面并�
   await loginAndOpen(page, '/publish.html', '2024150101', { remember: true });
   await fillContent(page, '刷新后恢复的草稿');
   await addTopic(page, '阅读');
-  await expect(page.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Draft saved');
   await page.reload();
   await expect(page.locator('#publish-content')).toHaveValue('刷新后恢复的草稿');
   await expect(page.locator('#publish-topics .cl-chip')).toHaveText(['阅读']);
@@ -91,13 +91,13 @@ test('草稿刷新恢复，检测外部修改后暂停，切号清空页面并�
     content: '另一标签页的新版本', topics: [], visibility: 'private'
   }))).toBe(true);
   await fillContent(page, '本页不能覆盖另一标签页');
-  await expect(page.locator('#publish-draft-notice')).toContainText('已暂停自动保存');
+  await expect(page.locator('#publish-draft-notice')).toContainText('autosave is paused');
   expect((await callStore(page, 'getDraft', 'u01')).content).toBe('另一标签页的新版本');
 
   await page.reload();
   await expect(page.locator('#publish-content')).toHaveValue('另一标签页的新版本');
   await fillContent(page, '切号前写入旧账号的草稿');
-  await expect(page.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Draft saved');
   const switched = await callStore(page, 'login', {
     studentId: '2024150102', password: 'Campus@2027', remember: true
   });
@@ -121,7 +121,7 @@ test('编辑模式回填并保存，无改动时直接返回且不写 updatedAt'
   await page.locator('#publish-submit').click();
   await expect(page).toHaveURL(/\/post\.html\?id=p01$/);
   await expect(page.locator('.post-detail-body')).toHaveText('编辑模式浏览器回归 #更新#');
-  await expect(page.locator('.post-detail-head')).toContainText('已编辑');
+  await expect(page.locator('.post-detail-head')).toContainText('Edited');
   const afterEdit = await callStore(page, 'getPost', 'p01');
 
   await page.locator('.post-detail-edit').click();
@@ -146,17 +146,17 @@ test('编辑保存失败保留输入，重新载入最新内容需要二次确�
   await expect(page.locator('#publish-content')).toHaveValue('失败时仍需保留的修改');
 
   await page.locator('#publish-reload-latest').click();
-  await expect(page.getByRole('dialog', { name: '重新载入最新内容？' })).toBeVisible();
-  await page.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Reload the latest content?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.locator('#publish-content')).toHaveValue('失败时仍需保留的修改');
   await page.locator('#publish-reload-latest').click();
-  await page.getByRole('button', { name: '重新载入', exact: true }).click();
+  await page.getByRole('button', { name: 'Reload', exact: true }).click();
   await expect(page.locator('#publish-content')).toHaveValue(latest);
 });
 
 test('非作者与已下架动态不能进入编辑器', async ({ page }) => {
   await loginAndOpen(page, '/publish.html?id=p01', '2024150102');
-  await expect(page.locator('.cl-empty-title')).toHaveText('无法编辑这条动态');
+  await expect(page.locator('.cl-empty-title')).toHaveText('You cannot edit this post');
   await expect(page.locator('#publish-form')).toBeHidden();
 
   const created = await callStore(page, 'createPost', { content: '等待下架的编辑权限回归' });
@@ -167,7 +167,7 @@ test('非作者与已下架动态不能进入编辑器', async ({ page }) => {
   await callStore(page, 'logout');
   await login(page, '2024150102');
   await page.goto(`/publish.html?id=${created.post.id}`);
-  await expect(page.locator('.cl-empty-title')).toHaveText('已下架动态不能编辑');
+  await expect(page.locator('.cl-empty-title')).toHaveText('Taken-down posts cannot be edited');
   await expect(page.locator('#publish-form')).toBeHidden();
 });
 
@@ -191,7 +191,7 @@ test('重复提交只创建一条动态，忙碌期间按钮同步禁用', async
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
   await expect(page.locator('#publish-submit')).toBeDisabled();
-  await expect(page.locator('#publish-submit')).toHaveText('发布中…');
+  await expect(page.locator('#publish-submit')).toHaveText('Publishing…');
   expect(await page.evaluate(() => window.__publishCreateProbe.calls)).toBe(1);
   await page.evaluate(() => window.__publishCreateProbe.release());
   await expect(page).toHaveURL(/\/post\.html\?id=/);
@@ -208,12 +208,12 @@ test('空白发布页离页不写草稿，另一标签页首次输入不误判�
   await page.goto('/index.html');
   expect(await callStore(page, 'getDraft', 'u01')).toBeNull();
   await fillContent(second, '另一标签页第一次输入');
-  await expect(second.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  await expect(second.locator('#publish-draft-status')).toHaveText('Draft saved');
   await expect(second.locator('#publish-draft-notice')).toBeHidden();
   expect((await callStore(second, 'getDraft', 'u01')).content).toBe('另一标签页第一次输入');
 
   await fillContent(second, '');
-  await expect(second.locator('#publish-draft-status')).toHaveText('输入后自动保存草稿');
+  await expect(second.locator('#publish-draft-status')).toHaveText('Draft is saved automatically as you type');
   expect(await callStore(second, 'getDraft', 'u01')).toBeNull();
   await second.close();
 });
@@ -287,7 +287,7 @@ test('编辑种子动态只改可见范围仍保留原话题', async ({ page }) 
   expect(result.ok).toBe(true);
   expect(result.post.content).toBe(content.trim());
   expect(result.post.visibility).toBe('private');
-  expect(result.post.topics).toEqual(['校园晚霞', '随手拍']);
+  expect(result.post.topics).toEqual(['CampusSunset', 'Snapshots']);
 });
 
 test('话题最多 5 个，第 6 个被拒绝且不入列', async ({ page }) => {
@@ -295,7 +295,7 @@ test('话题最多 5 个，第 6 个被拒绝且不入列', async ({ page }) => 
   for (const topic of ['阅读', '摄影', '运动', '音乐', '电影']) await addTopic(page, topic);
   await expect(page.locator('#publish-topics .cl-chip')).toHaveCount(5);
   await addTopic(page, '旅行');
-  await expect(page.locator('#publish-topic-message')).toHaveText('最多添加 5 个话题');
+  await expect(page.locator('#publish-topic-message')).toHaveText('You can add up to 5 topics');
   await expect(page.locator('#publish-topics .cl-chip')).toHaveCount(5);
   await expect(page.locator('#publish-topic-count')).toHaveText('5/5');
 });
@@ -304,15 +304,15 @@ test('话题拒绝超长与非法字符，重复话题忽略大小写', async ({
   await loginAndOpen(page, '/publish.html');
   await addTopic(page, 'Citywalk');
   await addTopic(page, 'citywalk');
-  await expect(page.locator('#publish-topic-message')).toHaveText('这个话题已经添加');
+  await expect(page.locator('#publish-topic-message')).toHaveText('This topic has already been added');
   await expect(page.locator('#publish-topics .cl-chip')).toHaveCount(1);
 
   await addTopic(page, '😀'.repeat(13));
-  await expect(page.locator('#publish-topic-message')).toHaveText('每个话题不超过 12 个字');
+  await expect(page.locator('#publish-topic-message')).toHaveText('Each topic must be at most 12 characters');
   await addTopic(page, '校园 晚霞');
-  await expect(page.locator('#publish-topic-message')).toHaveText('话题不能包含空格、逗号或 #');
+  await expect(page.locator('#publish-topic-message')).toHaveText('Topics cannot contain spaces, commas or #');
   await addTopic(page, '#校园');
-  await expect(page.locator('#publish-topic-message')).toHaveText('话题不能包含空格、逗号或 #');
+  await expect(page.locator('#publish-topic-message')).toHaveText('Topics cannot contain spaces, commas or #');
   await expect(page.locator('#publish-topics .cl-chip')).toHaveCount(1);
 });
 
@@ -321,7 +321,7 @@ test('删除话题 chip 后提交不再包含被删话题', async ({ page }) => 
   await fillContent(page, '删除话题后的提交结果');
   await addTopic(page, '保留话题');
   await addTopic(page, '删除我');
-  await page.getByRole('button', { name: '删除话题 删除我', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove topic 删除我', exact: true }).click();
   await expect(page.locator('#publish-topics .cl-chip')).toHaveText(['保留话题']);
   await page.locator('#publish-submit').click();
   await expect(page).toHaveURL(/\/post\.html\?id=/);
@@ -355,8 +355,8 @@ test('带图草稿刷新后保持图片顺序与封面，发布成功清除草�
 
   await page.locator('.pub-image-item').nth(1).locator('[data-image-action="cover"]').click();
   await page.locator('.pub-image-item').first().locator('[data-image-action="move-right"]').click();
-  await expect(page.locator('.pub-image-item').first().locator('.pub-image-cover')).toHaveText('封面');
-  await expect(page.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  await expect(page.locator('.pub-image-item').first().locator('.pub-image-cover')).toHaveText('Cover');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Draft saved');
   const before = await page.locator('.pub-image-item img').evaluateAll(images => images.map(image => image.getAttribute('src')));
   const disk = await callStore(page, 'getDraft', 'u01');
   expect(disk.images.map(image => image.src)).toEqual(before);
@@ -367,7 +367,7 @@ test('带图草稿刷新后保持图片顺序与封面，发布成功清除草�
   await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(2);
   await expect(page.locator('#publish-content')).toHaveValue('带图草稿恢复后发布');
   expect(await page.locator('.pub-image-item img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual(before);
-  await expect(page.locator('.pub-image-item').first().locator('.pub-image-cover')).toHaveText('封面');
+  await expect(page.locator('.pub-image-item').first().locator('.pub-image-cover')).toHaveText('Cover');
   await page.locator('#publish-submit').click();
   await expect(page).toHaveURL(/\/post\.html\?id=/);
   await expect.poll(() => page.locator('.post-detail-images img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual(before);
@@ -380,7 +380,7 @@ test('纯图片、旧格式与含非法图片的草稿都能按归一化结果�
   await page.locator('#publish-link-input').fill(imageUrl);
   await page.locator('#publish-add-link').click();
   await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(1);
-  await expect(page.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Draft saved');
   await page.reload();
   await expect(page.locator('#publish-content')).toHaveValue('');
   await expect(page.locator('.pub-image-item[data-status="ready"] img')).toHaveAttribute('src', imageUrl);
@@ -413,7 +413,7 @@ test('纯图片、旧格式与含非法图片的草稿都能按归一化结果�
   expect(await page.locator('.pub-image-item img').evaluateAll(images => images.map(image => image.getAttribute('src')))).toEqual([
     'assets/seed/s01.jpg', 'assets/seed/s02.jpg', 'assets/seed/s04.jpg'
   ]);
-  await expect(page.locator('.pub-image-item').nth(1).locator('.pub-image-cover')).toHaveText('封面');
+  await expect(page.locator('.pub-image-item').nth(1).locator('.pub-image-cover')).toHaveText('Cover');
 });
 
 test('草稿配额不足时降级保正文，连续保存不误报冲突且发布后清空', async ({ page }) => {
@@ -432,14 +432,14 @@ test('草稿配额不足时降级保正文，连续保存不误报冲突且发�
   await page.locator('#publish-link-input').fill(imageUrl);
   await page.locator('#publish-add-link').click();
   await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(1);
-  await expect(page.locator('#publish-draft-status')).toHaveText('正文草稿已保存，图片因存储空间不足未保存');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Text draft saved; images were not saved because storage is full');
   let disk = await callStore(page, 'getDraft', 'u01');
   expect(disk.content).toBe('配额不足时保留正文');
   expect(disk.images).toEqual([]);
   await expect(page.locator('.pub-image-item[data-status="ready"] img')).toHaveAttribute('src', imageUrl);
 
   await fillContent(page, '配额不足时保留正文，继续编辑');
-  await expect(page.locator('#publish-draft-status')).toHaveText('正文草稿已保存，图片因存储空间不足未保存');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Text draft saved; images were not saved because storage is full');
   await expect(page.locator('#publish-draft-notice')).toBeHidden();
   disk = await callStore(page, 'getDraft', 'u01');
   expect(disk.content).toBe('配额不足时保留正文，继续编辑');
@@ -460,7 +460,7 @@ test('纯图片草稿配额不足时不写空壳降级草稿，也不覆盖既�
   // 先正常落盘第一张图片草稿，再加第二张图触发配额失败：旧草稿不能被空文字降级覆盖
   await page.locator('#publish-link-input').fill(firstUrl);
   await page.locator('#publish-add-link').click();
-  await expect(page.locator('#publish-draft-status')).toHaveText('草稿已保存');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Draft saved');
   await page.evaluate(() => {
     const store = window.SY.store;
     const original = store.saveDraft;
@@ -472,7 +472,7 @@ test('纯图片草稿配额不足时不写空壳降级草稿，也不覆盖既�
   });
   await page.locator('#publish-link-input').fill(secondUrl);
   await page.locator('#publish-add-link').click();
-  await expect(page.locator('#publish-draft-status')).toHaveText('草稿保存失败');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Failed to save the draft');
   await expect(page.locator('.pub-image-item[data-status="ready"]')).toHaveCount(2);
   const disk = await callStore(page, 'getDraft', 'u01');
   expect(disk.images.map(image => image.src)).toEqual([firstUrl]);
@@ -490,6 +490,6 @@ test('纯图片草稿配额不足时不写空壳降级草稿，也不覆盖既�
   });
   await page.locator('#publish-link-input').fill(firstUrl);
   await page.locator('#publish-add-link').click();
-  await expect(page.locator('#publish-draft-status')).toHaveText('草稿保存失败');
+  await expect(page.locator('#publish-draft-status')).toHaveText('Failed to save the draft');
   expect(await callStore(page, 'getDraft', 'u01')).toBeNull();
 });

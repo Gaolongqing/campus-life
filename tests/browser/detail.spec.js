@@ -35,20 +35,20 @@ async function switchAccountAndOpen(page, studentId, path) {
     password: 'Campus@2027',
     remember: true
   });
-  if (!result?.ok) throw new Error(`登录失败：${result?.error || studentId}`);
+  if (!result?.ok) throw new Error(`Login failed: ${result?.error || studentId}`);
   await openStorePage(page, path);
 }
 
 test('游客只看公开动态与登录评论入口，登录回跳保留详情地址', async ({ page }) => {
   await openDetail(page);
-  await expect(page.getByRole('button', { name: '登录后评论', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Log in to comment', exact: true })).toBeVisible();
   await expect(page.locator('[data-comment-form]')).toBeHidden();
   await expect(page.locator('[data-action="delete-post"]')).toHaveCount(0);
   await expect(page.locator('[data-post-act="take-down"]')).toHaveCount(0);
-  await page.getByRole('button', { name: '登录后评论', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: '登录后即可继续' });
+  await page.getByRole('button', { name: 'Log in to comment', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Log in to continue' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('link', { name: '去登录' })).toHaveAttribute(
+  await expect(dialog.getByRole('link', { name: 'Go to login' })).toHaveAttribute(
     'href', 'login.html?next=post.html%3Fid%3Dp01'
   );
 });
@@ -60,7 +60,7 @@ test('文字、光标 emoji、换行与纯图片评论都可发表，成功后�
   await input.fill('   ');
   await expect(submit).toBeDisabled();
   await input.press('Control+Enter');
-  await expect(page.locator('[data-comment-error]')).toContainText('请输入评论内容');
+  await expect(page.locator('[data-comment-error]')).toContainText('Write a comment or choose an image');
 
   await input.fill('第一行');
   await input.press('Enter');
@@ -71,10 +71,10 @@ test('文字、光标 emoji、换行与纯图片评论都可发表，成功后�
     element.focus();
     element.setSelectionRange(2, 2);
   });
-  const emojiToggle = page.getByRole('button', { name: '表情', exact: true });
+  const emojiToggle = page.getByRole('button', { name: 'Emoji', exact: true });
   await emojiToggle.click();
   await expect(emojiToggle).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('button', { name: '插入笑脸', exact: true }).click();
+  await page.getByRole('button', { name: 'Insert Grin', exact: true }).click();
   await expect(input).toHaveValue('晚霞😀');
   await input.press('Escape');
   await expect(emojiToggle).toBeFocused();
@@ -105,7 +105,7 @@ test('无图 300/301 字与带图 150/151 字只提示并禁提交，不截断�
   await expect(input).toHaveValue('文'.repeat(301));
   await expect(page.locator('[data-comment-count-input]')).toHaveText('301/300');
   await expect(submit).toBeDisabled();
-  await expect(page.locator('[data-comment-error]')).toContainText('最多');
+  await expect(page.locator('[data-comment-error]')).toContainText('Please shorten');
 
   await input.fill('图'.repeat(150));
   await addCommentImage(page);
@@ -114,7 +114,7 @@ test('无图 300/301 字与带图 150/151 字只提示并禁提交，不截断�
   await input.fill('图'.repeat(151));
   await expect(page.locator('[data-comment-count-input]')).toHaveText('151/150');
   await expect(submit).toBeDisabled();
-  await page.getByRole('button', { name: '移除评论图片', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove comment image', exact: true }).click();
   await expect(page.locator('[data-comment-count-input]')).toHaveText('151/300');
   await expect(submit).toBeEnabled();
 });
@@ -135,7 +135,7 @@ test('压缩失败保留文字且可重试，接口失败保留文字图片并�
   await page.evaluate(() => {
     HTMLCanvasElement.prototype.toDataURL = window.__commentOriginalDataUrl;
   });
-  await page.getByRole('button', { name: '重试', exact: true }).click();
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.locator('.post-comment-image-item[data-status="ready"]')).toBeVisible();
 
   await page.evaluate(() => {
@@ -170,7 +170,7 @@ test('连点两次提交只产生一条评论，忙碌期间输入与按钮锁�
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
   await expect(page.locator('[data-comment-submit]')).toBeDisabled();
-  await expect(page.locator('[data-comment-submit]')).toHaveText('发表中…');
+  await expect(page.locator('[data-comment-submit]')).toHaveText('Posting…');
   await expect(page.locator('#post-comment-input')).toBeDisabled();
   expect(await page.evaluate(() => window.__detailCommentProbe.calls)).toBe(1);
   await page.evaluate(() => window.__detailCommentProbe.release());
@@ -195,13 +195,13 @@ test('评论删除权限矩阵正确，取消不删，确认只删目标评论�
   await expect(page.locator('[data-post-act="delete-comment"]')).toHaveCount(2);
 
   await switchAccountAndOpen(page, '2024150101', '/post.html?id=p01');
-  const targetButton = page.getByRole('button', { name: '删除 陈屿 的评论', exact: true });
+  const targetButton = page.getByRole('button', { name: 'Delete the comment by Chen Yu', exact: true });
   await targetButton.click();
-  await page.getByRole('button', { name: '取消', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(commentArticle(page, 'c_p01_1')).toBeVisible();
   await expect(targetButton).toBeFocused();
   await targetButton.click();
-  await page.getByRole('dialog', { name: '删除这条评论？' }).getByRole('button', { name: '删除', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Delete this comment?' }).getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(commentArticle(page, 'c_p01_1')).toHaveCount(0);
   await expect(commentArticle(page, 'c_p01_2')).toBeVisible();
   await expect(page.locator('[data-comment-total]')).toHaveText('1');
@@ -214,34 +214,34 @@ test('作者可编辑删除动态，取消保留，确认后留在原页显示�
   await expect(page.locator('[data-action="delete-post"]')).toBeVisible();
   await expect(page.locator('[data-post-act="take-down"]')).toHaveCount(0);
   await page.locator('[data-action="delete-post"]').click();
-  await page.getByRole('button', { name: '取消', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.locator('.post-detail-card')).toBeVisible();
   await page.locator('[data-action="delete-post"]').click();
-  await page.getByRole('dialog', { name: '删除这条动态？' }).getByRole('button', { name: '删除', exact: true }).click();
-  await expect(page.locator('.cl-empty-title')).toHaveText('动态不存在或已被删除');
+  await page.getByRole('dialog', { name: 'Delete this post?' }).getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.locator('.cl-empty-title')).toHaveText('This post does not exist or has been deleted');
   await expect(page).toHaveURL(/\/post\.html\?id=p04$/);
 });
 
 test('管理员下架原因必填，下架后只读且焦点合理，恢复后互动入口回来', async ({ page }) => {
   await openDetail(page, 'p01', 'admin');
   await page.locator('[data-post-act="take-down"]').click();
-  const confirm = page.getByRole('button', { name: '确认下架', exact: true });
+  const confirm = page.getByRole('button', { name: 'Confirm take-down', exact: true });
   const reason = page.locator('#post-takedown-reason');
   await expect(confirm).toBeDisabled();
   await reason.fill('   ');
   await expect(confirm).toBeDisabled();
-  await expect(page.locator('#post-takedown-error')).toContainText('不能只输入空白');
+  await expect(page.locator('#post-takedown-error')).toContainText('spaces alone are not accepted');
   await reason.fill('包含不实信息');
   await expect(confirm).toBeEnabled();
   await confirm.click();
-  await expect(page.locator('.post-notice--takedown')).toContainText('下架原因：包含不实信息');
+  await expect(page.locator('.post-notice--takedown')).toContainText('Reason: 包含不实信息');
   await expect(page.locator('[data-comment-form]')).toBeHidden();
   await expect(page.locator('[data-action-group="readonly"]')).toBeVisible();
   await expect(page.locator('[data-post-act="restore-post"]')).toBeVisible();
   await expect(page.locator('#post-comments-title')).toBeFocused();
 
   await page.locator('[data-post-act="restore-post"]').click();
-  await page.getByRole('dialog', { name: '恢复这条动态？' }).getByRole('button', { name: '恢复', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Restore this post?' }).getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(page.locator('.post-notice--takedown')).toHaveCount(0);
   await expect(page.locator('[data-action-group="interactive"]')).toBeVisible();
   await expect(page.locator('[data-comment-form]')).toBeVisible();
@@ -252,29 +252,29 @@ test('已下架动态对作者不可见，管理员仍可删评论、恢复或�
   await openDetail(page, 'p01', 'admin');
   expect((await callStore(page, 'takeDownPost', 'p01', '审核回归')).ok).toBe(true);
   await switchAccountAndOpen(page, '2024150101', '/post.html?id=p01');
-  await expect(page.locator('.cl-empty-title')).toHaveText('动态已下架');
-  await expect(page.locator('.cl-empty-desc')).toHaveText('该动态已被管理员下架，当前无法查看。');
+  await expect(page.locator('.cl-empty-title')).toHaveText('Post taken down');
+  await expect(page.locator('.cl-empty-desc')).toHaveText('This post has been taken down by an administrator and is not available.');
   await expect(page.locator('[data-action="delete-post"]')).toHaveCount(0);
 
   await openSessionStorePage(page);
   expect((await callStore(page, 'logout')).ok).toBe(true);
   await openStorePage(page, '/post.html?id=p01');
-  await expect(page.locator('.cl-empty-title')).toHaveText('动态已下架');
-  await expect(page.getByRole('link', { name: '去登录', exact: true })).toHaveCount(0);
+  await expect(page.locator('.cl-empty-title')).toHaveText('Post taken down');
+  await expect(page.getByRole('link', { name: 'Go to login', exact: true })).toHaveCount(0);
   await openStorePage(page, '/post.html?id=p17');
-  await expect(page.locator('.cl-empty-title')).toHaveText('没有查看权限');
-  await expect(page.getByRole('link', { name: '去登录', exact: true })).toBeVisible();
+  await expect(page.locator('.cl-empty-title')).toHaveText('No permission to view');
+  await expect(page.getByRole('link', { name: 'Go to login', exact: true })).toBeVisible();
   await switchAccountAndOpen(page, '2024150103', '/post.html?id=p17');
-  await expect(page.locator('.cl-empty-title')).toHaveText('没有查看权限');
-  await expect(page.getByRole('link', { name: '去登录', exact: true })).toHaveCount(0);
+  await expect(page.locator('.cl-empty-title')).toHaveText('No permission to view');
+  await expect(page.getByRole('link', { name: 'Go to login', exact: true })).toHaveCount(0);
 
   await switchAccountAndOpen(page, 'admin', '/post.html?id=p01');
   await expect(page.locator('.post-notice--takedown')).toBeVisible();
   await expect(page.locator('[data-comment-form]')).toBeHidden();
   await expect(page.locator('[data-post-act="restore-post"]')).toBeVisible();
   await expect(page.locator('[data-action="delete-post"]')).toBeVisible();
-  await page.getByRole('button', { name: '删除 陈屿 的评论', exact: true }).click();
-  await page.getByRole('dialog', { name: '删除这条评论？' }).getByRole('button', { name: '删除', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete the comment by Chen Yu', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Delete this comment?' }).getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(commentArticle(page, 'c_p01_1')).toHaveCount(0);
   await expect(commentArticle(page, 'c_p01_2')).toBeVisible();
   await expect(page.locator('#post-comments-title')).toBeFocused();
@@ -282,7 +282,7 @@ test('已下架动态对作者不可见，管理员仍可删评论、恢复或�
 
 test('管理员审阅他人私密动态不能评论，但管理入口仍在', async ({ page }) => {
   await openDetail(page, 'p17', 'admin');
-  await expect(page.locator('.post-detail-body')).toContainText('古城墙');
+  await expect(page.locator('.post-detail-body')).toContainText('ancient city wall');
   await expect(page.locator('[data-comment-form]')).toBeHidden();
   await expect(page.locator('[data-comment-login]')).toBeHidden();
   await expect(page.locator('[data-action-group="readonly"]')).toBeVisible();
@@ -359,7 +359,7 @@ test('评论提交窗口内切号，署名保证拒绝写入新账号', async ({
     studentId: '2024150102', password: 'Campus@2027', remember: true
   })).ok).toBe(true);
   await page.evaluate(() => window.__commentIdentityProbe.release());
-  await expect.poll(() => page.evaluate(() => window.__commentIdentityProbe.result?.error)).toBe('账号已变化，请重新提交');
+  await expect.poll(() => page.evaluate(() => window.__commentIdentityProbe.result?.error)).toBe('Your account changed, please submit again');
   expect(await page.evaluate(() => window.__commentIdentityProbe.args[3])).toBe('u01');
   const detail = await callStore(page, 'getPost', 'p01');
   expect(detail.post.comments.some(comment => comment.content === content)).toBe(false);
@@ -393,7 +393,7 @@ test('新动态提交窗口内切号，署名保证拒绝创建动态', async ({
     studentId: '2024150102', password: 'Campus@2027', remember: true
   })).ok).toBe(true);
   await page.evaluate(() => window.__postIdentityProbe.release());
-  await expect.poll(() => page.evaluate(() => window.__postIdentityProbe.result?.error)).toBe('账号已变化，请重新提交');
+  await expect.poll(() => page.evaluate(() => window.__postIdentityProbe.result?.error)).toBe('Your account changed, please submit again');
   expect(await page.evaluate(() => window.__postIdentityProbe.args[0].expectedAuthorId)).toBe('u01');
   const list = await callStore(page, 'listPosts', { keyword: content, size: 50 });
   expect(list.total).toBe(0);
@@ -404,7 +404,7 @@ test('跨标签页变更不重建管理栏，取消下架弹窗后焦点回到�
   await openDetail(page, 'p01', 'admin');
   const takeDown = page.locator('[data-post-act="take-down"]');
   await takeDown.click();
-  const dialog = page.getByRole('dialog', { name: '下架这条动态？' });
+  const dialog = page.getByRole('dialog', { name: 'Take down this post?' });
   await expect(dialog).toBeVisible();
 
   const second = await context.newPage();
@@ -413,7 +413,7 @@ test('跨标签页变更不重建管理栏，取消下架弹窗后焦点回到�
   expect(added.ok).toBe(true);
   await expect(page.locator('.post-comment-body').last()).toHaveText('管理栏稳定性回归');
 
-  await dialog.getByRole('button', { name: '取消', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(takeDown).toBeFocused();
   await second.close();
@@ -456,9 +456,9 @@ test('详情九宫格按原图序渲染，灯箱关闭恢复焦点，图片更�
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
 
-  const firstImage = page.getByRole('button', { name: '放大查看第 1 张图片', exact: true });
+  const firstImage = page.getByRole('button', { name: 'View image 1 full size', exact: true });
   await firstImage.click();
-  const lightbox = page.getByRole('dialog', { name: '查看图片', exact: true });
+  const lightbox = page.getByRole('dialog', { name: 'View image', exact: true });
   await expect(lightbox).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(lightbox).toHaveCount(0);

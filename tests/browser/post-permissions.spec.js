@@ -33,25 +33,25 @@ test('首页删除需确认，取消恢复原焦点，确认删帖后焦点回�
   await expect(targetCard).toBeVisible();
   await expect(otherCard).toBeVisible();
   await expect(page.locator('#feed-list .cl-skel-card')).toHaveCount(0);
-  const remove = targetCard.getByRole('button', { name: '删除动态', exact: true });
+  const remove = targetCard.getByRole('button', { name: 'Delete post', exact: true });
   await expect(remove).toBeVisible();
-  await expect(otherCard.getByRole('button', { name: '删除动态', exact: true })).toHaveCount(0);
+  await expect(otherCard.getByRole('button', { name: 'Delete post', exact: true })).toHaveCount(0);
 
   await remove.click();
-  const dialog = page.getByRole('dialog', { name: '删除这条动态？' });
-  await dialog.getByRole('button', { name: '取消', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete this post?' });
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(targetCard).toBeVisible();
   await expect(remove).toBeFocused();
   expect((await callStore(page, 'getPost', postId)).ok).toBe(true);
 
   await remove.click();
-  await dialog.getByRole('button', { name: '删除', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(targetCard).toHaveCount(0);
   await expect(otherCard).toBeVisible();
   const deleted = await callStore(page, 'getPost', postId);
   expect(deleted.ok).toBe(false);
   expect(deleted.code).toBe('POST_NOT_FOUND');
-  const selectedTab = page.getByRole('tab', { name: '全站动态', exact: true });
+  const selectedTab = page.getByRole('tab', { name: 'All posts', exact: true });
   await expect(selectedTab).toHaveAttribute('aria-selected', 'true');
   await expect(selectedTab).toBeFocused();
 });
@@ -86,9 +86,9 @@ test('friends 与 private 动态在作者、互关好友、单向关注和游客
       if (post.visible) {
         await expect(page.locator('.post-detail-body')).toHaveText(post.content);
       } else {
-        await expect(page.locator('.cl-empty-title')).toHaveText('没有查看权限');
-        await expect(page.locator('.cl-empty-desc')).toHaveText('这条动态仅对作者本人或互关好友可见。');
-        await expect(page.getByRole('link', { name: '去登录', exact: true })).toHaveCount(viewer.studentId ? 0 : 1);
+        await expect(page.locator('.cl-empty-title')).toHaveText('No permission to view');
+        await expect(page.locator('.cl-empty-desc')).toHaveText('This post is visible only to the author and mutual followers.');
+        await expect(page.getByRole('link', { name: 'Go to login', exact: true })).toHaveCount(viewer.studentId ? 0 : 1);
       }
     }
   }

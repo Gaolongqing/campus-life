@@ -27,9 +27,9 @@ function getThemePref() {
     return resolved;
   }
   function themeMeta(pref) {
-    if (pref === 'dark') return { icon: 'moon', label: '深色模式' };
-    if (pref === 'light') return { icon: 'sun', label: '浅色模式' };
-    return { icon: 'monitor', label: '跟随系统' };
+    if (pref === 'dark') return { icon: 'moon', label: 'Dark mode' };
+    if (pref === 'light') return { icon: 'sun', label: 'Light mode' };
+    return { icon: 'monitor', label: 'System' };
   }
   function syncThemeButtons() {
     var meta = themeMeta(getThemePref());
@@ -40,8 +40,8 @@ function getThemePref() {
       if (ic) ic.innerHTML = ICONS[meta.icon] || '';
       var label = btn.querySelector('[data-theme-label]');
       if (label) label.textContent = meta.label;
-      btn.setAttribute('title', '当前：' + meta.label + '（点击切换）');
-      btn.setAttribute('aria-label', '切换主题，当前为' + meta.label);
+      btn.setAttribute('title', 'Current: ' + meta.label + ' (click to switch)');
+      btn.setAttribute('aria-label', 'Switch theme, currently ' + meta.label);
     }
   }
   var _themeWatcherBound = false;
@@ -67,7 +67,7 @@ async function handleThemeCycle() {
     core.localSet(THEME_KEY, next);
     applyTheme(next);
     syncThemeButtons();
-    toast('主题已切换为「' + themeMeta(next).label + '」');
+    toast('Theme switched to ' + themeMeta(next).label);
   }
 
 export { getThemePref, applyTheme, themeMeta, syncThemeButtons, initThemeWatcher, handleThemeCycle };

@@ -88,13 +88,13 @@ test('关注更新推荐列表，签到只更新右栏并保持动态与跑马�
   await expect(follow).toBeVisible();
   const followeeId = await follow.getAttribute('data-rail-follow');
   await follow.click();
-  await expect(page.locator('#cl-toast-wrap')).toContainText('已关注');
+  await expect(page.locator('#cl-toast-wrap')).toContainText('Followed');
   await expect(page.locator(`#rail-users [data-rail-follow="${followeeId}"]`)).toHaveCount(0);
 
   const listHtml = await page.locator('#feed-list').innerHTML();
   const marqueeHtml = await page.locator('#feed-marquee').innerHTML();
   await page.locator('#rail-checkin [data-checkin-btn]').click();
-  await expect(page.locator('#rail-checkin')).toContainText('今日已签');
+  await expect(page.locator('#rail-checkin')).toContainText('Checked in today');
   await expect(page.locator('#feed-list')).toHaveJSProperty('innerHTML', listHtml);
   await expect(page.locator('#feed-marquee')).toHaveJSProperty('innerHTML', marqueeHtml);
 });
@@ -192,20 +192,20 @@ test('静默跑马灯在途时切换 Tab，显式加载优先且失败不遗留�
   expect((await callStore(page, 'createPost', { content: '切 Tab 期间的过期摘要' })).ok).toBe(true);
   await waitForListPostCall(page, { page: 1, size: 4 });
 
-  await page.getByRole('tab', { name: '关注动态' }).click();
+  await page.getByRole('tab', { name: 'Following' }).click();
   await waitForListPostCall(page, { page: 1, size: 6, scope: 'following' }, 'done', 1);
   await expect(page.locator('#feed-list .cl-skel-card')).toHaveCount(0);
   const followingHtml = await page.locator('#feed-list').innerHTML();
   await releaseListPosts(page, marqueeHold);
   await waitForListPostCall(page, { page: 1, size: 4 }, 'released', 1);
   await expect(page.locator('#feed-list')).toHaveJSProperty('innerHTML', followingHtml);
-  await expect(page.getByRole('tab', { name: '关注动态' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Following' })).toHaveAttribute('aria-selected', 'true');
 
   const failureHold = await holdListPosts(page, { page: 1, size: 6, scope: 'all' }, '注入列表读取失败');
-  await page.getByRole('tab', { name: '全站动态' }).click();
+  await page.getByRole('tab', { name: 'All posts' }).click();
   await waitForListPostCall(page, { page: 1, size: 6, scope: 'all' });
   await releaseListPosts(page, failureHold);
-  await expect(page.locator('#feed-list .cl-empty-title')).toHaveText('加载失败');
+  await expect(page.locator('#feed-list .cl-empty-title')).toHaveText('Failed to load');
   await expect(page.locator('#feed-list')).toContainText('注入列表读取失败');
   await expect(page.locator('#feed-list .cl-skel-card')).toHaveCount(0);
 });
@@ -222,18 +222,18 @@ test('删帖与权限变化刷新跑马灯，跨页登出复位 Tab 并清除私
   expect((await callStore(page, 'deletePost', created.post.id)).ok).toBe(true);
   await expect(page.locator('#feed-marquee')).not.toContainText('待删除摘要');
   await expect(page.locator('#feed-marquee')).toContainText('旧账号私密摘要');
-  await page.getByRole('tab', { name: '关注动态' }).click();
-  await expect(page.getByRole('tab', { name: '关注动态' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Following' }).click();
+  await expect(page.getByRole('tab', { name: 'Following' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#feed-list .cl-skel-card')).toHaveCount(0);
 
   const second = await context.newPage();
   await openSessionStorePage(second);
   expect((await currentUser(second))?.id).toBe('u02');
   expect((await callStore(second, 'logout')).ok).toBe(true);
-  await expect(page.getByRole('tab', { name: '全站动态' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: '关注动态' })).toHaveAttribute('aria-selected', 'false');
+  await expect(page.getByRole('tab', { name: 'All posts' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Following' })).toHaveAttribute('aria-selected', 'false');
   await expect(page.locator('#feed-marquee')).not.toContainText('旧账号私密摘要');
-  await expect(page.locator('#feed-guest-banner')).toContainText('欢迎来到荔园圈');
+  await expect(page.locator('#feed-guest-banner')).toContainText('Welcome to Liyuan Circle');
   expect(await currentUser(page)).toBeNull();
   await second.close();
 });

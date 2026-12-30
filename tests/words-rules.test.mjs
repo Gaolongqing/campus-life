@@ -23,35 +23,35 @@ test('标签按码点处理 Emoji，页面拒绝超长输入而数据层保留 1
   const thirteen = '😀'.repeat(13);
   assert.equal(MAX_TAG_LEN, 12);
   assert.equal(validateTag(twelve), '');
-  assert.equal(validateTag(thirteen), '单个标签不超过 12 个字符');
+  assert.equal(validateTag(thirteen), 'Each tag must be at most 12 characters');
   assert.deepEqual(core.normalizeTags([thirteen]), [twelve]);
   assert.equal(validateTagList([twelve]), '');
-  assert.equal(validateTagList([thirteen]), '单个标签不超过 12 个字符');
+  assert.equal(validateTagList([thirteen]), 'Each tag must be at most 12 characters');
 });
 
 test('auth/rules 标签数量、空值、大小写去重与原有账号规则边界不变', () => {
   assert.equal(MAX_TAGS, 5);
   assert.equal(validateTagList([]), '');
   assert.equal(validateTagList(['a', 'b', 'c', 'd', 'e']), '');
-  assert.equal(validateTagList(['a', 'b', 'c', 'd', 'e', 'f']), '最多选择 5 个兴趣标签');
-  assert.equal(validateTagList(['Citywalk', 'CITYWALK']), '该标签已添加');
-  assert.equal(validateTag(''), '请输入标签内容');
-  assert.equal(validateTagList(null), '标签格式不合法');
+  assert.equal(validateTagList(['a', 'b', 'c', 'd', 'e', 'f']), 'You can choose up to 5 interest tags');
+  assert.equal(validateTagList(['Citywalk', 'CITYWALK']), 'This tag has already been added');
+  assert.equal(validateTag(''), 'Please enter a tag');
+  assert.equal(validateTagList(null), 'Invalid tag format');
   assert.equal(validateStudentId('a1234', true), '');
-  assert.equal(validateStudentId('a123', true), '学号需为 5–20 位字母或数字');
+  assert.equal(validateStudentId('a123', true), 'Student ID must be 5–20 letters or digits');
   assert.equal(validateStudentId('a'.repeat(20), true), '');
-  assert.equal(validateStudentId('a'.repeat(21), true), '学号需为 5–20 位字母或数字');
-  assert.equal(validateStudentId('admin', true), '该学号已被占用');
+  assert.equal(validateStudentId('a'.repeat(21), true), 'Student ID must be 5–20 letters or digits');
+  assert.equal(validateStudentId('admin', true), 'This student ID is already taken');
   assert.equal(validateStudentId('admin', false), '');
-  assert.equal(validatePassword('a1'), '密码长度需为 6–32 位');
+  assert.equal(validatePassword('a1'), 'Password must be 6–32 characters');
   assert.equal(validatePassword('abc123'), '');
   assert.equal(validatePassword('a1'.repeat(16)), '');
-  assert.equal(validatePassword('a1'.repeat(16) + 'x'), '密码长度需为 6–32 位');
-  assert.equal(validatePassword('abcdef'), '密码需同时包含字母和数字');
+  assert.equal(validatePassword('a1'.repeat(16) + 'x'), 'Password must be 6–32 characters');
+  assert.equal(validatePassword('abcdef'), 'Password must contain both letters and digits');
   assert.equal(validateNicknameFormat('小明'), '');
-  assert.equal(validateNicknameFormat('小'), '昵称长度需为 2–16 个字符');
+  assert.equal(validateNicknameFormat('小'), 'Nickname must be 2–16 characters');
   assert.equal(validateNicknameFormat('小'.repeat(16)), '');
-  assert.equal(validateNicknameFormat('小'.repeat(17)), '昵称长度需为 2–16 个字符');
+  assert.equal(validateNicknameFormat('小'.repeat(17)), 'Nickname must be 2–16 characters');
 });
 
 test('search 在一次 prepareRead 快照上同时计算动态、用户与话题', async () => {

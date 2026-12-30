@@ -92,10 +92,10 @@ var INITIAL_FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select
     var wrap = document.createElement('div');
     wrap.className = 'cl-modal-backdrop';
     wrap.innerHTML =
-      '<div class="cl-modal" role="dialog" aria-modal="true" aria-label="' + esc(opts.title || '对话框') + '" tabindex="-1">' +
+      '<div class="cl-modal" role="dialog" aria-modal="true" aria-label="' + esc(opts.title || 'Dialog') + '" tabindex="-1">' +
         '<div class="cl-modal-head">' +
           '<h3 class="cl-modal-title">' + esc(opts.title || '') + '</h3>' +
-          '<button type="button" class="cl-icon-btn" data-modal-close aria-label="关闭">' + icon('close') + '</button>' +
+          '<button type="button" class="cl-icon-btn" data-modal-close aria-label="Close">' + icon('close') + '</button>' +
         '</div>' +
         '<div class="cl-modal-body">' + (opts.bodyHtml || '') + '</div>' +
         (opts.actionsHtml ? '<div class="cl-modal-actions">' + opts.actionsHtml + '</div>' : '') +
@@ -165,11 +165,11 @@ var INITIAL_FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select
     return new Promise(function (resolve) {
       var answered = false;
       modal({
-        title: opts.title || '请确认',
+        title: opts.title || 'Please confirm',
         bodyHtml: '<p style="margin:0">' + esc(opts.message || '') + '</p>',
         actionsHtml:
-          '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-act="cancel">' + esc(opts.cancelText || '取消') + '</button>' +
-          '<button type="button" class="cl-btn ' + (opts.danger ? 'cl-btn--danger' : 'cl-btn--primary') + ' cl-btn--sm" data-act="ok">' + esc(opts.confirmText || '确定') + '</button>',
+          '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-act="cancel">' + esc(opts.cancelText || 'Cancel') + '</button>' +
+          '<button type="button" class="cl-btn ' + (opts.danger ? 'cl-btn--danger' : 'cl-btn--primary') + ' cl-btn--sm" data-act="ok">' + esc(opts.confirmText || 'Confirm') + '</button>',
         onClose: function () { if (!answered) resolve(false); },
         onMount: function (el, close) {
           el.querySelector('[data-act="cancel"]').addEventListener('click', function () { answered = true; close(); resolve(false); });
@@ -183,11 +183,11 @@ var INITIAL_FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select
     if (store.currentUser()) return true;
     var target = opts && opts.next !== undefined ? opts.next : currentNext();
     modal({
-      title: '登录后即可继续',
-      bodyHtml: '<p style="margin:0">' + esc(message || '登录后即可参与互动。') + '</p>',
+      title: 'Log in to continue',
+      bodyHtml: '<p style="margin:0">' + esc(message || 'Log in to join the conversation.') + '</p>',
       actionsHtml:
-        '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-act="cancel">再看看</button>' +
-        '<a class="cl-btn cl-btn--primary cl-btn--sm" href="' + loginHref(target) + '">去登录</a>',
+        '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-act="cancel">Not now</button>' +
+        '<a class="cl-btn cl-btn--primary cl-btn--sm" href="' + loginHref(target) + '">Go to login</a>',
       onMount: function (el, close) {
         el.querySelector('[data-act="cancel"]').addEventListener('click', close);
       }

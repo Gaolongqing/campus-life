@@ -50,7 +50,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
     try {
       await store.ready();
     } catch (error) {
-      console.error('[feed] 数据层初始化失败', error);
+      console.error('[feed] data layer initialization failed', error);
       renderFatalError(error);
       return;
     }
@@ -83,7 +83,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
     var now = Date.now();
     if (now - lastStorageToastAt < 3000) return;
     lastStorageToastAt = now;
-    toast('本地数据保存失败，请检查浏览器存储空间或清理站点数据', 'error');
+    toast('Failed to save local data. Check your browser storage or clear site data.', 'error');
   }
 
   function renderFatalError(error) {
@@ -91,16 +91,16 @@ import { getSeenAt, setSeenAt } from './seen.js';
     if (!main) return;
     var corrupt = !!(error && error.code === 'DB_CORRUPT');
     main.innerHTML =
-      '<div class="cl-page-head"><div><h1 class="cl-page-title">首页</h1>' +
-      '<p class="cl-page-sub">数据加载失败</p></div></div>' +
+      '<div class="cl-page-head"><div><h1 class="cl-page-title">Home</h1>' +
+      '<p class="cl-page-sub">Failed to load data</p></div></div>' +
       emptyState({
-        title: corrupt ? '本地数据损坏，无法加载' : '页面初始化失败',
+        title: corrupt ? 'Local data is corrupted and cannot be loaded' : 'Page failed to initialize',
         desc: corrupt
-          ? '浏览器里的荔园圈本地数据已损坏。可以重置演示数据后继续使用（会清空本机上的草稿和登录状态）。'
-          : (error && error.message) || '请刷新页面重试。',
+          ? 'The local Liyuan Circle data in this browser is corrupted. You can reset the demo data to continue (this clears drafts and the login session on this device).'
+          : (error && error.message) || 'Please refresh the page and try again.',
         actionHtml: corrupt
-          ? '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-feed-reset-db>重置演示数据并重试</button>'
-          : '<a class="cl-btn cl-btn--primary cl-btn--sm" href="index.html">刷新页面</a>'
+          ? '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-feed-reset-db>Reset demo data and retry</button>'
+          : '<a class="cl-btn cl-btn--primary cl-btn--sm" href="index.html">Refresh page</a>'
       });
     var resetBtn = main.querySelector('[data-feed-reset-db]');
     if (!resetBtn) return;
@@ -108,7 +108,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
       if (resetBtn.dataset.busy === '1') return;
       resetBtn.dataset.busy = '1';
       resetBtn.setAttribute('aria-disabled', 'true');
-      resetBtn.textContent = '正在重置…';
+      resetBtn.textContent = 'Resetting…';
       var res = await store.resetDemo();
       if (res && res.ok) {
         location.reload();
@@ -116,8 +116,8 @@ import { getSeenAt, setSeenAt } from './seen.js';
       }
       delete resetBtn.dataset.busy;
       resetBtn.removeAttribute('aria-disabled');
-      resetBtn.textContent = '重置演示数据并重试';
-      toast((res && res.error) || '重置失败，请稍后重试', 'error');
+      resetBtn.textContent = 'Reset demo data and retry';
+      toast((res && res.error) || 'Reset failed, please try again later', 'error');
     });
   }
 
@@ -138,10 +138,10 @@ import { getSeenAt, setSeenAt } from './seen.js';
     }
     els.banner.innerHTML =
       '<div class="feed-guest-banner">' +
-        '<div class="feed-guest-text"><strong>欢迎来到荔园圈</strong> — 深大人的校园生活圈。登录后可以点赞、收藏、评论和发布动态。</div>' +
+        '<div class="feed-guest-text"><strong>Welcome to Liyuan Circle</strong> — the campus life community for SZU students. Log in to like, favorite, comment on and publish posts.</div>' +
         '<div class="feed-guest-actions">' +
-          '<a class="cl-btn cl-btn--primary cl-btn--sm" href="login.html">登录</a>' +
-          '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="register.html">注册</a>' +
+          '<a class="cl-btn cl-btn--primary cl-btn--sm" href="login.html">Log in</a>' +
+          '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="register.html">Register</a>' +
         '</div>' +
       '</div>';
   }
@@ -149,7 +149,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
   /* ---------------- 跑马灯 ---------------- */
   function snippet(p) {
     var t = String(p.content || '').replace(/\s+/g, ' ').trim();
-    if (!t) t = '分享了 ' + ((p.images || []).length) + ' 张图片';
+    if (!t) t = 'shared ' + ((p.images || []).length) + ' images';
     if (t.length > 34) t = t.slice(0, 34) + '…';
     return t;
   }
@@ -163,7 +163,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
         ' href="post.html?id=' + encodeURIComponent(p.id) + '">' +
         '<span class="feed-marquee-dot"></span>' +
         (isNew ? '<span class="feed-marquee-newtag">NEW</span>' : '') +
-        '<span>' + esc(author.nickname || '同学') + '：' + esc(snippet(p)) + '</span>' +
+        '<span>' + esc(author.nickname || 'Classmate') + ': ' + esc(snippet(p)) + '</span>' +
       '</a>';
     }).join('');
   }
@@ -180,7 +180,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
     }
     var group = marqueeGroup(top, false);
     var html =
-      '<span class="feed-marquee-label">' + icon('sparkles') + '最新动态</span>' +
+      '<span class="feed-marquee-label">' + icon('sparkles') + 'Latest posts</span>' +
       '<div class="feed-marquee-track">' +
         '<div class="feed-marquee-inner">' +
           '<div class="feed-marquee-group">' + group + '</div>' +
@@ -207,7 +207,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
       renderMarquee((all && all.items) || []);
       return true;
     } catch (e) {
-      if (version === state.marqueeVersion) console.error('[feed] 刷新跑马灯失败', e);
+      if (version === state.marqueeVersion) console.error('[feed] failed to refresh marquee', e);
       return false;
     }
   }
@@ -398,8 +398,8 @@ import { getSeenAt, setSeenAt } from './seen.js';
         });
       }
     } catch (e) {
-      if (version === state.version) console.error('[feed] 加载失败', e);
-      res = { ok: false, error: '加载失败，请稍后重试' };
+      if (version === state.version) console.error('[feed] load failed', e);
+      res = { ok: false, error: 'Failed to load, please try again later' };
     }
     if (version !== state.version) return;
     if (res && res.ok !== false && res.items && res.items.length) {
@@ -413,10 +413,10 @@ import { getSeenAt, setSeenAt } from './seen.js';
       var showErrorState = !snapshot.silent || !state.items.length || els.list.innerHTML.indexOf('cl-skel-card') > -1;
       if (!snapshot.append && showErrorState) {
         state.hasMore = false;
-        replaceList(emptyState({ title: '加载失败', desc: (res && res.error) || '请稍后重试' }));
+        replaceList(emptyState({ title: 'Failed to load', desc: (res && res.error) || 'Please try again later' }));
         syncObserver();
       }
-      toast((res && res.error) || '加载失败，请稍后重试', 'error');
+      toast((res && res.error) || 'Failed to load, please try again later', 'error');
       return;
     }
 
@@ -500,22 +500,22 @@ import { getSeenAt, setSeenAt } from './seen.js';
   function renderEmpty() {
     if (state.scope === 'following') {
       return emptyState({
-        title: '关注列表里还没有新动态',
-        desc: '去发现页看看感兴趣的同学，关注之后 TA 的动态会出现在这里。',
-        actionHtml: '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="discover.html">去发现页逛逛</a>'
+        title: 'No new posts from your Following list',
+        desc: 'Visit Discover to find classmates you like; once you follow them, their posts will show up here.',
+        actionHtml: '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="discover.html">Explore Discover</a>'
       });
     }
     if (state.sort === 'hot') {
       return emptyState({
-        title: '暂时没有动态',
-        desc: '还没有可以参与热度排序的内容。',
-        actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">' + icon('plus') + '发布第一条动态</a>'
+        title: 'No posts yet',
+        desc: 'There is no content to rank by heat yet.',
+        actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">' + icon('plus') + 'Publish your first post</a>'
       });
     }
     return emptyState({
-      title: '还没有动态',
-      desc: '成为第一个分享校园生活的人吧。',
-      actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">' + icon('plus') + '发布第一条动态</a>'
+      title: 'No posts yet',
+      desc: 'Be the first to share your campus life.',
+      actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">' + icon('plus') + 'Publish your first post</a>'
     });
   }
 
@@ -564,7 +564,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
         var scope = btn.getAttribute('data-scope');
         if (!scope || scope === state.scope) return;
         if (scope === 'following' && !store.currentUser()) {
-          requireLogin('登录后才能查看关注动态，关注喜欢的同学即可在这里看到 TA 的更新。');
+          requireLogin('Log in to view the Following feed. Follow classmates you like and their updates will appear here.');
           return;
         }
         state.scope = scope;
@@ -602,7 +602,7 @@ import { getSeenAt, setSeenAt } from './seen.js';
         var btn = e.target.closest('[data-rail-follow]');
         if (!btn || btn.dataset.busy === '1') return;
         if (!store.currentUser()) {
-          requireLogin('登录后才能关注同学。');
+          requireLogin('Log in to follow classmates.');
           return;
         }
         var uid = btn.getAttribute('data-rail-follow');
@@ -611,10 +611,10 @@ import { getSeenAt, setSeenAt } from './seen.js';
         try {
           var r = await store.follow(uid);
           if (!r.ok) {
-            toast(r.error || '关注失败', 'error');
+            toast(r.error || 'Failed to follow', 'error');
             return;
           }
-          toast('已关注，切换到「关注动态」就能看到 TA 的更新', 'success');
+          toast('Followed — switch to Following to see their updates', 'success');
         } finally {
           delete btn.dataset.busy;
           btn.removeAttribute('aria-disabled');
@@ -711,11 +711,11 @@ import { getSeenAt, setSeenAt } from './seen.js';
     if (version !== state.railVersion) return;
     var head =
       '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + icon('flame') + '热门推荐</span>' +
-        '<span class="cl-card-more">按互动热度</span>' +
+        '<span class="cl-card-title-main">' + icon('flame') + 'Hot posts</span>' +
+        '<span class="cl-card-more">By heat</span>' +
       '</div>';
     if (!res || res.ok === false) {
-      el.innerHTML = head + '<div class="feed-rail-empty">' + esc((res && res.error) || '热门推荐加载失败，请稍后重试') + '</div>';
+      el.innerHTML = head + '<div class="feed-rail-empty">' + esc((res && res.error) || 'Failed to load hot posts, please try again later') + '</div>';
       return;
     }
     var items = res.items || [];
@@ -725,10 +725,10 @@ import { getSeenAt, setSeenAt } from './seen.js';
           return '<a class="feed-rank-item" href="post.html?id=' + encodeURIComponent(p.id) + '">' +
             '<span class="feed-rank-no">' + (i + 1) + '</span>' +
             '<span class="feed-rank-text">' + esc(snippet(p)) + '</span>' +
-            '<span class="feed-rank-heat">' + heat + ' 热度</span>' +
+            '<span class="feed-rank-heat">' + heat + ' heat</span>' +
           '</a>';
         }).join('')
-      : '<div class="feed-rail-empty">暂时还没有动态</div>';
+      : '<div class="feed-rail-empty">No posts yet</div>';
     el.innerHTML = head + body;
   }
 
@@ -742,14 +742,14 @@ import { getSeenAt, setSeenAt } from './seen.js';
       ? items.map(function (t) {
           return '<a class="feed-topic-item" href="discover.html?topic=' + encodeURIComponent(t.topic) + '">' +
             '<span class="feed-topic-name">' + esc(t.topic) + '</span>' +
-            '<span class="feed-topic-count">' + t.count + ' 条动态</span>' +
+            '<span class="feed-topic-count">' + t.count + (t.count === 1 ? ' post' : ' posts') + '</span>' +
           '</a>';
         }).join('')
-      : '<div class="feed-rail-empty">还没有话题，发布动态时带上 #话题 试试</div>';
+      : '<div class="feed-rail-empty">No topics yet — add #topics when you publish a post</div>';
     el.innerHTML =
       '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + icon('sparkles') + '热门话题</span>' +
-        '<a class="cl-card-more" href="discover.html">去发现</a>' +
+        '<span class="cl-card-title-main">' + icon('sparkles') + 'Hot topics</span>' +
+        '<a class="cl-card-more" href="discover.html">Explore</a>' +
       '</div>' + body;
   }
 
@@ -762,24 +762,24 @@ import { getSeenAt, setSeenAt } from './seen.js';
     var body = items.length
       ? items.map(function (u) {
           return '<div class="feed-user-item">' +
-            '<a href="user.html?id=' + encodeURIComponent(u.id) + '" aria-label="查看 ' + esc(u.nickname) + ' 的主页">' + avatar(u, 'sm') + '</a>' +
+            '<a href="user.html?id=' + encodeURIComponent(u.id) + '" aria-label="View the profile of ' + esc(u.nickname) + '">' + avatar(u, 'sm') + '</a>' +
             '<a class="feed-user-info" href="user.html?id=' + encodeURIComponent(u.id) + '">' +
               '<div class="feed-user-name">' + esc(u.nickname) + '</div>' +
               '<div class="feed-user-desc">' + esc(u.reason || '') + '</div>' +
             '</a>' +
-            '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-rail-follow="' + esc(u.id) + '">+ 关注</button>' +
+            '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-rail-follow="' + esc(u.id) + '">+ Follow</button>' +
           '</div>';
         }).join('')
-      : '<div class="feed-rail-empty">已经关注了所有推荐的同学</div>';
+      : '<div class="feed-rail-empty">You already follow all suggested classmates</div>';
     el.innerHTML =
       '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + icon('users') + '推荐关注</span>' +
+        '<span class="cl-card-title-main">' + icon('users') + 'Suggested follows</span>' +
       '</div>' + body;
   }
 
   /* ---------------- 启动 ---------------- */
   function boot() {
-    init().catch(function (e) { console.error('[feed] 初始化失败', e); });
+    init().catch(function (e) { console.error('[feed] initialization failed', e); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
