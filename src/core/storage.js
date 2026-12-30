@@ -51,7 +51,7 @@ export function sessionRemove(key) {
 /* ---------------- IndexedDB 适配器 ---------------- */
 function openIdb(indexedDBImpl, dbName) {
   return new Promise(function (resolve, reject) {
-    if (!indexedDBImpl) { reject(new Error('当前环境不支持 IndexedDB')); return; }
+    if (!indexedDBImpl) { reject(new Error('IndexedDB is not supported in this environment')); return; }
     let req;
     try {
       req = indexedDBImpl.open(dbName, DB_VERSION);
@@ -64,8 +64,8 @@ function openIdb(indexedDBImpl, dbName) {
       if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
     };
     req.onsuccess = function () { resolve(req.result); };
-    req.onerror = function () { reject(req.error || new Error('IndexedDB 打开失败')); };
-    req.onblocked = function () { reject(new Error('IndexedDB 被其他页面占用')); };
+    req.onerror = function () { reject(req.error || new Error('Failed to open IndexedDB')); };
+    req.onblocked = function () { reject(new Error('IndexedDB is in use by another page')); };
   });
 }
 
@@ -100,7 +100,7 @@ export function createIndexedDbAdapter(opts) {
           const tx = db.transaction(DB_STORE, 'readonly');
           const req = tx.objectStore(DB_STORE).get(key);
           req.onsuccess = function () { resolve(req.result == null ? null : req.result); };
-          req.onerror = function () { reject(req.error || new Error('IndexedDB 读取失败')); };
+          req.onerror = function () { reject(req.error || new Error('Failed to read from IndexedDB')); };
         });
       });
     },
@@ -124,7 +124,7 @@ export function createIndexedDbAdapter(opts) {
                 const existing = req.result;
                 const revision = (existing && existing.meta && existing.meta.revision) || 0;
                 if (revision !== expectedRevision) {
-                  const error = new Error('数据库版本冲突，请基于最新数据重试');
+                  const error = new Error('Database version conflict, please retry with the latest data');
                   error.code = 'REV_CONFLICT';
                   try { tx.abort(); } catch (e) { /* ignore */ }
                   rejectOnce(error);
@@ -132,7 +132,7 @@ export function createIndexedDbAdapter(opts) {
                 }
                 objectStore.put(data, key);
               };
-              req.onerror = function () { rejectOnce(req.error || new Error('IndexedDB 版本检查失败')); };
+              req.onerror = function () { rejectOnce(req.error || new Error('IndexedDB version check failed')); };
             } else {
               objectStore.put(data, key);
             }
@@ -141,8 +141,8 @@ export function createIndexedDbAdapter(opts) {
             return;
           }
           tx.oncomplete = function () { settled = true; resolve(true); };
-          tx.onerror = function () { rejectOnce(tx.error || new Error('IndexedDB 写入失败')); };
-          tx.onabort = function () { rejectOnce(tx.error || new Error('IndexedDB 写入被中止')); };
+          tx.onerror = function () { rejectOnce(tx.error || new Error('Failed to write to IndexedDB')); };
+          tx.onabort = function () { rejectOnce(tx.error || new Error('IndexedDB write was aborted')); };
         });
       });
     },
@@ -152,7 +152,7 @@ export function createIndexedDbAdapter(opts) {
           const tx = db.transaction(DB_STORE, 'readwrite');
           tx.objectStore(DB_STORE).delete(key);
           tx.oncomplete = function () { resolve(true); };
-          tx.onerror = function () { reject(tx.error || new Error('IndexedDB 清理失败')); };
+          tx.onerror = function () { reject(tx.error || new Error('Failed to clear IndexedDB')); };
         });
       });
     },
@@ -174,7 +174,7 @@ export function createLocalDbAdapter(opts) {
       const raw = localGet(key);
       if (raw === null || raw === '') return Promise.resolve(null);
       try { return Promise.resolve(JSON.parse(raw)); } catch (e) {
-        const error = new Error('本地数据库已损坏，请重置演示数据或联系管理员');
+        const error = new Error('Local data is corrupted. Please reset the demo data or contact an administrator.');
         error.code = 'DB_CORRUPT';
         error.cause = e;
         return Promise.reject(error);
@@ -187,25 +187,25 @@ export function createLocalDbAdapter(opts) {
         if (raw !== null && raw !== '') {
           let existing;
           try { existing = JSON.parse(raw); } catch (e) {
-            const error = new Error('本地数据库已损坏，请重置演示数据或联系管理员');
+            const error = new Error('Local data is corrupted. Please reset the demo data or contact an administrator.');
             error.code = 'DB_CORRUPT';
             error.cause = e;
             return Promise.reject(error);
           }
           const revision = (existing && existing.meta && existing.meta.revision) || 0;
           if (revision !== expectedRevision) {
-            const error = new Error('数据库版本冲突，请基于最新数据重试');
+            const error = new Error('Database version conflict, please retry with the latest data');
             error.code = 'REV_CONFLICT';
             return Promise.reject(error);
           }
         } else if (expectedRevision !== 0) {
-          const error = new Error('数据库版本冲突，请基于最新数据重试');
+          const error = new Error('Database version conflict, please retry with the latest data');
           error.code = 'REV_CONFLICT';
           return Promise.reject(error);
         }
       }
       if (localSet(key, JSON.stringify(data))) return Promise.resolve(true);
-      return Promise.reject(new Error('localStorage 写入失败（可能超出容量）'));
+      return Promise.reject(new Error('Failed to write to localStorage (storage may be full)'));
     },
     clear: function () { localRemove(key); return Promise.resolve(true); }
   };

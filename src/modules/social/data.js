@@ -15,12 +15,12 @@ function getUser(id) { return publicUser(findUserIn(loadDb(), id)); }
 async function follow(targetId) {
   try {
     return await mutate(function (db, ctx) {
-      if (typeof targetId !== 'string' || !targetId.trim()) return fail('缺少关注目标');
+      if (typeof targetId !== 'string' || !targetId.trim()) return fail('Missing follow target');
       const cleanTargetId = targetId.trim();
       const me = currentUserRaw(db);
-      if (!me) return fail('登录后才能关注');
-      if (cleanTargetId === me.id) return fail('不能关注自己');
-      if (!findUserIn(db, cleanTargetId)) return fail('用户不存在');
+      if (!me) return fail('Log in to follow');
+      if (cleanTargetId === me.id) return fail('You cannot follow yourself');
+      if (!findUserIn(db, cleanTargetId)) return fail('User not found');
       if (!isFollowRow(db, me.id, cleanTargetId)) {
         db.follows.push({ followerId: me.id, followeeId: cleanTargetId, createdAt: now() });
         return ok({ following: true });
@@ -29,17 +29,17 @@ async function follow(targetId) {
       return ok({ following: true });
     }, { reason: 'follow' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 
 async function unfollow(targetId) {
   try {
     return await mutate(function (db, ctx) {
-      if (typeof targetId !== 'string' || !targetId.trim()) return fail('缺少关注目标');
+      if (typeof targetId !== 'string' || !targetId.trim()) return fail('Missing follow target');
       const cleanTargetId = targetId.trim();
       const me = currentUserRaw(db);
-      if (!me) return fail('请先登录');
+      if (!me) return fail('Please log in first');
       const next = db.follows.filter(function (f) { return !(f.followerId === me.id && f.followeeId === cleanTargetId); });
       if (next.length === db.follows.length) {
         ctx.skipCommit();
@@ -49,7 +49,7 @@ async function unfollow(targetId) {
       return ok({ following: false });
     }, { reason: 'unfollow' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 
@@ -162,12 +162,12 @@ async function getRecommendedUsers(limit) {
     user.followerCount = followerCount[candidate.user.id] || 0;
     user.commonTags = candidate.commonTags;
     user.reason = candidate.commonTags.length > 0
-      ? ('共同兴趣：' + candidate.commonTags.slice(0, 2).join(' · '))
+      ? ('Common interest: ' + candidate.commonTags.slice(0, 2).join(' · '))
       : candidate.mutual > 0
-        ? (candidate.mutual + ' 位共同关注')
+        ? (candidate.mutual + ' mutual follows')
         : user.followerCount > 0
-          ? (user.followerCount + ' 人关注')
-          : '新加入荔园圈';
+          ? (user.followerCount + ' followers')
+          : 'New to Liyuan Circle';
     return user;
   });
   return ok({ items: items });
@@ -181,7 +181,7 @@ function touchVisit() {
   let committed = false;
   mutate(function (db) {
     const user = findUserIn(db, userId);
-    if (!user) return fail('用户不存在');
+    if (!user) return fail('User not found');
     user.visitCount = (user.visitCount || 0) + 1;
     return ok();
   }, {
@@ -197,9 +197,9 @@ function touchVisit() {
 async function visitUser(targetId) {
   try {
     return await mutate(function (db, ctx) {
-      if (typeof targetId !== 'string' || !targetId.trim()) return fail('缺少被访问用户 ID');
+      if (typeof targetId !== 'string' || !targetId.trim()) return fail('Missing target user ID');
       const target = findUserIn(db, targetId.trim());
-      if (!target) return fail('用户不存在');
+      if (!target) return fail('User not found');
       const me = currentUserRaw(db);
       if (me && me.id === target.id) {
         ctx.skipCommit();
@@ -209,7 +209,7 @@ async function visitUser(targetId) {
       return ok({ visitCount: target.visitCount });
     }, { silent: true, reason: 'visit-user' });
   } catch {
-    return fail('保存失败，请稍后重试');
+    return fail('Save failed, please try again later');
   }
 }
 

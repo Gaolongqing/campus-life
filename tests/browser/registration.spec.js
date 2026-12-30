@@ -17,7 +17,7 @@ test('注册标签真实键入接受 12 个 Emoji、拒绝 13 个且不按 UTF-1
 
   await input.pressSequentially(thirteen);
   await input.press('Enter');
-  await expect(page.locator('#tags-error')).toHaveText('单个标签不超过 12 个字符');
+  await expect(page.locator('#tags-error')).toHaveText('Each tag must be at most 12 characters');
   await expect(page.locator('#tags-error')).toBeVisible();
   await expect(page.locator('#selected-tags .auth-tag')).toHaveCount(1);
   expect(await input.evaluate(element => Array.from(element.value).length)).toBe(13);
@@ -38,11 +38,11 @@ test('注册页分隔符多标签与真实入库一致', async ({ page }) => {
   await expect(page.locator('#selected-tags .auth-tag span')).toHaveText(['#摄影', '#Citywalk', '#读书', '#音乐', '#电影']);
 
   await page.locator('#register-submit').click();
-  await expect(page.locator('#reg-agree-error')).toHaveText('请先阅读并同意《用户协议》和《隐私说明》');
+  await expect(page.locator('#reg-agree-error')).toHaveText('Please read and agree to the User Agreement and Privacy Notice first');
   await expect(page.locator('#reg-agree-error')).toBeVisible();
 
   await page.locator('[data-agreement="user"]').click();
-  await expect(page.locator('.cl-modal-title')).toHaveText('用户协议');
+  await expect(page.locator('.cl-modal-title')).toHaveText('User Agreement');
   await page.locator('#agree-accept').click();
   await expect(page.locator('#reg-agree')).toBeChecked();
   await expect(page.locator('#reg-agree-error')).toBeHidden();
@@ -77,13 +77,13 @@ test('头像裁剪确认后可重新裁剪，移除后入口隐藏', async ({ pa
 test('登录页可查看用户协议与隐私说明弹窗', async ({ page }) => {
   await openStorePage(page, '/login.html');
   await page.locator('#login-form [data-agreement="user"]').click();
-  await expect(page.locator('.cl-modal-title')).toHaveText('用户协议');
-  await expect(page.locator('#agree-accept')).toHaveText('我知道了');
+  await expect(page.locator('.cl-modal-title')).toHaveText('User Agreement');
+  await expect(page.locator('#agree-accept')).toHaveText('Got it');
   await page.locator('#agree-accept').click();
   await expect(page.locator('.cl-modal-title')).toHaveCount(0);
 
   await page.locator('#login-form [data-agreement="privacy"]').click();
-  await expect(page.locator('.cl-modal-title')).toHaveText('隐私说明');
+  await expect(page.locator('.cl-modal-title')).toHaveText('Privacy Notice');
   await page.locator('#agree-accept').click();
   await expect(page.locator('.cl-modal-title')).toHaveCount(0);
 });

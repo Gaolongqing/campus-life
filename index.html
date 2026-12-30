@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 —— 深大人的校园生活交友平台：分享动态、发现同好、记录校园生活。">
-  <title>荔园圈 · 校园生活圈</title>
+  <meta name="description" content="Liyuan Circle — a campus life and friend-making platform for SZU students: share posts, find kindred spirits and record campus life.">
+  <title>Liyuan Circle · Campus life community</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <!-- 防主题闪烁（FOUC）：在样式加载前同步读取主题偏好 -->
   <script>
@@ -22,10 +22,10 @@
   <link rel="stylesheet" href="/src/modules/feed/feed.css">
 </head>
 <body data-page="home">
-  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+  <a class="cl-skip-link" href="#cl-main">Skip to main content</a>
 
   <div class="cl-app">
-    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="Sidebar navigation"></aside>
 
     <div class="cl-app-body">
       <header id="cl-topbar" class="cl-topbar"></header>
@@ -33,20 +33,20 @@
       <main id="cl-main" class="cl-main cl-main--home">
         <div class="cl-home-grid">
           <!-- 主列：时间流 -->
-          <section class="cl-feed-col" aria-label="动态时间流">
+          <section class="cl-feed-col" aria-label="Post feed">
             <div id="feed-guest-banner"></div>
             <div id="feed-marquee" class="feed-marquee" aria-live="polite"></div>
 
             <div class="feed-toolbar">
-              <div class="cl-tabs" id="feed-tabs" role="tablist" aria-label="动态范围">
-                <button class="cl-tab is-active" type="button" role="tab" aria-selected="true" data-scope="all">全站动态</button>
-                <button class="cl-tab" type="button" role="tab" aria-selected="false" data-scope="following">关注动态</button>
+              <div class="cl-tabs" id="feed-tabs" role="tablist" aria-label="Post scope">
+                <button class="cl-tab is-active" type="button" role="tab" aria-selected="true" data-scope="all">All posts</button>
+                <button class="cl-tab" type="button" role="tab" aria-selected="false" data-scope="following">Following</button>
               </div>
               <label>
-                <span class="cl-sr-only">排序方式</span>
-                <select id="feed-sort" class="cl-select" aria-label="排序方式">
-                  <option value="latest">最新发布</option>
-                  <option value="hot">最热优先</option>
+                <span class="cl-sr-only">Sort by</span>
+                <select id="feed-sort" class="cl-select" aria-label="Sort by">
+                  <option value="latest">Latest</option>
+                  <option value="hot">Hottest first</option>
                 </select>
               </label>
             </div>
@@ -54,21 +54,21 @@
             <div id="feed-list" class="cl-feed-list"></div>
             <div id="feed-loader" class="feed-loader" hidden><span class="feed-loader-dot" aria-hidden="true"></span></div>
             <div id="feed-sentinel" class="feed-sentinel" aria-hidden="true"></div>
-            <div id="feed-end" class="feed-end" hidden>已经到底啦，<a href="publish.html">去发布一条新动态吧</a></div>
+            <div id="feed-end" class="feed-end" hidden>You have reached the end. <a href="publish.html">Publish a new post</a></div>
           </section>
 
           <!-- 右栏：发现与推荐 -->
-          <aside class="cl-rail cl-home-rail" aria-label="发现与推荐">
-            <section class="cl-card" id="rail-checkin" aria-label="每日签到"></section>
-            <section class="cl-card" id="rail-hot" aria-label="热门推荐"></section>
-            <section class="cl-card" id="rail-topics" aria-label="热门话题"></section>
-            <section class="cl-card" id="rail-users" aria-label="推荐关注"></section>
+          <aside class="cl-rail cl-home-rail" aria-label="Discover and recommendations">
+            <section class="cl-card" id="rail-checkin" aria-label="Daily check-in"></section>
+            <section class="cl-card" id="rail-hot" aria-label="Hot recommendations"></section>
+            <section class="cl-card" id="rail-topics" aria-label="Hot topics"></section>
+            <section class="cl-card" id="rail-users" aria-label="Suggested follows"></section>
           </aside>
         </div>
       </main>
     </div>
 
-    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <div id="cl-overlays"></div>

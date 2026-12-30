@@ -14,14 +14,14 @@ import { emptyState } from './post-card.js';
 /* ---------------- 壳层渲染 ---------------- */
   function navItems(me) {
     var items = [
-      { key: 'home', href: 'index.html', icon: 'home', label: '首页' },
-      { key: 'discover', href: 'discover.html', icon: 'compass', label: '发现' },
-      { key: 'publish', href: 'publish.html', icon: 'plus', label: '发布' },
-      { key: 'profile', href: 'profile.html', icon: 'user', label: '我的主页' },
-      { key: 'favorites', href: 'profile.html?tab=favorites', icon: 'bookmark', label: '我的收藏' }
+      { key: 'home', href: 'index.html', icon: 'home', label: 'Home' },
+      { key: 'discover', href: 'discover.html', icon: 'compass', label: 'Discover' },
+      { key: 'publish', href: 'publish.html', icon: 'plus', label: 'Publish' },
+      { key: 'profile', href: 'profile.html', icon: 'user', label: 'My profile' },
+      { key: 'favorites', href: 'profile.html?tab=favorites', icon: 'bookmark', label: 'My favorites' }
     ];
     if (me && me.role === 'admin') {
-      items.push({ key: 'admin', href: 'admin.html', icon: 'shield', label: '管理后台' });
+      items.push({ key: 'admin', href: 'admin.html', icon: 'shield', label: 'Admin Console' });
     }
     return items;
   }
@@ -35,15 +35,15 @@ import { emptyState } from './post-card.js';
     }).join('');
     var registerHref = next && next !== 'index.html' ? 'register.html?next=' + encodeURIComponent(next) : 'register.html';
     var foot = me
-      ? '<a class="cl-side-user" href="profile.html" title="' + esc(me.nickname) + '" aria-label="我的主页（' + esc(me.nickname) + '）">' + avatar(me, 'sm') +
+      ? '<a class="cl-side-user" href="profile.html" title="' + esc(me.nickname) + '" aria-label="My profile (' + esc(me.nickname) + ')">' + avatar(me, 'sm') +
           '<span class="cl-side-user-info"><span class="cl-side-user-name">' + esc(me.nickname) + '</span>' +
-          '<span class="cl-side-user-role">' + (me.role === 'admin' ? '管理员' : '学号 ' + esc(me.studentId)) + '</span></span></a>'
-      : '<div class="cl-side-auth"><a class="cl-btn cl-btn--ghost cl-btn--sm" href="' + loginHref(next) + '" title="登录" aria-label="登录">' + icon('user') + '<span class="cl-side-auth-label">登录</span></a><a class="cl-btn cl-btn--ink cl-btn--sm" href="' + registerHref + '" title="注册" aria-label="注册">' + icon('plus') + '<span class="cl-side-auth-label">注册</span></a></div>';
+          '<span class="cl-side-user-role">' + (me.role === 'admin' ? 'Administrator' : 'Student ID ' + esc(me.studentId)) + '</span></span></a>'
+      : '<div class="cl-side-auth"><a class="cl-btn cl-btn--ghost cl-btn--sm" href="' + loginHref(next) + '" title="Log in" aria-label="Log in">' + icon('user') + '<span class="cl-side-auth-label">Log in</span></a><a class="cl-btn cl-btn--ink cl-btn--sm" href="' + registerHref + '" title="Register" aria-label="Register">' + icon('plus') + '<span class="cl-side-auth-label">Register</span></a></div>';
     return '' +
-      '<a class="cl-brand" href="index.html" aria-label="荔园圈首页">' +
-        '<img class="cl-brand-logo" src="assets/logo.svg" alt=""><span class="cl-brand-name">荔园圈</span>' +
+      '<a class="cl-brand" href="index.html" aria-label="Liyuan Circle home">' +
+        '<img class="cl-brand-logo" src="assets/logo.svg" alt=""><span class="cl-brand-name">Liyuan Circle</span>' +
       '</a>' +
-      '<nav class="cl-nav" aria-label="主导航">' + links + '</nav>' +
+      '<nav class="cl-nav" aria-label="Main navigation">' + links + '</nav>' +
       '<div class="cl-sidebar-foot">' +
         '<button type="button" class="cl-theme-btn" data-action="theme-cycle"><span class="cl-ic" data-theme-icon></span><span data-theme-label></span></button>' +
         foot +
@@ -53,16 +53,16 @@ import { emptyState } from './post-card.js';
   function renderUserMenu(me) {
     return '' +
       '<div class="cl-menu-wrap">' +
-        '<button type="button" class="cl-avatar-btn" data-action="toggle-menu" aria-haspopup="true" aria-expanded="false" aria-controls="cl-user-menu" aria-label="用户菜单">' + avatar(me, 'md') + '</button>' +
+        '<button type="button" class="cl-avatar-btn" data-action="toggle-menu" aria-haspopup="true" aria-expanded="false" aria-controls="cl-user-menu" aria-label="User menu">' + avatar(me, 'md') + '</button>' +
         '<div class="cl-menu" id="cl-user-menu">' +
           '<div class="cl-menu-user"><div class="cl-menu-user-name">' + esc(me.nickname) + '</div>' +
-          '<div class="cl-menu-user-id">' + (me.role === 'admin' ? '管理员' : '学号 ' + esc(me.studentId)) + '</div></div>' +
+          '<div class="cl-menu-user-id">' + (me.role === 'admin' ? 'Administrator' : 'Student ID ' + esc(me.studentId)) + '</div></div>' +
           '<div class="cl-menu-sep"></div>' +
-          '<a class="cl-menu-item" href="profile.html">' + icon('user') + '我的主页</a>' +
-          '<a class="cl-menu-item" href="profile.html?tab=favorites">' + icon('bookmark') + '我的收藏</a>' +
-          (me.role === 'admin' ? '<a class="cl-menu-item" href="admin.html">' + icon('shield') + '管理后台</a>' : '') +
+          '<a class="cl-menu-item" href="profile.html">' + icon('user') + 'My profile</a>' +
+          '<a class="cl-menu-item" href="profile.html?tab=favorites">' + icon('bookmark') + 'My favorites</a>' +
+          (me.role === 'admin' ? '<a class="cl-menu-item" href="admin.html">' + icon('shield') + 'Admin Console</a>' : '') +
           '<div class="cl-menu-sep"></div>' +
-          '<button type="button" class="cl-menu-item cl-menu-item--danger" data-action="logout">' + icon('logout') + '退出登录</button>' +
+          '<button type="button" class="cl-menu-item cl-menu-item--danger" data-action="logout">' + icon('logout') + 'Log out</button>' +
         '</div>' +
       '</div>';
   }
@@ -70,29 +70,29 @@ import { emptyState } from './post-card.js';
   function renderTopbar(me, next) {
     var registerHref = next && next !== 'index.html' ? 'register.html?next=' + encodeURIComponent(next) : 'register.html';
     return '' +
-      '<a class="cl-brand cl-topbar-brand" href="index.html" aria-label="荔园圈首页">' +
-        '<img class="cl-brand-logo" src="assets/logo.svg" alt=""><span class="cl-brand-name">荔园圈</span>' +
+      '<a class="cl-brand cl-topbar-brand" href="index.html" aria-label="Liyuan Circle home">' +
+        '<img class="cl-brand-logo" src="assets/logo.svg" alt=""><span class="cl-brand-name">Liyuan Circle</span>' +
       '</a>' +
       '<form class="cl-search" role="search" action="discover.html" method="get">' +
         icon('search') +
-        '<input type="search" name="q" placeholder="搜索动态、话题或同学…" aria-label="站内搜索" autocomplete="off">' +
+        '<input type="search" name="q" placeholder="Search posts, topics or classmates…" aria-label="Search the site" autocomplete="off">' +
       '</form>' +
       '<div class="cl-topbar-actions">' +
-        '<a class="cl-btn cl-btn--primary cl-btn--sm cl-topbar-publish" href="publish.html" aria-label="发布动态">' + icon('plus') + '<span class="cl-topbar-publish-text">发布</span></a>' +
+        '<a class="cl-btn cl-btn--primary cl-btn--sm cl-topbar-publish" href="publish.html" aria-label="Publish a post">' + icon('plus') + '<span class="cl-topbar-publish-text">Publish</span></a>' +
         '<button type="button" class="cl-icon-btn cl-topbar-theme" data-action="theme-cycle"><span class="cl-ic" data-theme-icon></span></button>' +
         (me
           ? renderUserMenu(me)
-          : '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="' + loginHref(next) + '">登录</a><a class="cl-btn cl-btn--ink cl-btn--sm cl-topbar-register" href="' + registerHref + '">注册</a>') +
+          : '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="' + loginHref(next) + '">Log in</a><a class="cl-btn cl-btn--ink cl-btn--sm cl-topbar-register" href="' + registerHref + '">Register</a>') +
       '</div>';
   }
 
   function renderBottomNav(me, active) {
     var profileActive = active === 'profile' || active === 'favorites';
     return '' +
-      '<a class="cl-bottomnav-item' + (active === 'home' ? ' is-active' : '') + '" href="index.html"' + (active === 'home' ? ' aria-current="page"' : '') + '>' + icon('home') + '<span>首页</span></a>' +
-      '<a class="cl-bottomnav-item' + (active === 'discover' ? ' is-active' : '') + '" href="discover.html"' + (active === 'discover' ? ' aria-current="page"' : '') + '>' + icon('compass') + '<span>发现</span></a>' +
-      '<a class="cl-bottomnav-item cl-bottomnav-publish' + (active === 'publish' ? ' is-active' : '') + '" href="publish.html" aria-label="发布动态"' + (active === 'publish' ? ' aria-current="page"' : '') + '>' + icon('plus') + '<span>发布</span></a>' +
-      '<a class="cl-bottomnav-item' + (profileActive ? ' is-active' : '') + '" href="' + (me ? 'profile.html' : loginHref('profile.html')) + '"' + (profileActive ? ' aria-current="page"' : '') + '>' + icon('user') + '<span>我的</span></a>';
+      '<a class="cl-bottomnav-item' + (active === 'home' ? ' is-active' : '') + '" href="index.html"' + (active === 'home' ? ' aria-current="page"' : '') + '>' + icon('home') + '<span>Home</span></a>' +
+      '<a class="cl-bottomnav-item' + (active === 'discover' ? ' is-active' : '') + '" href="discover.html"' + (active === 'discover' ? ' aria-current="page"' : '') + '>' + icon('compass') + '<span>Discover</span></a>' +
+      '<a class="cl-bottomnav-item cl-bottomnav-publish' + (active === 'publish' ? ' is-active' : '') + '" href="publish.html" aria-label="Publish a post"' + (active === 'publish' ? ' aria-current="page"' : '') + '>' + icon('plus') + '<span>Publish</span></a>' +
+      '<a class="cl-bottomnav-item' + (profileActive ? ' is-active' : '') + '" href="' + (me ? 'profile.html' : loginHref('profile.html')) + '"' + (profileActive ? ' aria-current="page"' : '') + '>' + icon('user') + '<span>Me</span></a>';
   }
 
   function defaultAccess(page) {
@@ -240,7 +240,7 @@ import { emptyState } from './post-card.js';
     if (state.access === 'authenticated') {
       if (state.page !== 'profile' && hasDirtyMainInput()) {
         redrawShellUser(nextUser);
-        toast('登录状态已在其他页面变更，请先保存草稿或重新登录', 'error', 4000);
+        toast('Your login status changed in another tab. Save your draft or log in again first.', 'error', 4000);
       } else if (!nextUser) {
         location.replace(loginHref(currentNext()));
       } else {
@@ -250,7 +250,7 @@ import { emptyState } from './post-card.js';
     }
     if (hasDirtyMainInput()) {
       redrawShellUser(nextUser);
-      toast('登录状态已在其他页面变更，请注意核对当前账号', '', 3600);
+      toast('Your login status changed in another tab. Please check the current account.', '', 3600);
     } else {
       location.reload();
     }
@@ -306,12 +306,12 @@ import { emptyState } from './post-card.js';
     if (adminDenied) {
       var main = document.getElementById('cl-main');
       if (main) {
-        main.innerHTML = '<div class="cl-page-head"><div><h1 class="cl-page-title">管理后台</h1>' +
-          '<p class="cl-page-sub">仅管理员可访问管理后台</p></div></div>' +
+        main.innerHTML = '<div class="cl-page-head"><div><h1 class="cl-page-title">Admin Console</h1>' +
+          '<p class="cl-page-sub">Only administrators can access the Admin Console</p></div></div>' +
           emptyState({
-            title: '无访问权限',
-            desc: '仅管理员可访问管理后台。',
-            actionHtml: '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">返回首页</a>'
+            title: 'No access',
+            desc: 'Only administrators can access the Admin Console.',
+            actionHtml: '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">Back to home</a>'
           });
       }
     }
@@ -397,7 +397,7 @@ import { emptyState } from './post-card.js';
       if (publishLink && publishLink.closest('#cl-topbar, #cl-sidebar, #cl-bottomnav') && !store.currentUser()) {
         e.preventDefault();
         closeAllMenus();
-        requireLogin('登录后即可发布图文动态。', { next: 'publish.html' });
+        requireLogin('Log in to publish image and text posts.', { next: 'publish.html' });
         return;
       }
 
@@ -427,7 +427,7 @@ import { emptyState } from './post-card.js';
         if (!lockAction(btn)) return;
         try {
           closeAllMenus();
-          var yes = await confirmDialog({ title: '退出登录？', message: '退出后将以游客身份继续浏览，随时可以重新登录。', confirmText: '退出登录', danger: true });
+          var yes = await confirmDialog({ title: 'Log out?', message: 'You will continue browsing as a guest and can log in again at any time.', confirmText: 'Log out', danger: true });
           if (!yes) return;
           if (_shellSync) _shellSync.suspend = true;
           try {
@@ -438,7 +438,7 @@ import { emptyState } from './post-card.js';
           }
           closeAllModals();
           closeAllMenus();
-          toast('已退出登录', 'success');
+          toast('Logged out', 'success');
           var page = (_shellSync && _shellSync.page) || document.body.getAttribute('data-page');
           var access = _shellSync && _shellSync.access;
           var isProtected = access === 'authenticated' || access === 'admin' || page === 'publish' || page === 'profile' || page === 'admin';
@@ -455,9 +455,9 @@ import { emptyState } from './post-card.js';
       if (action === 'like') {
         if (!lockAction(btn)) return;
         try {
-          if (!requireLogin('登录后才能点赞喜欢的内容。')) return;
+          if (!requireLogin('Log in to like posts you enjoy.')) return;
           var res = await store.toggleLike(id);
-          if (!res.ok) { toast(res.error || '操作失败', 'error'); return; }
+          if (!res.ok) { toast(res.error || 'Something went wrong', 'error'); return; }
           if (res.liked) bumpLike(id);
           else finishLikeBump(id);
         } finally {
@@ -469,10 +469,10 @@ import { emptyState } from './post-card.js';
       if (action === 'favorite') {
         if (!lockAction(btn)) return;
         try {
-          if (!requireLogin('登录后才能收藏喜欢的动态。')) return;
+          if (!requireLogin('Log in to favorite posts you like.')) return;
           var fres = await store.toggleFavorite(id);
-          if (!fres.ok) { toast(fres.error || '操作失败', 'error'); return; }
-          toast(fres.favorited ? '已收藏，可在「我的收藏」查看' : '已取消收藏', fres.favorited ? 'success' : '');
+          if (!fres.ok) { toast(fres.error || 'Something went wrong', 'error'); return; }
+          toast(fres.favorited ? 'Added to favorites — view it in My favorites' : 'Removed from favorites', fres.favorited ? 'success' : '');
         } finally {
           unlockAction(btn);
         }
@@ -482,10 +482,10 @@ import { emptyState } from './post-card.js';
       if (action === 'repost') {
         if (!lockAction(btn)) return;
         try {
-          if (!requireLogin('登录后才能转发动态。')) return;
+          if (!requireLogin('Log in to repost posts.')) return;
           var rres = await store.repost(id);
-          if (!rres.ok) { toast(rres.error || '操作失败', 'error'); return; }
-          toast(rres.reposted ? '已转发这条动态' : '已取消转发', rres.reposted ? 'success' : '');
+          if (!rres.ok) { toast(rres.error || 'Something went wrong', 'error'); return; }
+          toast(rres.reposted ? 'Reposted' : 'Repost removed', rres.reposted ? 'success' : '');
         } finally {
           unlockAction(btn);
         }
@@ -495,12 +495,12 @@ import { emptyState } from './post-card.js';
       if (action === 'delete-post') {
         if (!lockAction(btn)) return;
         try {
-          if (!requireLogin('请先登录')) return;
-          var okDel = await confirmDialog({ title: '删除这条动态？', message: '删除后无法恢复，相关的评论、点赞和收藏也会一并消失。', confirmText: '删除', danger: true });
+          if (!requireLogin('Please log in first')) return;
+          var okDel = await confirmDialog({ title: 'Delete this post?', message: 'This cannot be undone. Its comments, likes and favorites will be removed as well.', confirmText: 'Delete', danger: true });
           if (!okDel) return;
           var dres = await store.deletePost(id);
-          if (!dres.ok) { toast(dres.error || '删除失败', 'error'); return; }
-          toast('动态已删除', 'success');
+          if (!dres.ok) { toast(dres.error || 'Failed to delete', 'error'); return; }
+          toast('Post deleted', 'success');
         } finally {
           unlockAction(btn);
         }

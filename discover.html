@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 发现校园动态、热门话题、每日签到与兴趣推荐">
-  <title>发现 · 荔园圈</title>
+  <meta name="description" content="Liyuan Circle · Discover campus posts, hot topics, daily check-in and interest-based recommendations">
+  <title>Discover · Liyuan Circle</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
     (function () {
@@ -21,27 +21,27 @@
   <link rel="stylesheet" href="/src/modules/discover-admin/discover.css">
 </head>
 <body data-page="discover">
-  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+  <a class="cl-skip-link" href="#cl-main">Skip to main content</a>
 
   <div class="cl-app">
-    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="Sidebar navigation"></aside>
     <div class="cl-app-body">
       <header id="cl-topbar" class="cl-topbar"></header>
       <main id="cl-main" class="cl-main">
         <div class="disc-layout">
           <div class="cl-page-head">
             <div>
-              <h1 class="cl-page-title">发现</h1>
-              <p class="cl-page-sub">搜索全站动态与同学，探索热门话题，每日签到领连续记录</p>
+              <h1 class="cl-page-title">Discover</h1>
+              <p class="cl-page-sub">Search posts and classmates, explore hot topics, and check in every day to build your streak</p>
             </div>
             <div class="disc-head-actions">
-              <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">返回首页</a>
+              <a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">Back to home</a>
             </div>
           </div>
 
           <div class="disc-grid">
             <div class="disc-main-col">
-              <section class="cl-card disc-search-card" aria-label="搜索与话题筛选">
+              <section class="cl-card disc-search-card" aria-label="Search and topic filter">
                 <form class="disc-search-form" id="disc-search-form" role="search">
                   <div class="disc-search-box">
                     <span class="disc-search-icon" id="disc-search-icon" aria-hidden="true"></span>
@@ -51,19 +51,19 @@
                       class="disc-search-input"
                       name="q"
                       maxlength="80"
-                      placeholder="搜索动态正文、#话题或同学昵称…"
-                      aria-label="发现页搜索"
+                      placeholder="Search post text, #topics or nicknames…"
+                      aria-label="Search on Discover"
                       autocomplete="off"
                     >
-                    <button type="button" id="disc-search-clear" class="cl-icon-btn disc-search-clear" aria-label="清空搜索词" hidden></button>
+                    <button type="button" id="disc-search-clear" class="cl-icon-btn disc-search-clear" aria-label="Clear search text" hidden></button>
                   </div>
-                  <button type="submit" class="cl-btn cl-btn--primary disc-search-submit">搜索</button>
+                  <button type="submit" class="cl-btn cl-btn--primary disc-search-submit">Search</button>
                 </form>
 
-                <div class="disc-topics-bar" aria-label="热门话题">
+                <div class="disc-topics-bar" aria-label="Hot topics">
                   <div class="disc-topics-head">
-                    <span class="disc-topics-label" id="disc-topics-label">热门话题</span>
-                    <button type="button" class="cl-link disc-reset-link" id="disc-clear-all" hidden>清空筛选</button>
+                    <span class="disc-topics-label" id="disc-topics-label">Hot topics</span>
+                    <button type="button" class="cl-link disc-reset-link" id="disc-clear-all" hidden>Clear filters</button>
                   </div>
                   <div class="disc-topics-list" id="disc-topics"></div>
                 </div>
@@ -71,24 +71,24 @@
 
               <div class="disc-toolbar">
                 <div class="disc-summary" id="disc-summary" aria-live="polite"></div>
-                <div class="cl-tabs" id="disc-sort" role="tablist" aria-label="动态排序方式">
-                  <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-sort="latest">最新</button>
-                  <button type="button" class="cl-tab" role="tab" aria-selected="false" data-sort="hot">最热</button>
+                <div class="cl-tabs" id="disc-sort" role="tablist" aria-label="Post sort order">
+                  <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-sort="latest">Latest</button>
+                  <button type="button" class="cl-tab" role="tab" aria-selected="false" data-sort="hot">Hottest</button>
                 </div>
               </div>
 
               <div id="disc-stage" class="disc-stage"></div>
             </div>
 
-            <aside class="disc-rail" aria-label="签到日历与兴趣推荐">
-              <section class="cl-card disc-checkin-card" id="disc-checkin" aria-label="28天签到日历"></section>
-              <section class="cl-card disc-users-card" id="disc-rec-users" aria-label="可能感兴趣的同学"></section>
+            <aside class="disc-rail" aria-label="Check-in calendar and recommendations">
+              <section class="cl-card disc-checkin-card" id="disc-checkin" aria-label="28-day check-in calendar"></section>
+              <section class="cl-card disc-users-card" id="disc-rec-users" aria-label="Classmates you may like"></section>
             </aside>
           </div>
         </div>
       </main>
     </div>
-    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <div id="cl-overlays"></div>

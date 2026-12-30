@@ -197,7 +197,7 @@ globalThis.indexedDB.open = function (...args) {
 globalThis.sessionStorage.setItem('sy_session', JSON.stringify({ userId: 'u01', loginAt: Date.now(), remember: false }));
 const { store } = await import('./src/core/index.js');
 const readyPromise = store.ready();
-assert.throws(() => store.touchActive(), /尚未就绪/);
+assert.throws(() => store.touchActive(), /not ready yet/);
 const createdPromise = store.createPost({ content: '初始化窗口写入', topics: ['初始化'] });
 const loginPromise = store.login({ studentId: '2024150101', password: 'abc123', remember: false });
 const [created, loggedIn] = await Promise.all([createdPromise, loginPromise]);
@@ -219,8 +219,8 @@ test('未就绪同步读不吞会话，异步写与 resetDemo 自动等待初始
 const { store } = await import('./src/core/index.js');
 const session = JSON.stringify({ userId: 'u_new_before_ready', loginAt: Date.now(), remember: true });
 globalThis.localStorage.setItem('sy_session', session);
-assert.throws(() => store.currentUser(), /尚未就绪/);
-assert.throws(() => store.getUser('u01'), /尚未就绪/);
+assert.throws(() => store.currentUser(), /not ready yet/);
+assert.throws(() => store.getUser('u01'), /not ready yet/);
 assert.equal(globalThis.localStorage.getItem('sy_session'), session);
 const registered = await store.register({ studentId: '202499901', password: 'abc123', nickname: '自动等待同学' });
 assert.equal(registered.ok, true, registered.error);

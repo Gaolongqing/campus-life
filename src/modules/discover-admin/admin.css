@@ -558,7 +558,7 @@
     border-bottom: 0;
   }
   .admin-table td[data-label]::before {
-    content: attr(data-label) "：";
+    content: attr(data-label) ": ";
     font-size: 12px;
     font-weight: 600;
     color: var(--cl-ink-3);

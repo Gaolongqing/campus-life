@@ -115,10 +115,10 @@ function currentDraft() {
 
 function pauseDraftSaving() {
   state.draftPaused = true;
-  byId('publish-draft-notice').textContent = '其他标签页修改了草稿，本页已暂停自动保存，不会覆盖那份修改。刷新页面可读取最新草稿。';
+  byId('publish-draft-notice').textContent = 'Another tab changed the draft, so autosave is paused on this page and will not overwrite it. Refresh the page to load the latest draft.';
   byId('publish-draft-notice').hidden = false;
-  byId('publish-draft-status').textContent = '自动保存已暂停';
-  toast('检测到其他标签页修改了草稿，已暂停自动保存', 'error', 4000);
+  byId('publish-draft-status').textContent = 'Autosave paused';
+  toast('Another tab changed the draft; autosave has been paused', 'error', 4000);
 }
 
 function flushDraft() {
@@ -147,7 +147,7 @@ function flushDraft() {
   }
   if (nextFingerprint === state.lastDiskFingerprint) {
     state.lastSavedFingerprint = nextFingerprint;
-    byId('publish-draft-status').textContent = '草稿已保存';
+    byId('publish-draft-status').textContent = 'Draft saved';
     return true;
   }
   if (!nextFingerprint) {
@@ -155,7 +155,7 @@ function flushDraft() {
     state.lastDiskFingerprint = '';
     state.lastSavedFingerprint = '';
     state.draftErrorNotified = false;
-    byId('publish-draft-status').textContent = '输入后自动保存草稿';
+    byId('publish-draft-status').textContent = 'Draft is saved automatically as you type';
     return true;
   }
   var saved = false;
@@ -168,7 +168,7 @@ function flushDraft() {
     state.lastDiskFingerprint = nextFingerprint;
     state.lastSavedFingerprint = nextFingerprint;
     state.draftErrorNotified = false;
-    byId('publish-draft-status').textContent = '草稿已保存';
+    byId('publish-draft-status').textContent = 'Draft saved';
     return true;
   }
   if (draft.images.length > 0) {
@@ -191,18 +191,18 @@ function flushDraft() {
       if (fallbackSaved) {
         state.lastDiskFingerprint = fallbackFingerprint;
         state.lastSavedFingerprint = fallbackFingerprint;
-        byId('publish-draft-status').textContent = '正文草稿已保存，图片因存储空间不足未保存';
+        byId('publish-draft-status').textContent = 'Text draft saved; images were not saved because storage is full';
         if (!state.draftErrorNotified) {
-          toast('存储空间不足，草稿仅保存了文字，图片未保存', 'error');
+          toast('Storage is full: only the text of the draft was saved, not the images', 'error');
           state.draftErrorNotified = true;
         }
         return true;
       }
     }
   }
-  byId('publish-draft-status').textContent = '草稿保存失败';
+  byId('publish-draft-status').textContent = 'Failed to save the draft';
   if (!state.draftErrorNotified) {
-    toast('草稿保存失败', 'error');
+    toast('Failed to save the draft', 'error');
     state.draftErrorNotified = true;
   }
   return false;
@@ -211,7 +211,7 @@ function flushDraft() {
 function scheduleDraft() {
   if (state.postId || state.draftPaused || state.published || state.accountChanged) return;
   if (state.draftTimer !== null) clearTimeout(state.draftTimer);
-  byId('publish-draft-status').textContent = '等待自动保存…';
+  byId('publish-draft-status').textContent = 'Waiting to autosave…';
   state.draftTimer = setTimeout(flushDraft, 600);
 }
 
@@ -253,9 +253,9 @@ function lockForAccountChange() {
   showForm();
   syncAll();
   var notice = byId('publish-account-notice');
-  notice.textContent = '登录状态已变化，页面内容已清空。刷新页面后可继续发布。';
+  notice.textContent = 'Your login status changed, so this page has been cleared. Refresh the page to continue publishing.';
   notice.hidden = false;
-  byId('publish-draft-status').textContent = '已停止保存草稿';
+  byId('publish-draft-status').textContent = 'Draft saving stopped';
 }
 
 function handleAuthChange() {
@@ -265,7 +265,7 @@ function handleAuthChange() {
   flushDraft();
   state.accountChanged = true;
   lockForAccountChange();
-  toast('登录状态已变化，页面内容已清空', 'error', 4000);
+  toast('Your login status changed; the page has been cleared', 'error', 4000);
 }
 
 function bindPageSync() {
@@ -306,7 +306,7 @@ function syncTopics() {
   byId('publish-topics').innerHTML = state.topics.map(function (topic, index) {
     return '<span class="cl-chip cl-chip--topic pub-topic-chip">' +
       '<span>' + esc(topic) + '</span>' +
-      '<button class="pub-topic-remove" type="button" data-topic-index="' + index + '" aria-label="删除话题 ' + esc(topic) + '">' + icon('close') + '</button>' +
+      '<button class="pub-topic-remove" type="button" data-topic-index="' + index + '" aria-label="Remove topic ' + esc(topic) + '">' + icon('close') + '</button>' +
     '</span>';
   }).join('');
   syncControls();
@@ -317,28 +317,28 @@ function addTopic() {
   var input = byId('publish-topic-input');
   var value = input.value.trim();
   if (!value) {
-    setTopicMessage('请输入话题');
+    setTopicMessage('Please enter a topic');
     input.focus();
     return;
   }
   if (/[\s,，、;；#＃]/.test(value)) {
-    setTopicMessage('话题不能包含空格、逗号或 #');
+    setTopicMessage('Topics cannot contain spaces, commas or #');
     input.focus();
     return;
   }
   if (Array.from(value).length > MAX_WORD_LEN) {
-    setTopicMessage('每个话题不超过 12 个字');
+    setTopicMessage('Each topic must be at most 12 characters');
     input.focus();
     return;
   }
   if (state.topics.length >= 5) {
-    setTopicMessage('最多添加 5 个话题');
+    setTopicMessage('You can add up to 5 topics');
     input.focus();
     return;
   }
   var key = value.toLowerCase();
   if (state.topics.some(function (topic) { return topic.toLowerCase() === key; })) {
-    setTopicMessage('这个话题已经添加');
+    setTopicMessage('This topic has already been added');
     input.focus();
     return;
   }
@@ -367,8 +367,8 @@ function syncControls() {
   var submit = byId('publish-submit');
   submit.disabled = !canSubmit();
   submit.textContent = state.submitting
-    ? (state.postId ? '保存中…' : '发布中…')
-    : (state.postId ? '保存修改' : '发布');
+    ? (state.postId ? 'Saving…' : 'Publishing…')
+    : (state.postId ? 'Save changes' : 'Publish');
   var atLimit = state.images.length >= MAX_IMAGES;
   byId('publish-content').disabled = locked;
   byId('publish-topic-input').disabled = locked;
@@ -412,10 +412,10 @@ function imageById(id) {
 }
 
 function imageStatusText(image) {
-  if (image.status === 'queued') return image.kind === 'link' ? '等待检查链接' : '等待压缩';
-  if (image.status === 'compressing') return image.kind === 'link' ? '正在检查图片链接…' : '正在压缩图片…';
-  if (image.status === 'error') return image.error || '图片处理失败，请重试或移除';
-  return image.kind === 'link' ? '链接图片已就绪' : '图片已压缩';
+  if (image.status === 'queued') return image.kind === 'link' ? 'Waiting to check the link' : 'Waiting to compress';
+  if (image.status === 'compressing') return image.kind === 'link' ? 'Checking the image link…' : 'Compressing image…';
+  if (image.status === 'error') return image.error || 'Image processing failed; retry or remove it';
+  return image.kind === 'link' ? 'Linked image ready' : 'Image compressed';
 }
 
 function imageItemHtml(image, index) {
@@ -423,25 +423,25 @@ function imageItemHtml(image, index) {
   var ready = image.status === 'ready';
   var src = ready ? safeImageSrc(image.src) : '';
   var preview = src
-    ? '<img src="' + esc(src) + '" alt="第 ' + number + ' 张待发布图片">'
-    : '<span>' + (image.status === 'error' ? '图片处理失败' : '正在准备图片') + '</span>';
+    ? '<img src="' + esc(src) + '" alt="Image ' + number + ' to publish">'
+    : '<span>' + (image.status === 'error' ? 'Image processing failed' : 'Preparing image') + '</span>';
   var cover = ready && image.id === state.coverId
-    ? '<span class="pub-image-cover">封面</span>'
+    ? '<span class="pub-image-cover">Cover</span>'
     : '';
   var coverButton = ready && image.id !== state.coverId
-    ? '<button type="button" data-image-action="cover" aria-label="将第 ' + number + ' 张图片设为封面">设为封面</button>'
+    ? '<button type="button" data-image-action="cover" aria-label="Set image ' + number + ' as the cover">Set as cover</button>'
     : '';
   var retry = image.status === 'error' && (image.file || image.sourceUrl)
-    ? '<button type="button" data-image-action="retry" aria-label="重试处理第 ' + number + ' 张图片">重试</button>'
+    ? '<button type="button" data-image-action="retry" aria-label="Retry image ' + number + '">Retry</button>'
     : '';
   return '<li class="pub-image-item" draggable="true" data-image-id="' + image.id + '" data-status="' + image.status + '">' +
     '<div class="pub-image-preview">' + preview +
-      '<button class="pub-image-remove" type="button" data-image-action="remove" aria-label="移除第 ' + number + ' 张图片">' + icon('close') + '</button>' + cover +
+      '<button class="pub-image-remove" type="button" data-image-action="remove" aria-label="Remove image ' + number + '">' + icon('close') + '</button>' + cover +
     '</div>' +
     '<p class="pub-image-status' + (image.status === 'error' ? ' is-error' : '') + '">' + esc(imageStatusText(image)) + '</p>' +
     '<div class="pub-image-actions">' +
-      '<button type="button" data-image-action="move-left" aria-label="前移第 ' + number + ' 张图片"' + (index === 0 ? ' disabled' : '') + '>前移</button>' +
-      '<button type="button" data-image-action="move-right" aria-label="后移第 ' + number + ' 张图片"' + (index === state.images.length - 1 ? ' disabled' : '') + '>后移</button>' +
+      '<button type="button" data-image-action="move-left" aria-label="Move image ' + number + ' forward"' + (index === 0 ? ' disabled' : '') + '>Move forward</button>' +
+      '<button type="button" data-image-action="move-right" aria-label="Move image ' + number + ' backward"' + (index === state.images.length - 1 ? ' disabled' : '') + '>Move backward</button>' +
       coverButton + retry +
     '</div>' +
   '</li>';
@@ -492,7 +492,7 @@ async function processUploadQueue() {
       if (current) {
         if (output.src.length > MAX_DATA_URL_LENGTH) {
           current.status = 'error';
-          current.error = '压缩后的图片仍超过 4MB，请更换一张';
+          current.error = 'The compressed image is still over 4MB; please choose another one';
         } else {
           current.status = 'ready';
           current.src = output.src;
@@ -504,7 +504,7 @@ async function processUploadQueue() {
       var failed = imageById(image.id);
       if (failed) {
         failed.status = 'error';
-        failed.error = error && error.message || '图片压缩失败，请重试';
+        failed.error = error && error.message || 'Image compression failed, please try again';
       }
     }
     if (imageById(image.id)) syncImages();
@@ -531,7 +531,7 @@ function loadLinkImage(image) {
     var current = imageById(image.id);
     if (!current) return;
     current.status = 'error';
-    current.error = '图片链接无法加载，请检查地址后重试';
+    current.error = 'The image link could not be loaded; check the address and try again';
     syncImages();
   };
   probe.src = image.sourceUrl;
@@ -542,14 +542,14 @@ function addFiles(files) {
   var remaining = MAX_IMAGES - state.images.length;
   var accepted = files.slice(0, Math.max(0, remaining));
   var ignored = files.length - accepted.length;
-  if (ignored > 0) toast('最多 9 张图片，已忽略 ' + ignored + ' 张', 'error');
+  if (ignored > 0) toast('Up to 9 images are allowed; ' + ignored + ' were ignored', 'error');
   accepted.forEach(function (file) {
     if (!file.type || file.type.indexOf('image/') !== 0) {
-      toast('请选择图片文件', 'error');
+      toast('Please choose an image file', 'error');
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      toast('图片过大，请选择 8MB 以内的图片', 'error');
+      toast('Image is too large; please choose one under 8MB', 'error');
       return;
     }
     state.images.push({
@@ -564,25 +564,25 @@ function addFiles(files) {
 
 function validLink(raw) {
   var value = String(raw || '').trim();
-  if (!value) return { error: '请输入图片链接' };
+  if (!value) return { error: 'Please enter an image link' };
   if (/\s|\\|[\u0000-\u001f\u007f]/.test(value)) {
-    return { error: '图片链接不能包含空白、反斜杠或控制字符' };
+    return { error: 'The image link cannot contain spaces, backslashes or control characters' };
   }
   try {
     var url = new URL(value);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      return { error: '只支持 http 或 https 图片链接' };
+      return { error: 'Only http or https image links are supported' };
     }
     return { url: url.href };
   } catch {
-    return { error: '请输入有效的 http(s) 图片链接' };
+    return { error: 'Please enter a valid http(s) image link' };
   }
 }
 
 function addLink() {
   if (state.submitting || state.accountChanged || state.linkChecking) return;
   if (state.images.length >= MAX_IMAGES) {
-    toast('最多添加 9 张图片', 'error');
+    toast('You can add up to 9 images', 'error');
     return;
   }
   var input = byId('publish-link-input');
@@ -593,14 +593,14 @@ function addLink() {
     return;
   }
   state.linkChecking = true;
-  setImageMessage('正在检查图片链接…');
+  setImageMessage('Checking the image link…');
   syncControls();
   var probe = new Image();
   probe.onload = function () {
     state.linkChecking = false;
     if (state.accountChanged) return;
     if (state.images.length >= MAX_IMAGES) {
-      setImageMessage('最多添加 9 张图片，当前链接未加入');
+      setImageMessage('Up to 9 images are allowed; this link was not added');
       syncControls();
       return;
     }
@@ -616,7 +616,7 @@ function addLink() {
   probe.onerror = function () {
     state.linkChecking = false;
     if (state.accountChanged) return;
-    setImageMessage('图片链接无法加载，请检查地址后重试');
+    setImageMessage('The image link could not be loaded; check the address and try again');
     syncControls();
   };
   probe.src = checked.url;
@@ -685,25 +685,25 @@ function showForm() {
 }
 
 function homeAction() {
-  return '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">返回首页</a>';
+  return '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">Back to home</a>';
 }
 
 function retryAction() {
-  return '<button class="cl-btn cl-btn--primary cl-btn--sm" type="button" data-pub-action="retry">重试</button>';
+  return '<button class="cl-btn cl-btn--primary cl-btn--sm" type="button" data-pub-action="retry">Retry</button>';
 }
 
 function renderLoadFailure(message) {
   showStage(emptyState({
-    title: '编辑器加载失败',
-    desc: message || '暂时无法准备发布页面，请稍后重试。',
+    title: 'Failed to load the editor',
+    desc: message || 'The publish page cannot be prepared right now. Please try again later.',
     actionHtml: '<div class="pub-empty-actions">' + retryAction() + homeAction() + '</div>'
   }));
 }
 
 function renderInvalidEdit() {
   showStage(emptyState({
-    title: '动态链接无效',
-    desc: '当前编辑链接缺少有效动态编号。',
+    title: 'Invalid post link',
+    desc: 'This edit link is missing a valid post ID.',
     actionHtml: homeAction()
   }));
 }
@@ -716,26 +716,26 @@ function setImageMessage(message) {
 
 function editLoadingHtml() {
   return '<div class="pub-card pub-loading" role="status">' +
-    '<span class="cl-sr-only">正在加载动态</span>' +
+    '<span class="cl-sr-only">Loading post</span>' +
     '<div class="cl-skeleton cl-skel-line" style="width:42%"></div>' +
     '<div class="cl-skeleton cl-skel-img"></div>' +
     '<div class="cl-skeleton cl-skel-line" style="width:68%"></div></div>';
 }
 
 function detailAction() {
-  return '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="post.html?id=' + encodeURIComponent(state.postId) + '">返回详情</a>';
+  return '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="post.html?id=' + encodeURIComponent(state.postId) + '">Back to post</a>';
 }
 
 function renderEditFailure(result) {
   var code = result && result.code;
-  var title = code === 'POST_NOT_FOUND' ? '动态不存在或已被删除'
-    : code === 'POST_TAKEN_DOWN' ? '已下架动态不能编辑'
-    : code === 'POST_FORBIDDEN' ? '无法编辑这条动态'
-    : '动态加载失败';
-  var desc = code === 'POST_NOT_FOUND' ? '请返回首页重新选择动态。'
-    : code === 'POST_TAKEN_DOWN' ? '下架动态仅可由管理员审阅，作者不能继续编辑。'
-    : code === 'POST_FORBIDDEN' ? '这条动态可能仅对作者或互关好友可见。'
-    : result && result.error || '暂时无法读取动态，请稍后重试。';
+  var title = code === 'POST_NOT_FOUND' ? 'This post does not exist or has been deleted'
+    : code === 'POST_TAKEN_DOWN' ? 'Taken-down posts cannot be edited'
+    : code === 'POST_FORBIDDEN' ? 'You cannot edit this post'
+    : 'Failed to load the post';
+  var desc = code === 'POST_NOT_FOUND' ? 'Go back to the home page and choose a post again.'
+    : code === 'POST_TAKEN_DOWN' ? 'Taken-down posts can only be reviewed by administrators; the author cannot keep editing.'
+    : code === 'POST_FORBIDDEN' ? 'This post may be visible only to the author and mutual followers.'
+    : result && result.error || 'This post cannot be read right now. Please try again later.';
   showStage(emptyState({
     title: title,
     desc: desc,
@@ -745,8 +745,8 @@ function renderEditFailure(result) {
 
 function renderEditDenied() {
   showStage(emptyState({
-    title: '无法编辑这条动态',
-    desc: '只能编辑自己发布且仍在架的动态。',
+    title: 'You cannot edit this post',
+    desc: 'You can only edit posts you published that are still live.',
     actionHtml: '<div class="pub-empty-actions">' + detailAction() + homeAction() + '</div>'
   }));
 }
@@ -785,7 +785,7 @@ async function loadEdit() {
       src: src,
       file: null,
       sourceUrl: image && image.kind === 'link' ? src : '',
-      error: src ? '' : '原图片地址无效，请移除后再保存'
+      error: src ? '' : 'The original image URL is invalid; remove it before saving'
     };
   });
   var coverIndex = Number(post.coverIndex);
@@ -797,13 +797,13 @@ async function loadEdit() {
   byId('publish-draft-notice').hidden = true;
   byId('publish-submit-error').hidden = true;
   byId('publish-reload-latest').hidden = true;
-  byId('publish-title').textContent = '编辑动态';
-  byId('publish-subtitle').textContent = '修改正文、图片、话题或可见范围。';
-  byId('publish-draft-status').textContent = '编辑模式不自动保存草稿';
-  byId('publish-back').textContent = '返回详情';
+  byId('publish-title').textContent = 'Edit post';
+  byId('publish-subtitle').textContent = 'Edit the text, images, topics or visibility.';
+  byId('publish-draft-status').textContent = 'Drafts are not autosaved in edit mode';
+  byId('publish-back').textContent = 'Back to post';
   byId('publish-back').href = 'post.html?id=' + encodeURIComponent(state.postId);
   byId('publish-cancel').href = 'post.html?id=' + encodeURIComponent(state.postId);
-  document.title = '编辑动态 · 荔园圈';
+  document.title = 'Edit post · Liyuan Circle';
   showForm();
   syncAll();
 }
@@ -811,7 +811,7 @@ async function loadEdit() {
 function showSubmitFailure(message) {
   toast(message, 'error');
   if (!state.postId) return;
-  byId('publish-submit-error-text').textContent = message + '。当前修改仍保留在页面中。';
+  byId('publish-submit-error-text').textContent = message + '. Your changes are still kept on this page.';
   byId('publish-submit-error').hidden = false;
   byId('publish-reload-latest').hidden = false;
 }
@@ -819,7 +819,7 @@ function showSubmitFailure(message) {
 async function submitPost() {
   if (state.submitting) return;
   if (state.accountChanged) {
-    toast('登录状态已变化，请刷新页面后继续', 'error');
+    toast('Your login status changed; refresh the page to continue', 'error');
     return;
   }
   var current = store.currentUser();
@@ -828,8 +828,8 @@ async function submitPost() {
     return;
   }
   if (!canSubmit()) {
-    if (hasPendingImages()) toast('请先等待图片处理完成，并重试或移除失败图片', 'error');
-    else toast('请写点内容或至少添加一张图片', 'error');
+    if (hasPendingImages()) toast('Please wait for images to finish processing, and retry or remove any failed ones', 'error');
+    else toast('Write something or add at least one image', 'error');
     return;
   }
   if (state.postId && payloadSignature(currentPayload()) === state.baselineSignature) {
@@ -847,18 +847,18 @@ async function submitPost() {
       ? await store.updatePost(state.postId, payload)
       : await store.createPost(Object.assign({}, payload, { expectedAuthorId: current.id }));
   } catch {
-    result = { ok: false, error: state.postId ? '保存失败，请稍后重试' : '发布失败，请稍后重试' };
+    result = { ok: false, error: state.postId ? 'Save failed, please try again later' : 'Publishing failed, please try again later' };
   }
 
   state.submitting = false;
   if (state.accountChanged) {
     lockForAccountChange();
-    toast('登录状态已变化，页面内容已清空', 'error', 4000);
+    toast('Your login status changed; the page has been cleared', 'error', 4000);
     return;
   }
   if (!result || !result.ok || !result.post) {
     syncControls();
-    showSubmitFailure(result && result.error || '操作失败，请稍后重试');
+    showSubmitFailure(result && result.error || 'Something went wrong, please try again later');
     return;
   }
 
@@ -980,9 +980,9 @@ function bindEvents() {
 
   byId('publish-reload-latest').addEventListener('click', async function () {
     var yes = await confirmDialog({
-      title: '重新载入最新内容？',
-      message: '当前尚未保存的修改会被最新动态内容覆盖。',
-      confirmText: '重新载入',
+      title: 'Reload the latest content?',
+      message: 'Unsaved changes on this page will be overwritten by the latest post content.',
+      confirmText: 'Reload',
       danger: true
     });
     if (yes) await loadEdit();
@@ -1002,7 +1002,7 @@ async function init() {
     await store.ready();
   } catch {
     state.initializing = false;
-    renderLoadFailure('数据存储暂时不可用，请重试。');
+    renderLoadFailure('Data storage is temporarily unavailable, please try again.');
     return;
   }
 
@@ -1051,8 +1051,8 @@ async function init() {
     };
   });
   state.coverId = state.images[restored.coverIndex]?.id || state.images[0]?.id || '';
-  byId('publish-draft-status').textContent = state.lastDiskFingerprint ? '已恢复本机草稿' : '输入后自动保存草稿';
-  document.title = '发布动态 · 荔园圈';
+  byId('publish-draft-status').textContent = state.lastDiskFingerprint ? 'Local draft restored' : 'Draft is saved automatically as you type';
+  document.title = 'Publish a post · Liyuan Circle';
   showForm();
   syncAll();
 }

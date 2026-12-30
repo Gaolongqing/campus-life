@@ -21,14 +21,14 @@ function parsePositiveInt(value) {
 function normalizeListPostsOpts(opts) {
   opts = opts || {};
   const scope = opts.scope === undefined || opts.scope === '' ? 'all' : opts.scope;
-  if (['all', 'following', 'self', 'user', 'favorites'].indexOf(scope) === -1) return { result: fail('无效的动态查询范围') };
+  if (['all', 'following', 'self', 'user', 'favorites'].indexOf(scope) === -1) return { result: fail('Invalid post query scope') };
   const parsedPage = parsePositiveInt(opts.page);
   const parsedSize = parsePositiveInt(opts.size);
   const page = Number.isFinite(parsedPage) ? parsedPage : 1;
   const size = Number.isFinite(parsedSize) ? Math.min(50, parsedSize) : 6;
   let targetUserId = '';
   if (scope === 'user') {
-    if (typeof opts.userId !== 'string' || !opts.userId.trim()) return { result: fail('缺少目标用户 ID') };
+    if (typeof opts.userId !== 'string' || !opts.userId.trim()) return { result: fail('Missing target user ID') };
     targetUserId = opts.userId.trim();
   }
   const missingTopic = opts.topic === undefined || opts.topic === null ||

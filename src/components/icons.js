@@ -31,7 +31,7 @@ var ICONS = {
   };
 
   var PLACEHOLDER_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#e9e9e6"/><text x="200" y="156" font-size="16" fill="#8e8e93" text-anchor="middle" font-family="sans-serif">图片加载失败</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#e9e9e6"/><text x="200" y="156" font-size="16" fill="#8e8e93" text-anchor="middle" font-family="sans-serif">Image failed to load</text></svg>'
   );
 
 function icon(name, cls) {

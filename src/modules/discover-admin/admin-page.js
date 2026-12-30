@@ -77,12 +77,12 @@ function syncTabButtons() {
 function renderStorageChip() {
   if (!els.storageChip) return;
   var mode = store.storageMode();
-  els.storageChip.textContent = mode === 'indexeddb' ? '存储：IndexedDB' : '存储：localStorage 回退';
+  els.storageChip.textContent = mode === 'indexeddb' ? 'Storage: IndexedDB' : 'Storage: localStorage fallback';
 }
 
 function renderLoading() {
   if (!els.stage) return;
-  els.stage.innerHTML = '<div role="status"><span class="cl-sr-only">正在加载管理数据</span>' + skeletonCards(2) + '</div>';
+  els.stage.innerHTML = '<div role="status"><span class="cl-sr-only">Loading admin data</span>' + skeletonCards(2) + '</div>';
 }
 
 /* ---------------- Tab 1：数据概览 ---------------- */
@@ -90,21 +90,21 @@ function renderOverview(data) {
   if (!els.stage || !data) return;
   var s = data.stats || {};
   var kpis = [
-    { label: '学生用户', val: s.users || 0, hint: '不含管理员账号', ic: 'users', tone: 'primary' },
-    { label: '近 7 天活跃', val: s.activeUsers || 0, hint: '近期有访问或互动', ic: 'sparkles', tone: 'success' },
-    { label: '当前封禁', val: s.bannedUsers || 0, hint: '到期临时封禁自动排除', ic: 'lock', tone: 'danger' },
-    { label: '累计签到', val: s.checkins || 0, hint: '全部学生有效打卡次', ic: 'calendar', tone: 'gold' },
-    { label: '在架动态', val: s.posts || 0, hint: '正常展示的动态总数', ic: 'flame', tone: 'primary' },
-    { label: '今日发布', val: s.todayPosts || 0, hint: '今日 0 点起新增', ic: 'plus', tone: 'success' },
-    { label: '已下架动态', val: s.hiddenPosts || 0, hint: '仅管理员可审阅与恢复', ic: 'shield', tone: 'danger' },
-    { label: '公开话题', val: s.topics || 0, hint: '去重后的在架话题', ic: 'compass', tone: 'gold' },
-    { label: '总评论数', val: s.comments || 0, hint: '仅计在架动态', ic: 'comment', tone: '' },
-    { label: '总点赞数', val: s.likes || 0, hint: '仅计在架动态', ic: 'heart', tone: 'primary' },
-    { label: '总收藏数', val: s.favorites || 0, hint: '仅计在架动态', ic: 'bookmark', tone: 'gold' },
-    { label: '总转发数', val: s.reposts || 0, hint: '仅计在架动态', ic: 'repost', tone: '' }
+    { label: 'Students', val: s.users || 0, hint: 'Excludes the administrator account', ic: 'users', tone: 'primary' },
+    { label: 'Active in last 7 days', val: s.activeUsers || 0, hint: 'Visited or interacted recently', ic: 'sparkles', tone: 'success' },
+    { label: 'Currently banned', val: s.bannedUsers || 0, hint: 'Expired temporary bans are excluded', ic: 'lock', tone: 'danger' },
+    { label: 'Total check-ins', val: s.checkins || 0, hint: 'Valid check-ins by all students', ic: 'calendar', tone: 'gold' },
+    { label: 'Live posts', val: s.posts || 0, hint: 'Posts currently visible', ic: 'flame', tone: 'primary' },
+    { label: 'Posted today', val: s.todayPosts || 0, hint: 'Published since midnight', ic: 'plus', tone: 'success' },
+    { label: 'Taken-down posts', val: s.hiddenPosts || 0, hint: 'Only administrators can review or restore', ic: 'shield', tone: 'danger' },
+    { label: 'Public topics', val: s.topics || 0, hint: 'Deduplicated topics on live posts', ic: 'compass', tone: 'gold' },
+    { label: 'Total comments', val: s.comments || 0, hint: 'Live posts only', ic: 'comment', tone: '' },
+    { label: 'Total likes', val: s.likes || 0, hint: 'Live posts only', ic: 'heart', tone: 'primary' },
+    { label: 'Total favorites', val: s.favorites || 0, hint: 'Live posts only', ic: 'bookmark', tone: 'gold' },
+    { label: 'Total reposts', val: s.reposts || 0, hint: 'Live posts only', ic: 'repost', tone: '' }
   ];
 
-  var kpiHtml = '<section class="admin-kpi-grid" aria-label="平台核心统计">' + kpis.map(function (k) {
+  var kpiHtml = '<section class="admin-kpi-grid" aria-label="Platform key statistics">' + kpis.map(function (k) {
     return '<div class="admin-kpi-card' + (k.tone ? ' admin-kpi-card--' + k.tone : '') + '">' +
       '<div class="admin-kpi-top"><span>' + esc(k.label) + '</span>' + icon(k.ic) + '</div>' +
       '<div class="admin-kpi-val">' + k.val + '</div>' +
@@ -120,45 +120,45 @@ function renderOverview(data) {
           '<a href="user.html?id=' + encodeURIComponent(u.id) + '">' + avatar(u, 'sm') + '</a>' +
           '<div class="admin-snap-body">' +
             '<a class="admin-snap-title" href="user.html?id=' + encodeURIComponent(u.id) + '">' + esc(u.nickname) + '</a>' +
-            '<div class="admin-snap-meta">学号 ' + esc(u.studentId) + ' · 注册于 ' + esc(timeAgo(u.createdAt)) + '</div>' +
+            '<div class="admin-snap-meta">Student ID ' + esc(u.studentId) + ' · Registered ' + esc(timeAgo(u.createdAt)) + '</div>' +
           '</div>' +
-          (banned ? '<span class="cl-chip cl-chip--danger">已封禁</span>' : '<span class="cl-chip cl-chip--success">正常</span>') +
-          '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-jump-user="' + esc(u.studentId) + '">管理</button>' +
+          (banned ? '<span class="cl-chip cl-chip--danger">Banned</span>' : '<span class="cl-chip cl-chip--success">Active</span>') +
+          '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-jump-user="' + esc(u.studentId) + '">Manage</button>' +
         '</div>';
       }).join('') + '</div>'
-    : '<div class="cl-muted" style="font-size:13px">暂无注册学生</div>';
+    : '<div class="cl-muted" style="font-size:13px">No students registered yet</div>';
 
   var latestPosts = Array.isArray(data.latestPosts) ? data.latestPosts : [];
   var postsHtml = latestPosts.length
     ? '<div class="admin-snap-list">' + latestPosts.map(function (p) {
         var hidden = p.status === 'taken_down';
-        var authorName = (p.author && p.author.nickname) || '未知用户';
-        var snippet = String(p.content || '').trim() || ('[图片动态 ' + ((p.images && p.images.length) || 0) + ' 张]');
+        var authorName = (p.author && p.author.nickname) || 'Unknown user';
+        var snippet = String(p.content || '').trim() || ('[Image post · ' + ((p.images && p.images.length) || 0) + ' images]');
         return '<div class="admin-snap-row">' +
           '<div class="admin-snap-body">' +
             '<a class="admin-snap-title" href="post.html?id=' + encodeURIComponent(p.id) + '">' + esc(snippet) + '</a>' +
-            '<div class="admin-snap-meta">' + esc(authorName) + ' · ' + esc(timeAgo(p.createdAt)) + ' · ' + p.likes.length + ' 赞 / ' + p.comments.length + ' 评</div>' +
+            '<div class="admin-snap-meta">' + esc(authorName) + ' · ' + esc(timeAgo(p.createdAt)) + ' · ' + p.likes.length + ' likes / ' + p.comments.length + ' comments</div>' +
           '</div>' +
-          (hidden ? '<span class="cl-chip cl-chip--danger">已下架</span>' : '<span class="cl-chip cl-chip--success">在架</span>') +
+          (hidden ? '<span class="cl-chip cl-chip--danger">Taken down</span>' : '<span class="cl-chip cl-chip--success">Live</span>') +
           (hidden
-            ? '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-restore-post="' + esc(p.id) + '">恢复</button>'
-            : '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-takedown-post="' + esc(p.id) + '">下架</button>') +
+            ? '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-restore-post="' + esc(p.id) + '">Restore</button>'
+            : '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-takedown-post="' + esc(p.id) + '">Take down</button>') +
         '</div>';
       }).join('') + '</div>'
-    : '<div class="cl-muted" style="font-size:13px">暂无动态记录</div>';
+    : '<div class="cl-muted" style="font-size:13px">No posts yet</div>';
 
-  var snapHtml = '<section class="admin-snap-grid" aria-label="近期动态与用户快照">' +
+  var snapHtml = '<section class="admin-snap-grid" aria-label="Recent activity and user snapshots">' +
     '<div class="cl-card admin-snap-card">' +
       '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + icon('users') + '<span>最新注册学生</span></span>' +
-        '<button type="button" class="cl-card-more" data-admin-switch="users">全部用户 →</button>' +
+        '<span class="cl-card-title-main">' + icon('users') + '<span>Newest students</span></span>' +
+        '<button type="button" class="cl-card-more" data-admin-switch="users">All users →</button>' +
       '</div>' +
       usersHtml +
     '</div>' +
     '<div class="cl-card admin-snap-card">' +
       '<div class="cl-card-title">' +
-        '<span class="cl-card-title-main">' + icon('flame') + '<span>最新发布动态</span></span>' +
-        '<button type="button" class="cl-card-more" data-admin-switch="posts">全部动态 →</button>' +
+        '<span class="cl-card-title-main">' + icon('flame') + '<span>Latest posts</span></span>' +
+        '<button type="button" class="cl-card-more" data-admin-switch="posts">All posts →</button>' +
       '</div>' +
       postsHtml +
     '</div>' +
@@ -176,12 +176,12 @@ function ensureUsersShell() {
       '<div class="admin-toolbar">' +
         '<div class="admin-search-box">' +
           icon('search') +
-          '<input type="search" id="admin-user-search" placeholder="搜索昵称、学号或用户 ID…" aria-label="搜索用户" value="' + esc(state.userKeyword) + '" autocomplete="off">' +
+          '<input type="search" id="admin-user-search" placeholder="Search by nickname, student ID or user ID…" aria-label="Search users" value="' + esc(state.userKeyword) + '" autocomplete="off">' +
         '</div>' +
-        '<select class="cl-select admin-filter-select" id="admin-user-status" aria-label="账号状态筛选">' +
-          '<option value="all"' + (state.userStatus === 'all' ? ' selected' : '') + '>全部状态</option>' +
-          '<option value="normal"' + (state.userStatus === 'normal' ? ' selected' : '') + '>正常账号</option>' +
-          '<option value="banned"' + (state.userStatus === 'banned' ? ' selected' : '') + '>已封禁</option>' +
+        '<select class="cl-select admin-filter-select" id="admin-user-status" aria-label="Filter by account status">' +
+          '<option value="all"' + (state.userStatus === 'all' ? ' selected' : '') + '>All statuses</option>' +
+          '<option value="normal"' + (state.userStatus === 'normal' ? ' selected' : '') + '>Active accounts</option>' +
+          '<option value="banned"' + (state.userStatus === 'banned' ? ' selected' : '') + '>Banned</option>' +
         '</select>' +
         '<span class="admin-count-note" id="admin-user-count"></span>' +
       '</div>' +
@@ -204,15 +204,15 @@ function renderUsersList(res) {
   });
 
   if (countEl) {
-    countEl.textContent = '当前显示 ' + filtered.length + ' 人（匹配总计 ' + (res.total || 0) + ' 人，学生 ' + (res.studentTotal || 0) + ' 人）';
+    countEl.textContent = 'Showing ' + filtered.length + ' (Total matches: ' + (res.total || 0) + ', students: ' + (res.studentTotal || 0) + ')';
   }
 
   if (!filtered.length) {
     bodyEl.innerHTML = emptyState({
-      title: '没有匹配的用户',
-      desc: '尝试更换搜索关键词或状态筛选条件',
+      title: 'No matching users',
+      desc: 'Try a different keyword or status filter',
       actionHtml: (state.userKeyword || state.userStatus !== 'all')
-        ? '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-admin-user-reset>清空筛选</button>'
+        ? '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-admin-user-reset>Clear filters</button>'
         : ''
     });
     return;
@@ -224,21 +224,21 @@ function renderUsersList(res) {
     var href = 'user.html?id=' + encodeURIComponent(u.id);
     var statusHtml;
     if (banned) {
-      var untilText = u.banned.until === 0 ? '永久封禁' : '封禁至 ' + formatDateTime(u.banned.until);
+      var untilText = u.banned.until === 0 ? 'Banned permanently' : 'Banned until ' + formatDateTime(u.banned.until);
       statusHtml = '<div class="admin-status-stack">' +
-        '<span class="cl-chip cl-chip--danger">已封禁</span>' +
-        '<span class="admin-ban-detail">' + esc(untilText) + ' · ' + esc(u.banned.reason || '违反社区规范') + '</span>' +
+        '<span class="cl-chip cl-chip--danger">Banned</span>' +
+        '<span class="admin-ban-detail">' + esc(untilText) + ' · ' + esc(u.banned.reason || 'Violation of community guidelines') + '</span>' +
       '</div>';
     } else {
-      statusHtml = '<span class="cl-chip cl-chip--success">正常</span>';
+      statusHtml = '<span class="cl-chip cl-chip--success">Active</span>';
     }
 
     var actionsHtml = isAdmin
-      ? '<span class="cl-chip cl-chip--primary">受保护管理员</span>'
+      ? '<span class="cl-chip cl-chip--primary">Protected administrator</span>'
       : (banned
-          ? '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-unban-user="' + esc(u.id) + '">解封</button>'
-          : '<button type="button" class="cl-btn cl-btn--danger cl-btn--sm" data-ban-user="' + esc(u.id) + '">封禁</button>') +
-        '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-reset-profile="' + esc(u.id) + '">重置资料</button>';
+          ? '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-unban-user="' + esc(u.id) + '">Unban</button>'
+          : '<button type="button" class="cl-btn cl-btn--danger cl-btn--sm" data-ban-user="' + esc(u.id) + '">Ban</button>') +
+        '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-reset-profile="' + esc(u.id) + '">Reset profile</button>';
 
     return '<tr>' +
       '<td>' +
@@ -247,25 +247,25 @@ function renderUsersList(res) {
           '<div class="admin-user-meta">' +
             '<div class="admin-user-name-row">' +
               '<a class="admin-user-name" href="' + href + '">' + esc(u.nickname) + '</a>' +
-              (isAdmin ? '<span class="cl-chip cl-chip--primary">管理员</span>' : '') +
+              (isAdmin ? '<span class="cl-chip cl-chip--primary">Administrator</span>' : '') +
             '</div>' +
-            '<div class="admin-user-sub">学号 ' + esc(u.studentId) + ' · ID ' + esc(u.id) + '</div>' +
+            '<div class="admin-user-sub">Student ID ' + esc(u.studentId) + ' · ID ' + esc(u.id) + '</div>' +
           '</div>' +
         '</div>' +
       '</td>' +
-      '<td data-label="资料摘要">' +
-        '<div class="admin-user-bio" title="' + esc(u.bio || '') + '">' + (u.bio ? esc(u.bio) : '<span class="cl-muted">暂无简介</span>') + '</div>' +
-        '<div class="admin-user-sub">标签 ' + ((u.tags && u.tags.length) || 0) + ' 个 · 访问 ' + (u.visitCount || 0) + ' 次</div>' +
+      '<td data-label="Profile summary">' +
+        '<div class="admin-user-bio" title="' + esc(u.bio || '') + '">' + (u.bio ? esc(u.bio) : '<span class="cl-muted">No bio yet</span>') + '</div>' +
+        '<div class="admin-user-sub">Tags: ' + ((u.tags && u.tags.length) || 0) + ' · Visits: ' + (u.visitCount || 0) + '</div>' +
       '</td>' +
-      '<td data-label="最近活跃"><span class="admin-user-sub">' + esc(timeAgo(u.lastActiveAt)) + '</span></td>' +
-      '<td data-label="账号状态">' + statusHtml + '</td>' +
-      '<td data-label="操作"><div class="admin-actions-cell">' + actionsHtml + '</div></td>' +
+      '<td data-label="Last active"><span class="admin-user-sub">' + esc(timeAgo(u.lastActiveAt)) + '</span></td>' +
+      '<td data-label="Account status">' + statusHtml + '</td>' +
+      '<td data-label="Actions"><div class="admin-actions-cell">' + actionsHtml + '</div></td>' +
     '</tr>';
   }).join('');
 
   bodyEl.innerHTML =
     '<table class="admin-table">' +
-      '<thead><tr><th>用户</th><th>资料与访问</th><th>最近活跃</th><th>状态</th><th style="text-align:right">管理操作</th></tr></thead>' +
+      '<thead><tr><th>User</th><th>Profile &amp; visits</th><th>Last active</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>' +
       '<tbody>' + rows + '</tbody>' +
     '</table>';
 }
@@ -279,16 +279,16 @@ function ensurePostsShell() {
       '<div class="admin-toolbar">' +
         '<div class="admin-search-box">' +
           icon('search') +
-          '<input type="search" id="admin-post-search" placeholder="搜索动态正文、话题或作者昵称…" aria-label="搜索动态" value="' + esc(state.postKeyword) + '" autocomplete="off">' +
+          '<input type="search" id="admin-post-search" placeholder="Search post text, topics or author nickname…" aria-label="Search posts" value="' + esc(state.postKeyword) + '" autocomplete="off">' +
         '</div>' +
-        '<select class="cl-select admin-filter-select" id="admin-post-status" aria-label="动态状态筛选">' +
-          '<option value="all"' + (state.postStatus === 'all' ? ' selected' : '') + '>全部动态</option>' +
-          '<option value="normal"' + (state.postStatus === 'normal' ? ' selected' : '') + '>在架正常</option>' +
-          '<option value="taken_down"' + (state.postStatus === 'taken_down' ? ' selected' : '') + '>已下架</option>' +
+        '<select class="cl-select admin-filter-select" id="admin-post-status" aria-label="Filter by post status">' +
+          '<option value="all"' + (state.postStatus === 'all' ? ' selected' : '') + '>All posts</option>' +
+          '<option value="normal"' + (state.postStatus === 'normal' ? ' selected' : '') + '>Live</option>' +
+          '<option value="taken_down"' + (state.postStatus === 'taken_down' ? ' selected' : '') + '>Taken down</option>' +
         '</select>' +
-        '<select class="cl-select admin-filter-select" id="admin-post-sort" aria-label="动态排序方式">' +
-          '<option value="latest"' + (state.postSort === 'latest' ? ' selected' : '') + '>最新发布</option>' +
-          '<option value="hot"' + (state.postSort === 'hot' ? ' selected' : '') + '>热度优先</option>' +
+        '<select class="cl-select admin-filter-select" id="admin-post-sort" aria-label="Post sort order">' +
+          '<option value="latest"' + (state.postSort === 'latest' ? ' selected' : '') + '>Latest</option>' +
+          '<option value="hot"' + (state.postSort === 'hot' ? ' selected' : '') + '>Hottest first</option>' +
         '</select>' +
         '<span class="admin-count-note" id="admin-post-count"></span>' +
       '</div>' +
@@ -303,15 +303,15 @@ function renderPostsList() {
   if (!bodyEl) return;
 
   if (countEl) {
-    countEl.textContent = '共 ' + state.postTotal + ' 条动态';
+    countEl.textContent = state.postTotal + ' posts in total';
   }
 
   if (!state.posts.length) {
     bodyEl.innerHTML = emptyState({
-      title: '没有匹配的动态',
-      desc: '调整搜索关键词或状态筛选再看看',
+      title: 'No matching posts',
+      desc: 'Adjust the keyword or status filter and try again',
       actionHtml: (state.postKeyword || state.postStatus !== 'all')
-        ? '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-admin-post-reset>清空筛选</button>'
+        ? '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-admin-post-reset>Clear filters</button>'
         : ''
     });
     return;
@@ -319,11 +319,11 @@ function renderPostsList() {
 
   var cards = state.posts.map(function (p) {
     var hidden = p.status === 'taken_down';
-    var author = p.author || { id: p.authorId, nickname: '未知用户', avatar: '' };
+    var author = p.author || { id: p.authorId, nickname: 'Unknown user', avatar: '' };
     var imgs = imageList(p);
-    var visText = p.visibility === 'friends' ? '仅好友可见' : p.visibility === 'private' ? '仅自己可见' : '公开';
+    var visText = p.visibility === 'friends' ? 'Friends only' : p.visibility === 'private' ? 'Only me' : 'Public';
     var topics = Array.isArray(p.topics) ? p.topics : [];
-    var excerpt = String(p.content || '').trim() || ('[图片动态 · 共 ' + imgs.length + ' 张配图]');
+    var excerpt = String(p.content || '').trim() || ('[Image post · ' + imgs.length + ' images]');
 
     return '<article class="cl-card admin-post-card' + (hidden ? ' is-hidden-post' : '') + '">' +
       '<div class="admin-post-head">' +
@@ -340,12 +340,12 @@ function renderPostsList() {
         '<div class="admin-post-badges">' +
           '<span class="cl-chip">' + esc(visText) + '</span>' +
           (hidden
-            ? '<span class="cl-chip cl-chip--danger">已下架</span>'
-            : '<span class="cl-chip cl-chip--success">在架中</span>') +
+            ? '<span class="cl-chip cl-chip--danger">Taken down</span>'
+            : '<span class="cl-chip cl-chip--success">Live</span>') +
         '</div>' +
       '</div>' +
       '<div class="admin-post-main">' +
-        (imgs.length ? '<img class="admin-post-thumb" src="' + esc(imgs[0]) + '" alt="动态封面缩略图" loading="lazy">' : '') +
+        (imgs.length ? '<img class="admin-post-thumb" src="' + esc(imgs[0]) + '" alt="Post cover thumbnail" loading="lazy">' : '') +
         '<div class="admin-post-content-wrap">' +
           '<p class="admin-post-excerpt">' + esc(excerpt) + '</p>' +
           (topics.length
@@ -356,29 +356,29 @@ function renderPostsList() {
         '</div>' +
       '</div>' +
       (hidden
-        ? '<div class="admin-takedown-note">下架原因：' + esc(p.takedownReason || '违反社区规范') + '</div>'
+        ? '<div class="admin-takedown-note">Take-down reason: ' + esc(p.takedownReason || 'Violation of community guidelines') + '</div>'
         : '') +
       '<div class="admin-post-foot">' +
         '<div class="admin-post-stats">' +
-          '<span>赞 ' + (p.likes ? p.likes.length : 0) + '</span>' +
-          '<span>评论 ' + (p.comments ? p.comments.length : 0) + '</span>' +
-          '<span>收藏 ' + (p.favorites ? p.favorites.length : 0) + '</span>' +
-          '<span>转发 ' + (p.reposts ? p.reposts.length : 0) + '</span>' +
-          (imgs.length ? '<span>图片 ' + imgs.length + ' 张</span>' : '') +
+          '<span>Likes: ' + (p.likes ? p.likes.length : 0) + '</span>' +
+          '<span>Comments: ' + (p.comments ? p.comments.length : 0) + '</span>' +
+          '<span>Favorites: ' + (p.favorites ? p.favorites.length : 0) + '</span>' +
+          '<span>Reposts: ' + (p.reposts ? p.reposts.length : 0) + '</span>' +
+          (imgs.length ? '<span>' + imgs.length + ' images</span>' : '') +
         '</div>' +
         '<div class="admin-post-actions">' +
-          '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="post.html?id=' + encodeURIComponent(p.id) + '">查看详情</a>' +
+          '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="post.html?id=' + encodeURIComponent(p.id) + '">View details</a>' +
           (hidden
-            ? '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-restore-post="' + esc(p.id) + '">恢复上架</button>'
-            : '<button type="button" class="cl-btn cl-btn--danger cl-btn--sm" data-takedown-post="' + esc(p.id) + '">下架</button>') +
-          '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-admin-del-post="' + esc(p.id) + '">删除</button>' +
+            ? '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-restore-post="' + esc(p.id) + '">Restore post</button>'
+            : '<button type="button" class="cl-btn cl-btn--danger cl-btn--sm" data-takedown-post="' + esc(p.id) + '">Take down</button>') +
+          '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-admin-del-post="' + esc(p.id) + '">Delete</button>' +
         '</div>' +
       '</div>' +
     '</article>';
   }).join('');
 
   var tail = state.postHasMore
-    ? '<div class="admin-more-wrap"><button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-admin-post-more>加载更多动态</button></div>'
+    ? '<div class="admin-more-wrap"><button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-admin-post-more>Load more posts</button></div>'
     : '';
 
   bodyEl.innerHTML = cards + tail;
@@ -390,9 +390,9 @@ async function loadOverview(seq) {
   if (seq !== state.requestSeq) return;
   if (!res || !res.ok) {
     els.stage.innerHTML = emptyState({
-      title: '概览数据加载失败',
-      desc: (res && res.error) || '请稍后重试',
-      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>重试</button>'
+      title: 'Failed to load the overview',
+      desc: (res && res.error) || 'Please try again later',
+      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>Retry</button>'
     });
     return;
   }
@@ -405,9 +405,9 @@ async function loadUsers(seq) {
   if (seq !== state.requestSeq) return;
   if (!res || !res.ok) {
     els.stage.innerHTML = emptyState({
-      title: '用户列表加载失败',
-      desc: (res && res.error) || '请稍后重试',
-      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>重试</button>'
+      title: 'Failed to load the user list',
+      desc: (res && res.error) || 'Please try again later',
+      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>Retry</button>'
     });
     return;
   }
@@ -451,9 +451,9 @@ async function loadPosts(seq, page, append) {
     if (seq !== state.requestSeq) return;
     if (!res || !res.ok) {
       els.stage.innerHTML = emptyState({
-        title: '动态列表加载失败',
-        desc: (res && res.error) || '请稍后重试',
-        actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>重试</button>'
+        title: 'Failed to load the post list',
+        desc: (res && res.error) || 'Please try again later',
+        actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>Retry</button>'
       });
       return;
     }
@@ -469,9 +469,9 @@ async function loadPosts(seq, page, append) {
   if (seq !== state.requestSeq) return;
   if (!filteredRes || !filteredRes.ok) {
     els.stage.innerHTML = emptyState({
-      title: '动态列表加载失败',
-      desc: (filteredRes && filteredRes.error) || '请稍后重试',
-      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>重试</button>'
+      title: 'Failed to load the post list',
+      desc: (filteredRes && filteredRes.error) || 'Please try again later',
+      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>Retry</button>'
     });
     return;
   }
@@ -491,11 +491,11 @@ async function loadCurrentTab(showSkeleton) {
     else await loadPosts(seq, 1, false);
   } catch (err) {
     if (seq !== state.requestSeq) return;
-    console.error('[admin] 加载失败', err);
+    console.error('[admin] load failed', err);
     els.stage.innerHTML = emptyState({
-      title: '加载出现异常',
-      desc: '请稍后重试',
-      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>重试</button>'
+      title: 'Something went wrong while loading',
+      desc: 'Please try again later',
+      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-admin-retry>Retry</button>'
     });
   }
 }
@@ -505,36 +505,36 @@ function openBanModal(user) {
   if (!user) return;
   var selectedMode = '7';
   modal({
-    title: '封禁账号',
+    title: 'Ban account',
     bodyHtml:
       '<form class="admin-modal-form" id="admin-ban-form" novalidate>' +
         '<div class="admin-modal-user">' +
           avatar(user, 'sm') +
-          '<div><div style="font-weight:700">' + esc(user.nickname) + '</div><div class="admin-user-sub">学号 ' + esc(user.studentId) + '</div></div>' +
+          '<div><div style="font-weight:700">' + esc(user.nickname) + '</div><div class="admin-user-sub">Student ID ' + esc(user.studentId) + '</div></div>' +
         '</div>' +
         '<div class="cl-field">' +
-          '<span class="cl-label">封禁时长</span>' +
+          '<span class="cl-label">Ban duration</span>' +
           '<div class="admin-presets" id="admin-ban-presets">' +
-            '<button type="button" class="admin-preset-btn" data-days="1">1 天</button>' +
-            '<button type="button" class="admin-preset-btn is-active" data-days="7">7 天</button>' +
-            '<button type="button" class="admin-preset-btn" data-days="30">30 天</button>' +
-            '<button type="button" class="admin-preset-btn" data-days="custom">自定义</button>' +
-            '<button type="button" class="admin-preset-btn" data-days="perm">永久封禁</button>' +
+            '<button type="button" class="admin-preset-btn" data-days="1">1 day</button>' +
+            '<button type="button" class="admin-preset-btn is-active" data-days="7">7 days</button>' +
+            '<button type="button" class="admin-preset-btn" data-days="30">30 days</button>' +
+            '<button type="button" class="admin-preset-btn" data-days="custom">Custom</button>' +
+            '<button type="button" class="admin-preset-btn" data-days="perm">Permanent</button>' +
           '</div>' +
         '</div>' +
         '<div class="cl-field" id="admin-ban-custom-wrap" hidden>' +
-          '<label class="cl-label" for="admin-ban-custom-days">自定义天数（1–3650 整数）</label>' +
-          '<input class="cl-input" id="admin-ban-custom-days" type="number" min="1" max="3650" step="1" placeholder="输入封禁天数，例如 14">' +
+          '<label class="cl-label" for="admin-ban-custom-days">Custom days (integer 1–3650)</label>' +
+          '<input class="cl-input" id="admin-ban-custom-days" type="number" min="1" max="3650" step="1" placeholder="Enter ban days, e.g. 14">' +
           '<p class="cl-field-error" id="admin-ban-days-err" hidden></p>' +
         '</div>' +
         '<div class="cl-field">' +
-          '<label class="cl-label" for="admin-ban-reason">封禁原因（最多 60 字）</label>' +
-          '<input class="cl-input" id="admin-ban-reason" type="text" maxlength="60" placeholder="违反社区规范（留空使用默认原因）">' +
+          '<label class="cl-label" for="admin-ban-reason">Ban reason (up to 60 characters)</label>' +
+          '<input class="cl-input" id="admin-ban-reason" type="text" maxlength="60" placeholder="Violation of community guidelines (leave blank for the default reason)">' +
         '</div>' +
       '</form>',
     actionsHtml:
-      '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-ban-cancel>取消</button>' +
-      '<button type="submit" form="admin-ban-form" class="cl-btn cl-btn--danger cl-btn--sm">下一步确认</button>',
+      '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-ban-cancel>Cancel</button>' +
+      '<button type="submit" form="admin-ban-form" class="cl-btn cl-btn--danger cl-btn--sm">Review and confirm</button>',
     onMount: function (el, close) {
       var presets = el.querySelector('#admin-ban-presets');
       var customWrap = el.querySelector('#admin-ban-custom-wrap');
@@ -558,39 +558,39 @@ function openBanModal(user) {
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
         var days = null;
-        var label = '永久封禁';
+        var label = 'a permanent ban';
         if (selectedMode === 'custom') {
           var raw = String(customInput.value || '').trim();
           var num = Number(raw);
           if (!raw || !Number.isInteger(num) || num < 1 || num > 3650) {
-            daysErr.textContent = '请输入 1 到 3650 之间的整数天数';
+            daysErr.textContent = 'Enter a whole number of days between 1 and 3650';
             daysErr.hidden = false;
             customInput.focus();
             return;
           }
           days = num;
-          label = num + ' 天';
+          label = 'a ' + num + '-day ban';
         } else if (selectedMode !== 'perm') {
           days = Number(selectedMode);
-          label = days + ' 天';
+          label = 'a ' + days + '-day ban';
         }
 
-        var reason = String(reasonInput.value || '').trim().slice(0, 60) || '违反社区规范';
+        var reason = String(reasonInput.value || '').trim().slice(0, 60) || 'Violation of community guidelines';
         var confirmed = await confirmDialog({
-          title: '确认封禁该账号？',
-          message: '将对「' + user.nickname + '」执行' + label + '处理（原因：' + reason + '），其当前登录状态将立即失效。',
-          confirmText: '确认封禁',
+          title: 'Ban this account?',
+          message: '"' + user.nickname + '" will be given ' + label + ' (reason: ' + reason + '), and their current session will end immediately.',
+          confirmText: 'Confirm ban',
           danger: true
         });
         if (!confirmed) return;
 
         var res = await store.banUser(user.id, reason, days);
         if (!res || !res.ok) {
-          toast((res && res.error) || '封禁失败', 'error');
+          toast((res && res.error) || 'Failed to ban the user', 'error');
           return;
         }
         close();
-        toast('已封禁用户「' + user.nickname + '」', 'success');
+        toast('Banned user "' + user.nickname + '"', 'success');
       });
     }
   });
@@ -599,40 +599,40 @@ function openBanModal(user) {
 function openTakeDownModal(postId) {
   if (!postId) return;
   modal({
-    title: '下架动态',
+    title: 'Take down post',
     bodyHtml:
       '<form class="admin-modal-form" id="admin-takedown-form" novalidate>' +
-        '<p style="margin:0">下架后普通用户与游客将无法在首页、发现页或主页看到这条动态，管理员仍可审阅或恢复。</p>' +
+        '<p style="margin:0">After take-down, regular users and guests will no longer see this post on the home page, Discover or profiles. Administrators can still review or restore it.</p>' +
         '<div class="cl-field">' +
-          '<label class="cl-label" for="admin-takedown-reason">下架原因（最多 60 字）</label>' +
-          '<input class="cl-input" id="admin-takedown-reason" type="text" maxlength="60" placeholder="违反社区规范（留空使用默认原因）">' +
+          '<label class="cl-label" for="admin-takedown-reason">Take-down reason (up to 60 characters)</label>' +
+          '<input class="cl-input" id="admin-takedown-reason" type="text" maxlength="60" placeholder="Violation of community guidelines (leave blank for the default reason)">' +
         '</div>' +
       '</form>',
     actionsHtml:
-      '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-td-cancel>取消</button>' +
-      '<button type="submit" form="admin-takedown-form" class="cl-btn cl-btn--danger cl-btn--sm">确认下架</button>',
+      '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-td-cancel>Cancel</button>' +
+      '<button type="submit" form="admin-takedown-form" class="cl-btn cl-btn--danger cl-btn--sm">Confirm take-down</button>',
     onMount: function (el, close) {
       el.querySelector('[data-td-cancel]').addEventListener('click', close);
       var form = el.querySelector('#admin-takedown-form');
       var reasonInput = el.querySelector('#admin-takedown-reason');
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
-        var reason = String(reasonInput.value || '').trim().slice(0, 60) || '违反社区规范';
+        var reason = String(reasonInput.value || '').trim().slice(0, 60) || 'Violation of community guidelines';
         var confirmed = await confirmDialog({
-          title: '确认下架这条动态？',
-          message: '下架原因：' + reason,
-          confirmText: '确认下架',
+          title: 'Take down this post?',
+          message: 'Take-down reason: ' + reason,
+          confirmText: 'Confirm take-down',
           danger: true
         });
         if (!confirmed) return;
 
         var res = await store.takeDownPost(postId, reason);
         if (!res || !res.ok) {
-          toast((res && res.error) || '下架失败', 'error');
+          toast((res && res.error) || 'Failed to take down the post', 'error');
           return;
         }
         close();
-        toast('动态已下架', 'success');
+        toast('Post taken down', 'success');
       });
     }
   });
@@ -656,9 +656,9 @@ function bindEvents() {
     els.resetDemoBtn.addEventListener('click', async function () {
       if (els.resetDemoBtn.dataset.busy === '1') return;
       var ok = await confirmDialog({
-        title: '重置演示数据？',
-        message: '将恢复 8 个种子账号、18 条动态、19 条关注关系，并清空全部签到记录与草稿。',
-        confirmText: '确认重置',
+        title: 'Reset demo data?',
+        message: 'This will restore 8 seed accounts, 18 posts and 19 follow relationships, and clear all check-in records and drafts.',
+        confirmText: 'Confirm reset',
         danger: true
       });
       if (!ok) return;
@@ -667,10 +667,10 @@ function bindEvents() {
       try {
         var res = await store.resetDemo();
         if (!res || !res.ok) {
-          toast((res && res.error) || '重置失败', 'error');
+          toast((res && res.error) || 'Reset failed', 'error');
           return;
         }
-        toast('已恢复默认演示数据', 'success');
+        toast('Default demo data restored', 'success');
       } finally {
         delete els.resetDemoBtn.dataset.busy;
         els.resetDemoBtn.removeAttribute('aria-disabled');
@@ -792,7 +792,7 @@ function bindEvents() {
 
     var moreBtn = target.closest('[data-admin-post-more]');
     if (moreBtn && state.postHasMore) {
-      moreBtn.textContent = '正在加载…';
+      moreBtn.textContent = 'Loading…';
       moreBtn.setAttribute('aria-disabled', 'true');
       loadPosts(++state.requestSeq, state.postPage + 1, true);
       return;
@@ -811,16 +811,16 @@ function bindEvents() {
     if (unbanBtn && unbanBtn.dataset.busy !== '1') {
       var unbanId = unbanBtn.getAttribute('data-unban-user');
       var okUnban = await confirmDialog({
-        title: '解除账号封禁？',
-        message: '解封后该用户可立即重新登录并正常发布与互动。',
-        confirmText: '确认解封'
+        title: 'Unban this account?',
+        message: 'Once unbanned, the user can log in again and publish and interact normally.',
+        confirmText: 'Confirm unban'
       });
       if (!okUnban) return;
       unbanBtn.dataset.busy = '1';
       try {
         var ures = await store.unbanUser(unbanId);
-        if (!ures || !ures.ok) toast((ures && ures.error) || '解封失败', 'error');
-        else toast('已解除封禁', 'success');
+        if (!ures || !ures.ok) toast((ures && ures.error) || 'Failed to unban', 'error');
+        else toast('User unbanned', 'success');
       } finally {
         delete unbanBtn.dataset.busy;
       }
@@ -831,17 +831,17 @@ function bindEvents() {
     if (resetBtn && resetBtn.dataset.busy !== '1') {
       var resetId = resetBtn.getAttribute('data-reset-profile');
       var okReset = await confirmDialog({
-        title: '重置用户资料？',
-        message: '将清空该用户的头像、个人简介与兴趣标签（保留账号与历史动态），操作不可撤销。',
-        confirmText: '确认重置',
+        title: 'Reset this user\'s profile?',
+        message: 'This will clear the user\'s avatar, bio and interest tags (the account and posts are kept). This cannot be undone.',
+        confirmText: 'Confirm reset',
         danger: true
       });
       if (!okReset) return;
       resetBtn.dataset.busy = '1';
       try {
         var rres = await store.resetUserProfile(resetId);
-        if (!rres || !rres.ok) toast((rres && rres.error) || '重置失败', 'error');
-        else toast('已重置该用户资料', 'success');
+        if (!rres || !rres.ok) toast((rres && rres.error) || 'Reset failed', 'error');
+        else toast('User profile reset', 'success');
       } finally {
         delete resetBtn.dataset.busy;
       }
@@ -858,16 +858,16 @@ function bindEvents() {
     if (restoreBtn && restoreBtn.dataset.busy !== '1') {
       var restoreId = restoreBtn.getAttribute('data-restore-post');
       var okRestore = await confirmDialog({
-        title: '恢复动态上架？',
-        message: '恢复后该动态将按原有可见范围重新展示。',
-        confirmText: '确认恢复'
+        title: 'Restore this post?',
+        message: 'Once restored, the post will be shown again under its original visibility.',
+        confirmText: 'Confirm restore'
       });
       if (!okRestore) return;
       restoreBtn.dataset.busy = '1';
       try {
         var pRes = await store.restorePost(restoreId);
-        if (!pRes || !pRes.ok) toast((pRes && pRes.error) || '恢复失败', 'error');
-        else toast('动态已恢复上架', 'success');
+        if (!pRes || !pRes.ok) toast((pRes && pRes.error) || 'Failed to restore', 'error');
+        else toast('Post restored', 'success');
       } finally {
         delete restoreBtn.dataset.busy;
       }
@@ -878,17 +878,17 @@ function bindEvents() {
     if (delBtn && delBtn.dataset.busy !== '1') {
       var delId = delBtn.getAttribute('data-admin-del-post');
       var okDel = await confirmDialog({
-        title: '永久删除这条动态？',
-        message: '删除后无法恢复，关联评论、点赞与收藏也会一并清除。',
-        confirmText: '确认删除',
+        title: 'Permanently delete this post?',
+        message: 'This cannot be undone. Its comments, likes and favorites will also be removed.',
+        confirmText: 'Confirm delete',
         danger: true
       });
       if (!okDel) return;
       delBtn.dataset.busy = '1';
       try {
         var dRes = await store.deletePost(delId);
-        if (!dRes || !dRes.ok) toast((dRes && dRes.error) || '删除失败', 'error');
-        else toast('动态已永久删除', 'success');
+        if (!dRes || !dRes.ok) toast((dRes && dRes.error) || 'Failed to delete', 'error');
+        else toast('Post permanently deleted', 'success');
       } finally {
         delete delBtn.dataset.busy;
       }
@@ -929,7 +929,7 @@ function bindStore() {
     var now = Date.now();
     if (now - state.lastStorageToastAt < 3000) return;
     state.lastStorageToastAt = now;
-    toast('本地数据保存失败，请检查浏览器存储空间', 'error');
+    toast('Failed to save local data. Check your browser storage.', 'error');
   });
 }
 
@@ -953,7 +953,7 @@ async function init() {
 }
 
 function boot() {
-  init().catch(function (e) { console.error('[admin] 初始化失败', e); });
+  init().catch(function (e) { console.error('[admin] initialization failed', e); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

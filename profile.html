@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 我的主页：查看与编辑个人资料，回顾我发布的动态、收藏与相册">
-  <title>我的主页 · 荔园圈</title>
+  <meta name="description" content="Liyuan Circle · My profile: view and edit your details, and revisit your posts, favorites and album">
+  <title>My profile · Liyuan Circle</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
     (function () {
@@ -21,24 +21,24 @@
   <link rel="stylesheet" href="/src/modules/social/profile.css">
 </head>
 <body data-page="profile">
-  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+  <a class="cl-skip-link" href="#cl-main">Skip to main content</a>
 
   <div class="cl-app">
-    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="Sidebar navigation"></aside>
     <div class="cl-app-body">
       <header id="cl-topbar" class="cl-topbar"></header>
       <main id="cl-main" class="cl-main">
         <div class="prof-layout" id="prof-layout">
           <div class="cl-page-head">
             <div>
-              <h1 class="cl-page-title">我的主页</h1>
-              <p class="cl-page-sub">查看与编辑资料，回顾你发布的动态、收藏与相册</p>
+              <h1 class="cl-page-title">My profile</h1>
+              <p class="cl-page-sub">View and edit your details, and revisit your posts, favorites and album</p>
             </div>
           </div>
 
-          <section class="prof-card" id="prof-card" aria-label="个人资料" aria-busy="true">
+          <section class="prof-card" id="prof-card" aria-label="Profile" aria-busy="true">
             <div class="prof-card-loading" role="status">
-              <span class="cl-sr-only">正在加载个人资料</span>
+              <span class="cl-sr-only">Loading profile</span>
               <div class="cl-skeleton prof-skel-cover" aria-hidden="true"></div>
               <div class="prof-skel-body" aria-hidden="true">
                 <div class="cl-skeleton prof-skel-avatar"></div>
@@ -52,10 +52,10 @@
           </section>
 
           <div class="prof-tabs-bar">
-            <div class="cl-tabs" id="prof-tabs" role="tablist" aria-label="我的内容">
-              <button type="button" class="cl-tab is-active" id="prof-tab-posts" role="tab" aria-selected="true" aria-controls="prof-panel" data-prof-tab="posts">我的动态</button>
-              <button type="button" class="cl-tab" id="prof-tab-favorites" role="tab" aria-selected="false" aria-controls="prof-panel" data-prof-tab="favorites" tabindex="-1">我的收藏</button>
-              <button type="button" class="cl-tab" id="prof-tab-album" role="tab" aria-selected="false" aria-controls="prof-panel" data-prof-tab="album" tabindex="-1">我的相册</button>
+            <div class="cl-tabs" id="prof-tabs" role="tablist" aria-label="My content">
+              <button type="button" class="cl-tab is-active" id="prof-tab-posts" role="tab" aria-selected="true" aria-controls="prof-panel" data-prof-tab="posts">My posts</button>
+              <button type="button" class="cl-tab" id="prof-tab-favorites" role="tab" aria-selected="false" aria-controls="prof-panel" data-prof-tab="favorites" tabindex="-1">My favorites</button>
+              <button type="button" class="cl-tab" id="prof-tab-album" role="tab" aria-selected="false" aria-controls="prof-panel" data-prof-tab="album" tabindex="-1">My album</button>
             </div>
             <p class="prof-tabs-hint" id="prof-tab-hint"></p>
           </div>
@@ -67,7 +67,7 @@
         </div>
       </main>
     </div>
-    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <div id="cl-overlays"></div>

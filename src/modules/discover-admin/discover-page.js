@@ -15,7 +15,7 @@ import { toast, requireLogin } from '../../components/overlay.js';
 import { postCard, skeletonCards, emptyState } from '../../components/post-card.js';
 
 var PAGE_SIZE = 8;
-var WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 var IGNORED_CHANGE_REASONS = ['active', 'visit', 'visit-user'];
 
 var state = {
@@ -143,13 +143,13 @@ function syncSortTabs() {
 function renderSummary() {
   if (!els.summary) return;
   var parts = [];
-  if (state.q) parts.push('关键词 <strong>“' + esc(state.q) + '”</strong>');
-  if (state.topic) parts.push('话题 <strong>#' + esc(state.topic) + '</strong>');
+  if (state.q) parts.push('Keyword <strong>“' + esc(state.q) + '”</strong>');
+  if (state.topic) parts.push('Topic <strong>#' + esc(state.topic) + '</strong>');
   if (!parts.length) {
-    els.summary.innerHTML = '浏览全站校园动态（共 <strong>' + state.totalPosts + '</strong> 条）';
+    els.summary.innerHTML = 'Browsing all campus posts (<strong>' + state.totalPosts + '</strong> in total)';
     return;
   }
-  els.summary.innerHTML = parts.join(' · ') + ' · 共 <strong>' + state.totalPosts + '</strong> 条动态';
+  els.summary.innerHTML = parts.join(' · ') + ' · <strong>' + state.totalPosts + '</strong> posts in total';
 }
 
 function computeInterestRecommendations(allPosts, me) {
@@ -193,7 +193,7 @@ function computeInterestRecommendations(allPosts, me) {
 
 function renderLoading() {
   if (!els.stage) return;
-  els.stage.innerHTML = '<div class="cl-feed-list" role="status"><span class="cl-sr-only">正在加载发现内容</span>' + skeletonCards(3) + '</div>';
+  els.stage.innerHTML = '<div class="cl-feed-list" role="status"><span class="cl-sr-only">Loading Discover content</span>' + skeletonCards(3) + '</div>';
 }
 
 function renderTopicsBar(items) {
@@ -203,11 +203,11 @@ function renderTopicsBar(items) {
     list.unshift({ topic: state.topic, count: state.totalPosts });
   }
   if (!list.length) {
-    els.topics.innerHTML = '<span class="cl-muted" style="font-size:12px">暂无热门话题</span>';
+    els.topics.innerHTML = '<span class="cl-muted" style="font-size:12px">No hot topics yet</span>';
     return;
   }
   var allSelected = !state.topic;
-  var allBtn = '<button type="button" class="cl-chip disc-topic-chip' + (allSelected ? ' is-selected' : '') + '" data-topic-pick="">全部</button>';
+  var allBtn = '<button type="button" class="cl-chip disc-topic-chip' + (allSelected ? ' is-selected' : '') + '" data-topic-pick="">All</button>';
   var chips = list.map(function (item) {
     var selected = state.topic && String(item.topic).toLowerCase() === state.topic.toLowerCase();
     return '<button type="button" class="cl-chip cl-chip--topic disc-topic-chip' + (selected ? ' is-selected' : '') + '" data-topic-pick="' + esc(item.topic) + '">' +
@@ -230,16 +230,16 @@ function renderUserSearchCard(user, keyword) {
       }).join('') + '</div>'
     : '';
   var actionHtml = isSelf
-    ? '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="profile.html">我自己</a>'
+    ? '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="profile.html">Me</a>'
     : '<button type="button" class="cl-btn ' + (following ? 'cl-btn--ghost' : 'cl-btn--outline') + ' cl-btn--sm" data-follow-uid="' + esc(user.id) + '" aria-pressed="' + (following ? 'true' : 'false') + '">' +
-        (following ? '已关注' : '+ 关注') +
+        (following ? 'Following' : '+ Follow') +
       '</button>';
   return '' +
     '<article class="disc-user-card">' +
-      '<a href="' + href + '" aria-label="查看 ' + esc(user.nickname) + ' 的主页">' + avatar(user, 'md') + '</a>' +
+      '<a href="' + href + '" aria-label="View the profile of ' + esc(user.nickname) + '">' + avatar(user, 'md') + '</a>' +
       '<div class="disc-user-body">' +
         '<a class="disc-user-name" href="' + href + '">' + highlightHtml(user.nickname, keyword) + '</a>' +
-        '<p class="disc-user-bio">' + (user.bio ? highlightHtml(user.bio, keyword) : '<span class="cl-muted">暂无个人简介</span>') + '</p>' +
+        '<p class="disc-user-bio">' + (user.bio ? highlightHtml(user.bio, keyword) : '<span class="cl-muted">No bio yet</span>') + '</p>' +
         tagsHtml +
       '</div>' +
       actionHtml +
@@ -254,9 +254,9 @@ function renderStage() {
   if (hasFilter) {
     if (state.topics.length) {
       html.push(
-        '<section class="disc-section" aria-label="匹配话题">' +
+        '<section class="disc-section" aria-label="Matching topics">' +
           '<div class="disc-section-head">' +
-            '<h2 class="disc-section-title">' + icon('sparkles') + '<span>相关话题</span></h2>' +
+            '<h2 class="disc-section-title">' + icon('sparkles') + '<span>Related topics</span></h2>' +
           '</div>' +
           '<div class="disc-match-topics">' +
             state.topics.map(function (item) {
@@ -273,10 +273,10 @@ function renderStage() {
 
     if (state.users.length) {
       html.push(
-        '<section class="disc-section" aria-label="相关同学">' +
+        '<section class="disc-section" aria-label="Related classmates">' +
           '<div class="disc-section-head">' +
-            '<h2 class="disc-section-title">' + icon('users') + '<span>相关同学</span></h2>' +
-            '<span class="disc-section-sub">共 ' + state.users.length + ' 位匹配同学</span>' +
+            '<h2 class="disc-section-title">' + icon('users') + '<span>Related classmates</span></h2>' +
+            '<span class="disc-section-sub">' + state.users.length + ' matching classmates</span>' +
           '</div>' +
           '<div class="disc-user-grid">' +
             state.users.map(function (u) { return renderUserSearchCard(u, state.q); }).join('') +
@@ -292,31 +292,31 @@ function renderStage() {
       '</div>';
     } else if (!state.users.length && !state.topics.length) {
       postsHtml = emptyState({
-        title: '没有找到相关内容',
-        desc: '换个关键词或清除话题筛选再试试看吧',
-        actionHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-disc-reset>清空筛选</button>'
+        title: 'No matching content found',
+        desc: 'Try another keyword or clear the topic filter.',
+        actionHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-disc-reset>Clear filters</button>'
       });
     } else {
       postsHtml = emptyState({
-        title: '暂无匹配动态',
-        desc: '试试调整关键词或切换到全部话题',
-        actionHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-disc-reset>查看全部动态</button>'
+        title: 'No matching posts',
+        desc: 'Try adjusting the keyword or switching to all topics.',
+        actionHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-disc-reset>View all posts</button>'
       });
     }
 
     var tailHtml = '';
     if (state.hasMore) {
       tailHtml = '<div class="disc-more-wrap"><button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-disc-more>' +
-        (state.loadingMore ? '正在加载…' : '加载更多动态') + '</button></div>';
+        (state.loadingMore ? 'Loading…' : 'Load more posts') + '</button></div>';
     } else if (state.posts.length) {
-      tailHtml = '<div class="disc-list-end">已展示全部匹配动态</div>';
+      tailHtml = '<div class="disc-list-end">All matching posts are shown</div>';
     }
 
     html.push(
-      '<section class="disc-section" aria-label="动态搜索结果">' +
+      '<section class="disc-section" aria-label="Post search results">' +
         '<div class="disc-section-head">' +
-          '<h2 class="disc-section-title">' + icon('search') + '<span>相关动态</span></h2>' +
-          '<span class="disc-section-sub">' + state.totalPosts + ' 条结果</span>' +
+          '<h2 class="disc-section-title">' + icon('search') + '<span>Related posts</span></h2>' +
+          '<span class="disc-section-sub">' + state.totalPosts + ' results</span>' +
         '</div>' +
         postsHtml + tailHtml +
       '</section>'
@@ -324,12 +324,12 @@ function renderStage() {
   } else {
     if (state.recPosts.length) {
       var me = store.currentUser();
-      var recTitle = state.recMode === 'interest' ? '为你推荐 · 兴趣匹配' : '校园热议精选';
+      var recTitle = state.recMode === 'interest' ? 'Recommended for you · Interest match' : 'Campus highlights';
       var recSub = state.recMode === 'interest'
-        ? '根据你的兴趣标签匹配'
-        : (me ? '在个人主页设置兴趣标签可获得更精准推荐' : '登录后按你的兴趣标签个性化推荐');
+        ? 'Matched to your interest tags'
+        : (me ? 'Add interest tags on your profile for better recommendations' : 'Log in for recommendations based on your interest tags');
       html.push(
-        '<section class="disc-section" aria-label="兴趣推荐动态">' +
+        '<section class="disc-section" aria-label="Recommended posts">' +
           '<div class="disc-section-head">' +
             '<h2 class="disc-section-title">' + icon('sparkles') + '<span>' + esc(recTitle) + '</span></h2>' +
             '<span class="disc-section-sub">' + esc(recSub) + '</span>' +
@@ -337,7 +337,7 @@ function renderStage() {
           '<div class="cl-feed-list" id="disc-rec-posts-list">' +
             state.recPosts.map(function (entry) {
               var reasonHtml = entry.matched && entry.matched.length
-                ? '<div class="disc-rec-reason">' + icon('sparkles') + '<span>匹配兴趣：</span>' +
+                ? '<div class="disc-rec-reason">' + icon('sparkles') + '<span>Matched interests:</span>' +
                     entry.matched.map(function (t) { return '<span class="cl-chip cl-chip--gold">' + esc(t) + '</span>'; }).join('') +
                   '</div>'
                 : '';
@@ -350,21 +350,21 @@ function renderStage() {
 
     var allPostsHtml = state.posts.length
       ? '<div class="cl-feed-list" id="disc-posts-list">' + state.posts.map(function (p) { return postCard(p); }).join('') + '</div>'
-      : emptyState({ title: '还没有公开动态', desc: '去首页看看或发第一条校园动态吧', actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">发布动态</a>' });
+      : emptyState({ title: 'No public posts yet', desc: 'Visit the home page or publish the first campus post.', actionHtml: '<a class="cl-btn cl-btn--primary cl-btn--sm" href="publish.html">Publish a post</a>' });
 
     var allTailHtml = '';
     if (state.hasMore) {
       allTailHtml = '<div class="disc-more-wrap"><button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-disc-more>' +
-        (state.loadingMore ? '正在加载…' : '加载更多动态') + '</button></div>';
+        (state.loadingMore ? 'Loading…' : 'Load more posts') + '</button></div>';
     } else if (state.posts.length) {
-      allTailHtml = '<div class="disc-list-end">已展示全部校园动态</div>';
+      allTailHtml = '<div class="disc-list-end">All campus posts are shown</div>';
     }
 
     html.push(
-      '<section class="disc-section" aria-label="全部校园动态">' +
+      '<section class="disc-section" aria-label="All campus posts">' +
         '<div class="disc-section-head">' +
-          '<h2 class="disc-section-title">' + icon('flame') + '<span>全部校园动态</span></h2>' +
-          '<span class="disc-section-sub">' + (state.sort === 'hot' ? '按热度排序' : '按发布时间排序') + '</span>' +
+          '<h2 class="disc-section-title">' + icon('flame') + '<span>All campus posts</span></h2>' +
+          '<span class="disc-section-sub">' + (state.sort === 'hot' ? 'Sorted by heat' : 'Sorted by publish time') + '</span>' +
         '</div>' +
         allPostsHtml + allTailHtml +
       '</section>'
@@ -382,7 +382,7 @@ async function loadData(page, append) {
     state.loadingMore = true;
     var moreBtn = els.stage && els.stage.querySelector('[data-disc-more]');
     if (moreBtn) {
-      moreBtn.textContent = '正在加载…';
+      moreBtn.textContent = 'Loading…';
       moreBtn.setAttribute('aria-disabled', 'true');
     }
   } else {
@@ -443,9 +443,9 @@ async function loadData(page, append) {
 
     if (!postsRes || postsRes.ok === false) {
       els.stage.innerHTML = emptyState({
-        title: '内容加载失败',
-        desc: (postsRes && postsRes.error) || '请检查网络连接或稍后重试',
-        actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-disc-retry>重试</button>'
+        title: 'Failed to load content',
+        desc: (postsRes && postsRes.error) || 'Check your network connection or try again later',
+        actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-disc-retry>Retry</button>'
       });
       return;
     }
@@ -471,11 +471,11 @@ async function loadData(page, append) {
     renderStage();
   } catch (err) {
     if (seq !== state.requestSeq) return;
-    console.error('[discover] 加载失败', err);
+    console.error('[discover] load failed', err);
     els.stage.innerHTML = emptyState({
-      title: '加载出现异常',
-      desc: '请点击下方按钮重试',
-      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-disc-retry>重试</button>'
+      title: 'Something went wrong while loading',
+      desc: 'Click the button below to retry',
+      actionHtml: '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-disc-retry>Retry</button>'
     });
   } finally {
     if (seq === state.requestSeq) {
@@ -507,8 +507,8 @@ async function renderCheckin(seq) {
     var dateParts = String(d.date).split('-');
     var dt = new Date(Number(dateParts[0]), Number(dateParts[1]) - 1, Number(dateParts[2]));
     var wLabel = WEEKDAYS[dt.getDay()] || '';
-    var label = d.isToday ? '今' : String(d.day);
-    var tip = d.date + ' 周' + wLabel + (d.checked ? ' 已签到' : ' 未签到');
+    var label = String(d.day);
+    var tip = d.date + ' (' + wLabel + ')' + (d.checked ? ' checked in' : ' not checked in');
     return '<div class="disc-cal-cell' + (d.checked ? ' is-checked' : '') + (d.isToday ? ' is-today' : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
       '<span>' + esc(label) + '</span>' +
       '<span class="disc-cal-dot" aria-hidden="true"></span>' +
@@ -516,34 +516,34 @@ async function renderCheckin(seq) {
   }).join('');
 
   var statusChip = res.checkedToday
-    ? '<span class="cl-chip cl-chip--success">今日已签</span>'
-    : '<span class="cl-chip cl-chip--gold">今日未签</span>';
+    ? '<span class="cl-chip cl-chip--success">Checked in today</span>'
+    : '<span class="cl-chip cl-chip--gold">Not checked in</span>';
 
   var btnHtml;
   if (!me) {
-    btnHtml = '<button type="button" class="cl-btn cl-btn--ink cl-btn--sm disc-checkin-btn" data-disc-checkin>登录后签到打卡</button>';
+    btnHtml = '<button type="button" class="cl-btn cl-btn--ink cl-btn--sm disc-checkin-btn" data-disc-checkin>Log in to check in</button>';
   } else if (res.checkedToday) {
-    btnHtml = '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm disc-checkin-btn" disabled>' + icon('check') + '今日已签到</button>';
+    btnHtml = '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm disc-checkin-btn" disabled>' + icon('check') + 'Checked in today</button>';
   } else {
-    btnHtml = '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm disc-checkin-btn" data-disc-checkin>' + icon('calendar') + '签到打卡</button>';
+    btnHtml = '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm disc-checkin-btn" data-disc-checkin>' + icon('calendar') + 'Check in</button>';
   }
 
   els.checkin.innerHTML =
     '<div class="disc-checkin-head">' +
-      '<div class="disc-checkin-title">' + icon('calendar') + '<span>28 天签到日历</span></div>' +
+      '<div class="disc-checkin-title">' + icon('calendar') + '<span>28-day check-in calendar</span></div>' +
       statusChip +
     '</div>' +
     '<div class="disc-checkin-stats">' +
-      '<div class="disc-stat-pill"><span class="disc-stat-num">' + (res.streak || 0) + '</span><span class="disc-stat-label">连续签到</span></div>' +
-      '<div class="disc-stat-pill"><span class="disc-stat-num">' + (res.longest || 0) + '</span><span class="disc-stat-label">最长连续</span></div>' +
-      '<div class="disc-stat-pill"><span class="disc-stat-num">' + (res.total || 0) + '</span><span class="disc-stat-label">累计天数</span></div>' +
+      '<div class="disc-stat-pill"><span class="disc-stat-num">' + (res.streak || 0) + '</span><span class="disc-stat-label">Current streak</span></div>' +
+      '<div class="disc-stat-pill"><span class="disc-stat-num">' + (res.longest || 0) + '</span><span class="disc-stat-label">Longest streak</span></div>' +
+      '<div class="disc-stat-pill"><span class="disc-stat-num">' + (res.total || 0) + '</span><span class="disc-stat-label">Total days</span></div>' +
     '</div>' +
     '<div class="disc-cal-weekdays" aria-hidden="true">' +
       WEEKDAYS.map(function (w) { return '<span>' + w + '</span>'; }).join('') +
     '</div>' +
-    '<div class="disc-cal-grid" role="grid" aria-label="近 28 天签到记录">' + spacers + cells + '</div>' +
+    '<div class="disc-cal-grid" role="grid" aria-label="Check-in records for the last 28 days">' + spacers + cells + '</div>' +
     btnHtml +
-    '<div class="disc-checkin-hint">' + (me ? '与首页右侧签到卡实时同步' : '登录后每日可签到 1 次') + '</div>';
+    '<div class="disc-checkin-hint">' + (me ? 'Synced in real time with the check-in card on the home page' : 'Log in to check in once a day') + '</div>';
 }
 
 async function renderRecommendedUsers(seq) {
@@ -553,21 +553,21 @@ async function renderRecommendedUsers(seq) {
   var items = res && res.ok ? (res.items || []) : [];
   var body = items.length
     ? '<div class="disc-rec-user-list">' + items.map(function (u) {
-        var metaText = u.reason || (u.followerCount ? u.followerCount + ' 位粉丝' : '校园活跃同学');
+        var metaText = u.reason || (u.followerCount ? u.followerCount + ' followers' : 'Active campus student');
         return '<div class="disc-rec-user">' +
-          '<a href="user.html?id=' + encodeURIComponent(u.id) + '" aria-label="查看 ' + esc(u.nickname) + ' 的主页">' + avatar(u, 'sm') + '</a>' +
+          '<a href="user.html?id=' + encodeURIComponent(u.id) + '" aria-label="View the profile of ' + esc(u.nickname) + '">' + avatar(u, 'sm') + '</a>' +
           '<a class="disc-rec-user-info" href="user.html?id=' + encodeURIComponent(u.id) + '">' +
             '<span class="disc-rec-user-name">' + esc(u.nickname) + '</span>' +
             '<span class="disc-rec-user-meta">' + esc(metaText) + '</span>' +
           '</a>' +
-          '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-follow-uid="' + esc(u.id) + '" aria-pressed="false">+ 关注</button>' +
+          '<button type="button" class="cl-btn cl-btn--outline cl-btn--sm" data-follow-uid="' + esc(u.id) + '" aria-pressed="false">+ Follow</button>' +
         '</div>';
       }).join('') + '</div>'
-    : '<div class="disc-rec-empty">已经关注了所有推荐的同学</div>';
+    : '<div class="disc-rec-empty">You already follow all suggested classmates</div>';
 
   els.recUsers.innerHTML =
     '<div class="cl-card-title">' +
-      '<span class="cl-card-title-main">' + icon('users') + '<span>可能感兴趣的同学</span></span>' +
+      '<span class="cl-card-title-main">' + icon('users') + '<span>Classmates you may like</span></span>' +
     '</div>' + body;
 }
 
@@ -593,7 +593,7 @@ function applyQueryChange(nextQ, nextTopic, immediate) {
 
 async function handleFollowToggle(btn) {
   if (btn.dataset.busy === '1') return;
-  if (!requireLogin('登录后才能关注同学。')) return;
+  if (!requireLogin('Log in to follow classmates.')) return;
   var uid = btn.getAttribute('data-follow-uid');
   if (!uid) return;
   btn.dataset.busy = '1';
@@ -602,10 +602,10 @@ async function handleFollowToggle(btn) {
     var already = store.isFollowing(uid);
     var res = already ? await store.unfollow(uid) : await store.follow(uid);
     if (!res || !res.ok) {
-      toast((res && res.error) || '操作失败', 'error');
+      toast((res && res.error) || 'Something went wrong', 'error');
       return;
     }
-    toast(already ? '已取消关注' : '已关注该同学', already ? '' : 'success');
+    toast(already ? 'Unfollowed' : 'Followed', already ? '' : 'success');
   } finally {
     delete btn.dataset.busy;
     btn.removeAttribute('aria-disabled');
@@ -615,7 +615,7 @@ async function handleFollowToggle(btn) {
 async function handleCheckinClick(btn) {
   if (btn.dataset.busy === '1') return;
   if (!store.currentUser()) {
-    requireLogin('登录后即可每日签到打卡，累计连续签到天数。');
+    requireLogin('Log in to check in daily and build your streak.');
     return;
   }
   btn.dataset.busy = '1';
@@ -623,14 +623,14 @@ async function handleCheckinClick(btn) {
   try {
     var res = await store.checkin();
     if (!res || !res.ok) {
-      toast((res && res.error) || '签到失败', 'error');
+      toast((res && res.error) || 'Check-in failed', 'error');
       return;
     }
     if (res.already) {
       await renderCheckin(state.railSeq);
-      toast('今天已经签到过啦');
+      toast('You have already checked in today');
     } else {
-      toast('签到成功！已连续签到 ' + res.streak + ' 天', 'success');
+      toast('Checked in! Your streak is now ' + res.streak + (res.streak === 1 ? ' day' : ' days'), 'success');
     }
   } finally {
     delete btn.dataset.busy;
@@ -833,7 +833,7 @@ function bindStore() {
     var now = Date.now();
     if (now - state.lastStorageToastAt < 3000) return;
     state.lastStorageToastAt = now;
-    toast('本地数据保存失败，请检查浏览器存储空间', 'error');
+    toast('Failed to save local data. Check your browser storage.', 'error');
   });
 }
 
@@ -842,7 +842,7 @@ function initStaticIcons() {
   if (searchIconEl) searchIconEl.innerHTML = icon('search');
   if (els.clearBtn) els.clearBtn.innerHTML = icon('close');
   var topicLabel = $('disc-topics-label');
-  if (topicLabel) topicLabel.innerHTML = icon('sparkles') + '<span>热门话题</span>';
+  if (topicLabel) topicLabel.innerHTML = icon('sparkles') + '<span>Hot topics</span>';
 }
 
 async function init() {
@@ -872,7 +872,7 @@ async function init() {
 }
 
 function boot() {
-  init().catch(function (e) { console.error('[discover] 初始化失败', e); });
+  init().catch(function (e) { console.error('[discover] initialization failed', e); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

@@ -72,7 +72,7 @@ function isPlainObject(value) {
   return proto === Object.prototype || proto === null;
 }
 function corruptError(cause) {
-  const error = new Error('本地数据库已损坏，请重置演示数据或联系管理员');
+  const error = new Error('Local data is corrupted. Please reset the demo data or contact an administrator.');
   error.code = 'DB_CORRUPT';
   if (cause) error.cause = cause;
   return error;
@@ -101,15 +101,15 @@ function offPublic(evt, fn) { off(evt, fn); }
 
 /* ---------------- 数据模型与图片归一化 ---------------- */
 function normalizeImageSrc(src) {
-  if (typeof src !== 'string' || !src) throw new Error('图片地址不合法');
+  if (typeof src !== 'string' || !src) throw new Error('Invalid image URL');
   if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(src) || /^https?:\/\//i.test(src)) return src;
-  if (/[\\\s]/.test(src) || src.split('/').indexOf('..') > -1) throw new Error('图片地址不合法');
+  if (/[\\\s]/.test(src) || src.split('/').indexOf('..') > -1) throw new Error('Invalid image URL');
   let path = src;
   if (path.indexOf('./assets/') === 0) path = path.slice(2);
   else if (path.indexOf('/assets/') === 0) path = path.slice(1);
-  if (path.indexOf('assets/') !== 0 || path.length <= 'assets/'.length) throw new Error('图片地址不合法');
+  if (path.indexOf('assets/') !== 0 || path.length <= 'assets/'.length) throw new Error('Invalid image URL');
   const parts = path.split('/');
-  if (parts.some(function (part) { return !part || part === '.' || part === '..'; })) throw new Error('图片地址不合法');
+  if (parts.some(function (part) { return !part || part === '.' || part === '..'; })) throw new Error('Invalid image URL');
   return path;
 }
 function normalizeLegacyImage(src) {
@@ -363,7 +363,7 @@ function initStore(opts) {
       } catch (error) {
         if (error && error.code === 'DB_CORRUPT') { _storage = adapter; throw error; }
         if (adapter.name !== 'indexeddb') { _storage = adapter; throw error; }
-        console.warn('[SY.store] IndexedDB 不可用，回退到 localStorage', error);
+        console.warn('[SY.store] IndexedDB unavailable, falling back to localStorage', error);
         adapter = createStorageAdapter({ mode: 'localStorage', key: opts.key });
         _storage = adapter;
         data = await adapter.load();
@@ -382,6 +382,14 @@ function initStore(opts) {
         validateDbShape(data);
       }
 
+      /* Legacy Chinese seed data: replace it once with the English seed so the UI and content match. */
+      if (data !== null && !(data.meta && data.meta.seedLang) && data.users && data.users[0] && data.users[0].id === 'u_admin' && data.users[0].nickname === '管理员') {
+        const legacyRevision = (data.meta && data.meta.revision) || 0;
+        const freshSeed = buildSeedDb();
+        freshSeed.meta.revision = legacyRevision + 1;
+        await adapter.save(freshSeed, { expectedRevision: legacyRevision });
+        data = freshSeed;
+      }
       if (data === null) data = await saveInitialDb(adapter, buildSeedDb());
       _db = normalizeDb(data);
       _committedRevision = _db.meta.revision || 0;
@@ -423,7 +431,7 @@ function storageMode() { return _storage ? _storage.name : 'uninitialized'; }
 function loadDb() {
   if (_isReady && _db) return _db;
   if (_initError) throw _initError;
-  throw new Error('[SY.store] 数据层尚未就绪，请先 await store.ready()');
+  throw new Error('[SY.store] Data layer is not ready yet; await store.ready() first');
 }
 async function prepareRead() {
   await ready();
@@ -500,11 +508,11 @@ async function mutate(txFn, opts) {
 async function resetDemo() {
   if (!_storage) {
     try { await ready(); } catch (error) {
-      if (!error || error.code !== 'DB_CORRUPT') return fail('初始化失败，无法重置演示数据');
+      if (!error || error.code !== 'DB_CORRUPT') return fail('Initialization failed; cannot reset the demo data');
     }
   } else if (!_isReady) {
     try { await ready(); } catch (error) {
-      if (!error || error.code !== 'DB_CORRUPT') return fail('初始化失败，无法重置演示数据');
+      if (!error || error.code !== 'DB_CORRUPT') return fail('Initialization failed; cannot reset the demo data');
     }
   }
   return enqueue(function () {
@@ -520,7 +528,7 @@ async function resetDemo() {
       } catch (error) {
         if (!error || error.code !== 'DB_CORRUPT') {
           emit('storage-error', { error: error, operation: 'reset', source: _storage.name });
-          return fail('重置失败，请稍后重试');
+          return fail('Reset failed, please try again later');
         }
       }
       const fresh = buildSeedDb();
@@ -529,7 +537,7 @@ async function resetDemo() {
         await _storage.save(fresh);
       } catch (error) {
         emit('storage-error', { error: error, operation: 'reset', source: _storage.name });
-        return fail('重置失败：本地存储空间不足');
+        return fail('Reset failed: local storage is full');
       }
       _db = normalizeDb(fresh);
       _committedRevision = fresh.meta.revision;
@@ -685,18 +693,18 @@ function resolveViewerId(db, viewerId) {
 function normalizeTopics(input) { return normalizeWordList(input, MAX_TOPICS); }
 function normalizeTags(input) { return normalizeWordList(input, MAX_TAGS); }
 function normalizeImages(input) {
-  if (input !== undefined && input !== null && !Array.isArray(input)) return { error: '图片列表格式不合法' };
+  if (input !== undefined && input !== null && !Array.isArray(input)) return { error: 'Invalid image list' };
   if (!Array.isArray(input)) return { images: [] };
-  if (input.length > MAX_IMAGES) return { error: '最多上传 ' + MAX_IMAGES + ' 张图片' };
+  if (input.length > MAX_IMAGES) return { error: 'You can upload up to ' + MAX_IMAGES + ' images' };
   const out = [];
   for (let i = 0; i < input.length; i++) {
     const item = input[i];
     const src = typeof item === 'string' ? item : (item && item.src);
     if (typeof src !== 'string' || !src) continue;
-    if (src.length > 4 * 1024 * 1024) return { error: '第 ' + (i + 1) + ' 张图片体积过大，请压缩后再试' };
+    if (src.length > 4 * 1024 * 1024) return { error: 'Image ' + (i + 1) + ' is too large; please compress it and try again' };
     let normalized;
     try { normalized = normalizeImageSrc(src); } catch {
-      return { error: '第 ' + (i + 1) + ' 张图片地址不合法（仅支持本地上传或 http/https 链接）' };
+      return { error: 'Image ' + (i + 1) + ' has an invalid URL (only local uploads or http/https links are supported)' };
     }
     const kind = (item && item.kind) || (/^data:image\//i.test(normalized) ? 'upload' : 'link');
     out.push({ src: normalized, kind: kind === 'upload' ? 'upload' : 'link' });

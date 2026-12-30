@@ -15,14 +15,14 @@
     var quality = opts.quality || 0.78;
     return new Promise(function (resolve, reject) {
       if (!file || !file.type || file.type.indexOf('image/') !== 0) {
-        reject(new Error('请选择图片文件'));
+        reject(new Error('Please choose an image file'));
         return;
       }
       var reader = new FileReader();
-      reader.onerror = function () { reject(new Error('读取图片失败，请重试')); };
+      reader.onerror = function () { reject(new Error('Failed to read the image, please try again')); };
       reader.onload = function () {
         var img = new Image();
-        img.onerror = function () { reject(new Error('图片解析失败，请更换一张图片')); };
+        img.onerror = function () { reject(new Error('Could not parse the image, please choose another one')); };
         img.onload = function () {
           var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
           var w = Math.max(1, Math.round(img.width * scale));
@@ -37,7 +37,7 @@
             ctx.drawImage(img, 0, 0, w, h);
             resolve({ src: canvas.toDataURL('image/jpeg', quality), width: w, height: h });
           } catch {
-            reject(new Error('图片压缩失败，请重试'));
+            reject(new Error('Failed to compress the image, please try again'));
           }
         };
         img.src = reader.result;

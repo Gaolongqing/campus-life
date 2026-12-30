@@ -11,15 +11,15 @@ import { compressImage } from '../../components/image.js';
 import { currentNext, loginHref } from '../../components/routing.js';
 import { skeletonCards, emptyState } from '../../components/post-card.js';
 
-  var DEFAULT_TITLE = '动态详情 · 荔园圈';
+  var DEFAULT_TITLE = 'Post details · Liyuan Circle';
   var MAX_COMMENT_IMAGE_LENGTH = 1.5 * 1024 * 1024;
   var EMOJIS = [
-    { value: '😀', label: '笑脸' }, { value: '😂', label: '笑哭' },
-    { value: '🥰', label: '喜爱' }, { value: '😍', label: '花痴' },
-    { value: '🤔', label: '思考' }, { value: '😭', label: '大哭' },
-    { value: '👍', label: '点赞' }, { value: '👏', label: '鼓掌' },
-    { value: '🎉', label: '庆祝' }, { value: '❤️', label: '爱心' },
-    { value: '🌟', label: '星星' }, { value: '🐱', label: '猫咪' }
+    { value: '😀', label: 'Grin' }, { value: '😂', label: 'Laugh' },
+    { value: '🥰', label: 'Love' }, { value: '😍', label: 'Adore' },
+    { value: '🤔', label: 'Thinking' }, { value: '😭', label: 'Cry' },
+    { value: '👍', label: 'Thumbs up' }, { value: '👏', label: 'Clap' },
+    { value: '🎉', label: 'Celebrate' }, { value: '❤️', label: 'Heart' },
+    { value: '🌟', label: 'Star' }, { value: '🐱', label: 'Cat' }
   ];
   var IGNORED_CHANGE_REASONS = ['active', 'visit', 'visit-user', 'checkin'];
   var state = {
@@ -50,11 +50,11 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
   };
 
   function homeAction() {
-    return '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">返回首页</a>';
+    return '<a class="cl-btn cl-btn--ghost cl-btn--sm" href="index.html">Back to home</a>';
   }
 
   function retryAction() {
-    return '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-post-act="retry">重试</button>';
+    return '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" data-post-act="retry">Retry</button>';
   }
 
   function resetDetail() {
@@ -84,7 +84,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     resetDetail();
     document.title = DEFAULT_TITLE;
     state.stage.innerHTML = '<div class="post-loading" role="status">' +
-      '<span class="cl-sr-only">正在加载动态</span>' + skeletonCards(1) + '</div>';
+      '<span class="cl-sr-only">Loading post</span>' + skeletonCards(1) + '</div>';
   }
 
   function renderEmpty(opts) {
@@ -96,24 +96,24 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
 
   function renderInvalid() {
     renderEmpty({
-      title: '动态链接无效',
-      desc: '当前链接缺少有效动态编号，请返回首页重新选择。',
+      title: 'Invalid post link',
+      desc: 'This link is missing a valid post ID. Go back to the home page and choose a post again.',
       actionHtml: '<div class="post-empty-actions">' + homeAction() + '</div>'
     });
   }
 
   function renderLoadFailure() {
     renderEmpty({
-      title: '加载失败',
-      desc: '暂时无法读取这条动态，请稍后重试。',
+      title: 'Failed to load',
+      desc: 'This post cannot be read right now. Please try again later.',
       actionHtml: '<div class="post-empty-actions">' + retryAction() + homeAction() + '</div>'
     });
   }
 
   function renderTakenDown() {
     renderEmpty({
-      title: '动态已下架',
-      desc: '该动态已被管理员下架，当前无法查看。',
+      title: 'Post taken down',
+      desc: 'This post has been taken down by an administrator and is not available.',
       actionHtml: '<div class="post-empty-actions">' + homeAction() + '</div>'
     });
   }
@@ -121,12 +121,12 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
   function renderForbidden() {
     var actions = '';
     if (!store.currentUser()) {
-      actions += '<a class="cl-btn cl-btn--primary cl-btn--sm" href="' + esc(loginHref(currentNext())) + '">去登录</a>';
+      actions += '<a class="cl-btn cl-btn--primary cl-btn--sm" href="' + esc(loginHref(currentNext())) + '">Go to login</a>';
     }
     actions += homeAction();
     renderEmpty({
-      title: '没有查看权限',
-      desc: '这条动态仅对作者本人或互关好友可见。',
+      title: 'No permission to view',
+      desc: 'This post is visible only to the author and mutual followers.',
       actionHtml: '<div class="post-empty-actions">' + actions + '</div>'
     });
   }
@@ -149,17 +149,17 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
   function authorBlock(author, authorId, size, metaHtml, viewer) {
     if (!author) {
       return '<div class="cl-post-author post-author-missing">' +
-        '<div class="cl-post-who"><span class="cl-post-name">未知用户</span>' +
+        '<div class="cl-post-who"><span class="cl-post-name">Unknown user</span>' +
         '<div class="cl-post-meta">' + metaHtml + '</div></div></div>';
     }
     var id = author.id || authorId || '';
-    var name = String(author.nickname || '未知用户');
+    var name = String(author.nickname || 'Unknown user');
     var href = viewer && authorId && viewer.id === authorId
       ? 'profile.html'
       : id ? 'user.html?id=' + encodeURIComponent(id) : '';
     var avatarHtml = avatar(author, size);
     var avatarPart = href
-      ? '<a class="cl-post-avatar-link" href="' + href + '" aria-label="查看 ' + esc(name) + ' 的主页">' + avatarHtml + '</a>'
+      ? '<a class="cl-post-avatar-link" href="' + href + '" aria-label="View the profile of ' + esc(name) + '">' + avatarHtml + '</a>'
       : avatarHtml;
     var namePart = href
       ? '<a class="cl-post-name" href="' + href + '">' + esc(name) + '</a>'
@@ -175,10 +175,10 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     var updated = validDate(post.updatedAt);
     var time = '<time' + (created ? ' datetime="' + created.toISOString() + '"' : '') +
       ' title="' + esc(formatDateTime(post.createdAt)) + '">' + esc(formatDateTime(post.createdAt)) + '</time>';
-    var visibility = post.visibility === 'friends' ? '仅好友可见' : post.visibility === 'private' ? '仅自己可见' : '';
+    var visibility = post.visibility === 'friends' ? 'Friends only' : post.visibility === 'private' ? 'Only me' : '';
     if (visibility) time += '<span class="cl-vis-chip">' + icon('lock') + visibility + '</span>';
     if (created && updated && updated.getTime() - created.getTime() > 5000) {
-      time += '<span class="cl-dot">已编辑</span>';
+      time += '<span class="cl-dot">Edited</span>';
     }
     var content = String(post.content || '');
     var body = content
@@ -202,8 +202,8 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       : 'cl-imgrid--multi';
     return '<div class="post-detail-images cl-imgrid ' + modifier + '">' + images.map(function (src, index) {
       var number = index + 1;
-      return '<button type="button" class="post-image-btn" data-post-act="preview-image" data-src="' + esc(src) + '" aria-label="放大查看第 ' + number + ' 张图片">' +
-        '<img src="' + esc(src) + '" alt="动态配图 ' + number + '" loading="lazy"></button>';
+      return '<button type="button" class="post-image-btn" data-post-act="preview-image" data-src="' + esc(src) + '" aria-label="View image ' + number + ' full size">' +
+        '<img src="' + esc(src) + '" alt="Post image ' + number + '" loading="lazy"></button>';
     }).join('') + '</div>';
   }
 
@@ -220,10 +220,10 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       ' title="' + esc(formatDateTime(comment.createdAt)) + '">' + esc(timeAgo(comment.createdAt)) + '</time>';
     var content = String(comment.content || '');
     var image = safeImageSrc(comment.image);
-    var name = String(comment.author && comment.author.nickname || '第 ' + (index + 1) + ' 条评论');
+    var name = String(comment.author && comment.author.nickname || 'Comment ' + (index + 1));
     var deleting = !!state.deletingComments[comment.id];
     var remove = canDeleteComment(post, comment, viewer)
-      ? '<button type="button" class="cl-icon-btn cl-action--danger post-comment-delete" data-post-act="delete-comment" data-comment-id="' + esc(comment.id) + '" aria-label="删除 ' + esc(name) + ' 的评论" title="删除评论"' + (deleting ? ' disabled aria-busy="true"' : '') + '>' + icon('trash') + '</button>'
+      ? '<button type="button" class="cl-icon-btn cl-action--danger post-comment-delete" data-post-act="delete-comment" data-comment-id="' + esc(comment.id) + '" aria-label="Delete the comment by ' + esc(name) + '" title="Delete comment"' + (deleting ? ' disabled aria-busy="true"' : '') + '>' + icon('trash') + '</button>'
       : '';
     return '<article class="post-comment" data-comment-id="' + esc(comment.id) + '">' +
       '<header class="cl-post-head post-comment-head">' +
@@ -231,15 +231,15 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       '</header>' +
       (content ? '<p class="post-comment-body">' + esc(content) + '</p>' : '') +
       (image
-        ? '<button type="button" class="post-comment-image-btn" data-post-act="preview-image" data-src="' + esc(image) + '" aria-label="放大查看评论图片">' +
-          '<img src="' + esc(image) + '" alt="评论图片" loading="lazy"></button>'
+        ? '<button type="button" class="post-comment-image-btn" data-post-act="preview-image" data-src="' + esc(image) + '" aria-label="View comment image full size">' +
+          '<img src="' + esc(image) + '" alt="Comment image" loading="lazy"></button>'
         : '') +
       '</article>';
   }
 
   function commentsHtml(post) {
     var comments = Array.isArray(post.comments) ? post.comments : [];
-    if (!comments.length) return '<div class="post-comments-empty">还没有评论</div>';
+    if (!comments.length) return '<div class="post-comments-empty">No comments yet</div>';
     var viewer = store.currentUser();
     return comments.map(function (comment, index) {
       return commentHtml(post, comment, index, viewer);
@@ -248,33 +248,33 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
 
   function emojiPanelHtml() {
     return EMOJIS.map(function (emoji) {
-      return '<button type="button" class="post-emoji-option" data-emoji="' + emoji.value + '" aria-label="插入' + emoji.label + '">' + emoji.value + '</button>';
+      return '<button type="button" class="post-emoji-option" data-emoji="' + emoji.value + '" aria-label="Insert ' + emoji.label + '">' + emoji.value + '</button>';
     }).join('');
   }
 
   function composerHtml() {
     return '<div class="post-comment-login" data-comment-login hidden>' +
-        '<p>登录后参与讨论，分享你的想法。</p>' +
-        '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="login-comment">登录后评论</button>' +
+        '<p>Log in to join the discussion and share your thoughts.</p>' +
+        '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="login-comment">Log in to comment</button>' +
       '</div>' +
       '<form class="post-comment-composer" data-comment-form novalidate hidden>' +
-        '<label class="cl-sr-only" for="post-comment-input">发表评论</label>' +
-        '<textarea class="cl-textarea post-comment-input" id="post-comment-input" rows="3" placeholder="友善评论，分享想法…" aria-describedby="post-comment-hint post-comment-error"></textarea>' +
+        '<label class="cl-sr-only" for="post-comment-input">Post a comment</label>' +
+        '<textarea class="cl-textarea post-comment-input" id="post-comment-input" rows="3" placeholder="Be kind and share your thoughts…" aria-describedby="post-comment-hint post-comment-error"></textarea>' +
         '<div class="post-comment-image" data-comment-image></div>' +
         '<p class="post-comment-error" id="post-comment-error" data-comment-error role="alert" hidden></p>' +
         '<div class="post-comment-toolbar">' +
           '<div class="post-comment-tools">' +
             '<div class="post-emoji-wrap">' +
-              '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="toggle-emoji" aria-label="表情" aria-expanded="false" aria-controls="post-emoji-panel">☺ 表情</button>' +
-              '<div class="post-emoji-panel" id="post-emoji-panel" data-emoji-panel aria-label="选择表情" hidden>' + emojiPanelHtml() + '</div>' +
+              '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="toggle-emoji" aria-label="Emoji" aria-expanded="false" aria-controls="post-emoji-panel">☺ Emoji</button>' +
+              '<div class="post-emoji-panel" id="post-emoji-panel" data-emoji-panel aria-label="Choose an emoji" hidden>' + emojiPanelHtml() + '</div>' +
             '</div>' +
-            '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="choose-comment-image">' + icon('image') + '图片</button>' +
-            '<input class="cl-sr-only" data-comment-file type="file" accept="image/*" tabindex="-1" aria-label="选择评论图片">' +
+            '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="choose-comment-image">' + icon('image') + 'Image</button>' +
+            '<input class="cl-sr-only" data-comment-file type="file" accept="image/*" tabindex="-1" aria-label="Choose a comment image">' +
           '</div>' +
           '<span class="post-comment-count" data-comment-count-input>0/300</span>' +
-          '<button type="submit" class="cl-btn cl-btn--primary cl-btn--sm" data-comment-submit disabled>发表评论</button>' +
+          '<button type="submit" class="cl-btn cl-btn--primary cl-btn--sm" data-comment-submit disabled>Post comment</button>' +
         '</div>' +
-        '<p class="post-comment-hint" id="post-comment-hint" data-comment-hint>Enter 换行，Ctrl/Cmd + Enter 发表；无图最多 300 字，带图最多 150 字。</p>' +
+        '<p class="post-comment-hint" id="post-comment-hint" data-comment-hint>Enter for a new line, Ctrl/Cmd + Enter to post; up to 300 characters without an image, 150 with one.</p>' +
       '</form>';
   }
 
@@ -282,27 +282,27 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     var id = esc(result.post.id || state.postId);
     state.stage.innerHTML =
       '<div data-slot="notice"></div>' +
-      '<article class="post-detail-card" aria-label="动态正文">' +
+      '<article class="post-detail-card" aria-label="Post content">' +
         '<div data-slot="meta-body"></div>' +
         '<div data-slot="edit-entry"></div>' +
         '<div data-slot="images"></div>' +
         '<footer class="post-detail-actions" data-slot="actions">' +
           '<div class="post-action-group" data-action-group="interactive" hidden>' +
-            '<button type="button" class="cl-action cl-action--like" data-action="like" data-id="' + id + '" aria-pressed="false" aria-label="点赞">' + icon('heart') + '<span data-like-count>0</span></button>' +
-            '<button type="button" class="cl-action" data-post-act="jump-comments" aria-label="查看评论">' + icon('comment') + '<span data-comment-count>0</span></button>' +
-            '<button type="button" class="cl-action cl-action--fav" data-action="favorite" data-id="' + id + '" aria-pressed="false" aria-label="收藏">' + icon('bookmark') + '<span data-fav-count>0</span></button>' +
-            '<button type="button" class="cl-action post-action--repost" data-action="repost" data-id="' + id + '" aria-pressed="false" aria-label="转发">' + icon('repost') + '<span data-repost-count>0</span></button>' +
+            '<button type="button" class="cl-action cl-action--like" data-action="like" data-id="' + id + '" aria-pressed="false" aria-label="Like">' + icon('heart') + '<span data-like-count>0</span></button>' +
+            '<button type="button" class="cl-action" data-post-act="jump-comments" aria-label="View comments">' + icon('comment') + '<span data-comment-count>0</span></button>' +
+            '<button type="button" class="cl-action cl-action--fav" data-action="favorite" data-id="' + id + '" aria-pressed="false" aria-label="Favorite">' + icon('bookmark') + '<span data-fav-count>0</span></button>' +
+            '<button type="button" class="cl-action post-action--repost" data-action="repost" data-id="' + id + '" aria-pressed="false" aria-label="Repost">' + icon('repost') + '<span data-repost-count>0</span></button>' +
           '</div>' +
           '<div class="post-action-group" data-action-group="readonly" hidden>' +
-            '<span class="post-readonly-stat">' + icon('heart') + '<span class="cl-sr-only">点赞</span><span data-like-count>0</span></span>' +
-            '<button type="button" class="cl-action" data-post-act="jump-comments" aria-label="查看评论">' + icon('comment') + '<span data-comment-count>0</span></button>' +
-            '<span class="post-readonly-stat">' + icon('bookmark') + '<span class="cl-sr-only">收藏</span><span data-fav-count>0</span></span>' +
-            '<span class="post-readonly-stat">' + icon('repost') + '<span class="cl-sr-only">转发</span><span data-repost-count>0</span></span>' +
+            '<span class="post-readonly-stat">' + icon('heart') + '<span class="cl-sr-only">Likes</span><span data-like-count>0</span></span>' +
+            '<button type="button" class="cl-action" data-post-act="jump-comments" aria-label="View comments">' + icon('comment') + '<span data-comment-count>0</span></button>' +
+            '<span class="post-readonly-stat">' + icon('bookmark') + '<span class="cl-sr-only">Favorites</span><span data-fav-count>0</span></span>' +
+            '<span class="post-readonly-stat">' + icon('repost') + '<span class="cl-sr-only">Reposts</span><span data-repost-count>0</span></span>' +
           '</div>' +
         '</footer>' +
       '</article>' +
       '<section class="post-comments-card" id="post-comments" aria-labelledby="post-comments-title">' +
-        '<header class="post-comments-head"><h2 id="post-comments-title" tabindex="-1">评论</h2><span class="post-comments-count" data-comment-total>0</span></header>' +
+        '<header class="post-comments-head"><h2 id="post-comments-title" tabindex="-1">Comments</h2><span class="post-comments-count" data-comment-total>0</span></header>' +
         '<div data-slot="comment-composer">' + composerHtml() + '</div>' +
         '<div class="post-comment-list" data-slot="comment-list"></div>' +
       '</section>';
@@ -347,7 +347,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
   function takedownNotice(post) {
     if (post.status !== 'taken_down') return '';
     return '<div class="post-notice post-notice--takedown" role="status">' +
-      '<strong>已下架</strong><span class="post-notice-message">下架原因：' + esc(post.takedownReason || '未填写') + '</span></div>';
+      '<strong>Taken down</strong><span class="post-notice-message">Reason: ' + esc(post.takedownReason || 'Not specified') + '</span></div>';
   }
 
   function updateNotice(html) {
@@ -365,17 +365,17 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     var id = String(result.post.id || state.postId);
     var html = '';
     if (result.canEdit) {
-      html += '<a class="cl-btn cl-btn--ghost cl-btn--sm post-detail-edit" href="publish.html?id=' + encodeURIComponent(id) + '">' + icon('edit') + '编辑</a>';
+      html += '<a class="cl-btn cl-btn--ghost cl-btn--sm post-detail-edit" href="publish.html?id=' + encodeURIComponent(id) + '">' + icon('edit') + 'Edit</a>';
     }
     if (result.canDelete) {
-      html += '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm cl-action--danger" data-action="delete-post" data-id="' + esc(id) + '" aria-label="删除动态">' + icon('trash') + '删除</button>';
+      html += '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm cl-action--danger" data-action="delete-post" data-id="' + esc(id) + '" aria-label="Delete post">' + icon('trash') + 'Delete</button>';
     }
     if (admin && result.post.status === 'normal') {
-      html += '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="take-down" data-id="' + esc(id) + '"' + (state.moderating ? ' disabled' : '') + '>下架</button>';
+      html += '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="take-down" data-id="' + esc(id) + '"' + (state.moderating ? ' disabled' : '') + '>Take down</button>';
     } else if (admin && result.post.status === 'taken_down') {
-      html += '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="restore-post" data-id="' + esc(id) + '"' + (state.moderating ? ' disabled' : '') + '>恢复</button>';
+      html += '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="restore-post" data-id="' + esc(id) + '"' + (state.moderating ? ' disabled' : '') + '>Restore</button>';
     }
-    if (html) html = '<div class="post-detail-manage" aria-label="动态管理">' + html + '</div>';
+    if (html) html = '<div class="post-detail-manage" aria-label="Post management">' + html + '</div>';
     if (html === state.manageSignature) return;
     slot.innerHTML = html;
     state.manageSignature = html;
@@ -413,17 +413,17 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     }
     var html = '<div class="post-comment-image-item" data-status="' + image.status + '">';
     if (image.status === 'ready' && safeImageSrc(image.src)) {
-      html += '<img class="post-comment-image-preview" src="' + esc(safeImageSrc(image.src)) + '" alt="待发表评论图片">';
+      html += '<img class="post-comment-image-preview" src="' + esc(safeImageSrc(image.src)) + '" alt="Comment image to post">';
     }
-    var status = image.status === 'compressing' ? '正在压缩图片…'
-      : image.status === 'error' ? (image.error || '图片处理失败，请重试')
-      : '图片已就绪';
+    var status = image.status === 'compressing' ? 'Compressing image…'
+      : image.status === 'error' ? (image.error || 'Image processing failed, please try again')
+      : 'Image ready';
     html += '<span class="post-comment-image-status" role="status">' + esc(status) + '</span>' +
       '<div class="post-comment-image-actions">' +
         (image.status === 'error' && image.file
-          ? '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="retry-comment-image">重试</button>'
+          ? '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-post-act="retry-comment-image">Retry</button>'
           : '') +
-        '<button type="button" class="cl-icon-btn cl-action--danger" data-post-act="remove-comment-image" aria-label="移除评论图片">' + icon('close') + '</button>' +
+        '<button type="button" class="cl-icon-btn cl-action--danger" data-post-act="remove-comment-image" aria-label="Remove comment image">' + icon('close') + '</button>' +
       '</div></div>';
     slot.innerHTML = html;
   }
@@ -456,11 +456,11 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     });
     var submit = form.querySelector('[data-comment-submit]');
     submit.disabled = locked || over || blank || pendingImage;
-    submit.textContent = locked ? '发表中…' : '发表评论';
+    submit.textContent = locked ? 'Posting…' : 'Post comment';
     var count = form.querySelector('[data-comment-count-input]');
     count.textContent = length + '/' + limit;
     count.classList.toggle('is-over', over);
-    if (over) setCommentError('带图评论最多 150 字，无图评论最多 300 字，请删减后再发表。', 'limit');
+    if (over) setCommentError('Comments with an image can have up to 150 characters, and without one up to 300. Please shorten it before posting.', 'limit');
     else {
       var error = form.querySelector('[data-comment-error]');
       if (error && error.dataset.kind === 'limit') setCommentError('');
@@ -498,7 +498,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     state.commentSubmitting = false;
     state.deletingComments = Object.create(null);
     clearComposerInput();
-    toast('登录状态已变化，未提交的评论已清空', 'error', 4000);
+    toast('Your login status changed; the unsent comment has been cleared', 'error', 4000);
   }
 
   async function processCommentImage(file) {
@@ -513,7 +513,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       if (seq !== state.commentImageSeq || !state.commentImage) return;
       if (output.src.length > MAX_COMMENT_IMAGE_LENGTH) {
         state.commentImage.status = 'error';
-        state.commentImage.error = '压缩后的图片仍超过 1.5MB，请更换一张';
+        state.commentImage.error = 'The compressed image is still over 1.5MB; please choose another one';
       } else {
         state.commentImage.status = 'ready';
         state.commentImage.src = output.src;
@@ -522,7 +522,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     } catch (error) {
       if (seq !== state.commentImageSeq || !state.commentImage) return;
       state.commentImage.status = 'error';
-      state.commentImage.error = error && error.message || '图片压缩失败，请重试';
+      state.commentImage.error = error && error.message || 'Image compression failed, please try again';
     }
     syncCommentImage();
     syncComposerControls();
@@ -554,13 +554,13 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     if (state.commentSubmitting || !state.latestResult) return;
     var viewer = store.currentUser();
     if (!viewer) {
-      requireLogin('登录后即可发表评论。', { next: currentNext() });
+      requireLogin('Log in to post comments.', { next: currentNext() });
       return;
     }
     if (viewer.id !== state.composerOwnerId || !state.latestResult.canInteract) {
       handleAuthChange();
       scheduleReload(false);
-      toast('页面状态已变化，请重新填写评论', 'error');
+      toast('The page state changed; please write your comment again', 'error');
       return;
     }
     var input = commentPart('#post-comment-input');
@@ -574,11 +574,11 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     }
     var readyImage = !!(state.commentImage && state.commentImage.status === 'ready' && state.commentImage.src);
     if (state.commentImage && !readyImage) {
-      setCommentError('请等待图片处理完成，或重试、移除失败图片。');
+      setCommentError('Please wait for the image to finish processing, or retry or remove the failed image.');
       return;
     }
     if (!text.trim() && !readyImage) {
-      setCommentError('请输入评论内容或选择一张图片。');
+      setCommentError('Write a comment or choose an image.');
       input.focus();
       return;
     }
@@ -595,25 +595,25 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     try {
       result = await store.addComment(postId, text, image, viewer.id);
     } catch {
-      result = { ok: false, error: '评论失败，请稍后重试' };
+      result = { ok: false, error: 'Failed to post the comment, please try again later' };
     }
     if (seq !== state.commentSubmitSeq || !state.stage || !state.stage.isConnected) return;
     state.commentSubmitting = false;
     if (!result || !result.ok) {
       var current = store.currentUser();
-      if (!current || current.id !== viewer.id || (result && result.error === '账号已变化，请重新提交')) {
+      if (!current || current.id !== viewer.id || (result && result.error === 'Your account changed, please submit again')) {
         handleAuthChange();
         scheduleReload(false);
       } else {
-        setCommentError(result && result.error || '评论失败，请稍后重试');
+        setCommentError(result && result.error || 'Failed to post the comment, please try again later');
         syncComposerControls();
-        toast(result && result.error || '评论失败，请稍后重试', 'error');
+        toast(result && result.error || 'Failed to post the comment, please try again later', 'error');
         if (focusInComposer || document.activeElement === document.body) focusCommentsFallback();
       }
       return;
     }
     clearComposerInput();
-    toast('评论已发表', 'success');
+    toast('Comment posted', 'success');
     focusCommentsFallback();
   }
 
@@ -630,9 +630,9 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
   async function deleteComment(commentId) {
     if (!commentId || state.deletingComments[commentId]) return;
     var yes = await confirmDialog({
-      title: '删除这条评论？',
-      message: '删除后无法恢复。',
-      confirmText: '删除',
+      title: 'Delete this comment?',
+      message: 'This cannot be undone.',
+      confirmText: 'Delete',
       danger: true
     });
     if (!yes || state.deletingComments[commentId]) return;
@@ -643,17 +643,17 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     try {
       result = await store.deleteComment(postId, commentId);
     } catch {
-      result = { ok: false, error: '删除失败，请稍后重试' };
+      result = { ok: false, error: 'Failed to delete, please try again later' };
     }
     delete state.deletingComments[commentId];
     if (!state.stage || !state.stage.isConnected) return;
     syncCommentDeleteButtons();
     if (!result || !result.ok) {
-      toast(result && result.error || '删除失败，请稍后重试', 'error');
+      toast(result && result.error || 'Failed to delete, please try again later', 'error');
       if (document.activeElement === document.body) focusCommentsFallback();
       return;
     }
-    toast('评论已删除', 'success');
+    toast('Comment deleted', 'success');
     focusCommentsFallback();
   }
 
@@ -661,12 +661,12 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     var viewer = store.currentUser();
     if (state.moderating || !viewer || viewer.role !== 'admin') return;
     modal({
-      title: '下架这条动态？',
-      bodyHtml: '<div class="cl-field"><label class="cl-label" for="post-takedown-reason">下架原因（必填，最多 60 字）</label>' +
-        '<textarea class="cl-textarea" id="post-takedown-reason" rows="3" maxlength="60" required aria-describedby="post-takedown-error" placeholder="请说明下架原因"></textarea>' +
+      title: 'Take down this post?',
+      bodyHtml: '<div class="cl-field"><label class="cl-label" for="post-takedown-reason">Reason (required, up to 60 characters)</label>' +
+        '<textarea class="cl-textarea" id="post-takedown-reason" rows="3" maxlength="60" required aria-describedby="post-takedown-error" placeholder="Explain why this post is being taken down"></textarea>' +
         '<p class="cl-field-error" id="post-takedown-error" role="alert" hidden></p></div>',
-      actionsHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-act="cancel">取消</button>' +
-        '<button type="button" class="cl-btn cl-btn--danger cl-btn--sm" data-act="confirm" disabled>确认下架</button>',
+      actionsHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-act="cancel">Cancel</button>' +
+        '<button type="button" class="cl-btn cl-btn--danger cl-btn--sm" data-act="confirm" disabled>Confirm take-down</button>',
       onMount: function (el, close) {
         var input = el.querySelector('#post-takedown-reason');
         var error = el.querySelector('#post-takedown-error');
@@ -676,7 +676,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
           var empty = !input.value.trim();
           confirm.disabled = state.moderating || empty;
           error.hidden = !empty || !input.value;
-          error.textContent = error.hidden ? '' : '请填写下架原因，不能只输入空白。';
+          error.textContent = error.hidden ? '' : 'Enter a take-down reason; spaces alone are not accepted.';
         }
         input.addEventListener('input', syncReason);
         input.addEventListener('keydown', function (event) {
@@ -696,26 +696,26 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
           syncReason();
           input.disabled = true;
           cancel.disabled = true;
-          confirm.textContent = '下架中…';
+          confirm.textContent = 'Taking down…';
           var result = null;
           try {
             result = await store.takeDownPost(id, reason);
           } catch {
-            result = { ok: false, error: '下架失败，请稍后重试' };
+            result = { ok: false, error: 'Failed to take down the post, please try again later' };
           }
           state.moderating = false;
           if (!result || !result.ok) {
             if (!el.isConnected) return;
             input.disabled = false;
             cancel.disabled = false;
-            confirm.textContent = '确认下架';
+            confirm.textContent = 'Confirm take-down';
             syncReason();
-            error.textContent = result && result.error || '下架失败，请稍后重试';
+            error.textContent = result && result.error || 'Failed to take down the post, please try again later';
             error.hidden = false;
             return;
           }
           if (el.isConnected) close(false);
-          toast('动态已下架', 'success');
+          toast('Post taken down', 'success');
           scheduleReload(false);
           focusCommentsFallback();
         });
@@ -728,9 +728,9 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     var viewer = store.currentUser();
     if (state.moderating || !viewer || viewer.role !== 'admin') return;
     var yes = await confirmDialog({
-      title: '恢复这条动态？',
-      message: '恢复后动态将按原可见范围重新展示。',
-      confirmText: '恢复'
+      title: 'Restore this post?',
+      message: 'Once restored, the post will be shown again under its original visibility.',
+      confirmText: 'Restore'
     });
     if (!yes || state.moderating) return;
     state.moderating = true;
@@ -738,14 +738,14 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     try {
       result = await store.restorePost(id);
     } catch {
-      result = { ok: false, error: '恢复失败，请稍后重试' };
+      result = { ok: false, error: 'Failed to restore the post, please try again later' };
     }
     state.moderating = false;
     if (!result || !result.ok) {
-      toast(result && result.error || '恢复失败，请稍后重试', 'error');
+      toast(result && result.error || 'Failed to restore the post, please try again later', 'error');
       return;
     }
-    toast('动态已恢复', 'success');
+    toast('Post restored', 'success');
     scheduleReload(false);
   }
 
@@ -785,19 +785,19 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     syncCommentDeleteButtons();
     if (lightboxWasOpen || (active && (!active.isConnected || active.closest('[hidden]')))) focusCommentsFallback();
     var author = post.author || result.author;
-    document.title = String(author && author.nickname || '未知用户') + '的动态 · 荔园圈';
+    document.title = 'Posts by ' + String(author && author.nickname || 'Unknown user') + ' · Liyuan Circle';
   }
 
   function renderRefreshFailure() {
     updateNotice('<div class="post-notice post-notice--error" role="alert">' +
-      '<span class="post-notice-message">刷新失败，当前展示的是上次加载的内容。</span>' + retryAction() + '</div>');
+      '<span class="post-notice-message">Refresh failed; showing the content loaded last time.</span>' + retryAction() + '</div>');
   }
 
   function handleFailure(result) {
     var code = result && result.code;
     if (code === 'POST_NOT_FOUND') {
       renderEmpty({
-        title: '动态不存在或已被删除',
+        title: 'This post does not exist or has been deleted',
         actionHtml: '<div class="post-empty-actions">' + homeAction() + '</div>'
       });
       return;
@@ -855,10 +855,10 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
     var src = safeImageSrc(button.getAttribute('data-src'));
     if (!src) return;
     var image = button.querySelector('img');
-    var alt = image ? image.getAttribute('alt') || '图片预览' : '图片预览';
+    var alt = image ? image.getAttribute('alt') || 'Image preview' : 'Image preview';
     var lightbox;
     lightbox = modal({
-      title: '查看图片',
+      title: 'View image',
       bodyHtml: '<img class="post-lightbox-image" src="' + esc(src) + '" alt="' + esc(alt) + '">',
       onMount: function (el) { el.classList.add('post-lightbox'); },
       onClose: function () {
@@ -901,7 +901,7 @@ import { skeletonCards, emptyState } from '../../components/post-card.js';
       } else if (action === 'jump-comments') {
         jumpToComments();
       } else if (action === 'login-comment') {
-        requireLogin('登录后即可发表评论。', { next: currentNext() });
+        requireLogin('Log in to post comments.', { next: currentNext() });
       } else if (action === 'toggle-emoji') {
         var panel = commentPart('[data-emoji-panel]');
         var open = panel.hidden;

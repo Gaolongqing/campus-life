@@ -25,12 +25,12 @@ async function listPosts(opts) {
 async function getPost(id, viewerId) {
   const db = await prepareRead();
   const post = findPostIn(db, id);
-  if (!post) return fail('动态不存在或已被删除', { code: 'POST_NOT_FOUND' });
+  if (!post) return fail('This post does not exist or has been deleted', { code: 'POST_NOT_FOUND' });
   const uid = resolveViewerId(db, viewerId);
   const viewer = uid ? findUserIn(db, uid) : null;
   const admin = isAdminUser(viewer);
-  if (post.status === 'taken_down' && !admin) return fail('该动态已被管理员下架', { forbidden: true, code: 'POST_TAKEN_DOWN' });
-  if (!admin && !canViewPostIn(db, post, uid)) return fail('无权查看该动态（仅作者或互关好友可见）', { forbidden: true, code: 'POST_FORBIDDEN' });
+  if (post.status === 'taken_down' && !admin) return fail('This post has been taken down by an administrator', { forbidden: true, code: 'POST_TAKEN_DOWN' });
+  if (!admin && !canViewPostIn(db, post, uid)) return fail('You cannot view this post (visible only to the author and mutual followers)', { forbidden: true, code: 'POST_FORBIDDEN' });
   const author = findUserIn(db, post.authorId);
   const item = clone(post);
   item.author = publicUser(author);
@@ -53,18 +53,18 @@ async function createPost(data) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('请先登录后再发布动态');
+      if (!me) return fail('Please log in before publishing a post');
       if (data.expectedAuthorId !== undefined && data.expectedAuthorId !== me.id) {
-        return fail('账号已变化，请重新提交');
+        return fail('Your account changed, please submit again');
       }
       const content = String(data.content || '').trim();
-      if (content.length > MAX_CONTENT) return fail('正文最多 ' + MAX_CONTENT + ' 字');
+      if (content.length > MAX_CONTENT) return fail('Post text can be at most ' + MAX_CONTENT + ' characters');
       const imgRes = normalizeImages(data.images);
       if (imgRes.error) return fail(imgRes.error);
       const images = imgRes.images;
-      if (!content && images.length === 0) return fail('请写点内容或至少上传一张图片');
+      if (!content && images.length === 0) return fail('Write something or upload at least one image');
       const visibility = data.visibility || 'public';
-      if (VALID_VISIBILITY.indexOf(visibility) === -1) return fail('可见范围不合法');
+      if (VALID_VISIBILITY.indexOf(visibility) === -1) return fail('Invalid visibility setting');
       let coverIndex = parseInt(data.coverIndex, 10);
       if (!(coverIndex >= 0 && coverIndex < images.length)) coverIndex = 0;
       const t = now();
@@ -78,7 +78,7 @@ async function createPost(data) {
       return ok({ post: enrichPost(db, post) });
     }, { reason: 'create-post' });
   } catch {
-    return fail('本地存储空间不足，请减少图片数量或压缩后再试');
+    return fail('Local storage is full. Try fewer or smaller images.');
   }
 }
 
@@ -87,22 +87,22 @@ async function updatePost(id, patch) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('请先登录');
+      if (!me) return fail('Please log in first');
       const post = findPostIn(db, id);
-      if (!post) return fail('动态不存在或已被删除');
-      if (post.authorId !== me.id) return fail('只能编辑自己发布的动态');
-      if (post.status === 'taken_down') return fail('该动态已被管理员下架，暂不可编辑');
+      if (!post) return fail('This post does not exist or has been deleted');
+      if (post.authorId !== me.id) return fail('You can only edit your own posts');
+      if (post.status === 'taken_down') return fail('This post has been taken down by an administrator and cannot be edited');
       const content = patch.content !== undefined ? String(patch.content || '').trim() : post.content;
-      if (content.length > MAX_CONTENT) return fail('正文最多 ' + MAX_CONTENT + ' 字');
+      if (content.length > MAX_CONTENT) return fail('Post text can be at most ' + MAX_CONTENT + ' characters');
       let images = post.images;
       if (patch.images !== undefined) {
         const imgRes = normalizeImages(patch.images);
         if (imgRes.error) return fail(imgRes.error);
         images = imgRes.images;
       }
-      if (!content && images.length === 0) return fail('请写点内容或至少保留一张图片');
+      if (!content && images.length === 0) return fail('Write something or keep at least one image');
       const visibility = patch.visibility !== undefined ? patch.visibility : post.visibility;
-      if (VALID_VISIBILITY.indexOf(visibility) === -1) return fail('可见范围不合法');
+      if (VALID_VISIBILITY.indexOf(visibility) === -1) return fail('Invalid visibility setting');
       let coverIndex = patch.coverIndex !== undefined ? parseInt(patch.coverIndex, 10) : post.coverIndex;
       if (!(coverIndex >= 0 && coverIndex < images.length)) coverIndex = 0;
       post.content = content;
@@ -114,7 +114,7 @@ async function updatePost(id, patch) {
       return ok({ post: enrichPost(db, post) });
     }, { reason: 'update-post' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 
@@ -122,18 +122,18 @@ async function deletePost(id) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('请先登录');
+      if (!me) return fail('Please log in first');
       const index = db.posts.findIndex(function (post) { return post.id === id; });
-      if (index === -1) return fail('动态不存在或已被删除');
+      if (index === -1) return fail('This post does not exist or has been deleted');
       const post = db.posts[index];
       const admin = isAdminUser(me);
-      if (post.status === 'taken_down' && !admin) return fail('已下架动态仅管理员可删除');
-      if (post.authorId !== me.id && !admin) return fail('只能删除自己的动态');
+      if (post.status === 'taken_down' && !admin) return fail('Only administrators can delete a taken-down post');
+      if (post.authorId !== me.id && !admin) return fail('You can only delete your own posts');
       db.posts.splice(index, 1);
       return ok({ id: id });
     }, { reason: 'delete-post' });
   } catch {
-    return fail('删除失败：本地存储空间不足');
+    return fail('Delete failed: local storage is full');
   }
 }
 
@@ -141,10 +141,10 @@ async function toggleLike(id) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('登录后才能点赞');
+      if (!me) return fail('Log in to like posts');
       const post = findPostIn(db, id);
-      if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
-      if (!canViewPostIn(db, post, me.id)) return fail('无权操作该动态');
+      if (!post || post.status !== 'normal') return fail('This post does not exist or has been taken down');
+      if (!canViewPostIn(db, post, me.id)) return fail('You cannot perform this action on the post');
       const index = post.likes.indexOf(me.id);
       let liked;
       if (index > -1) { post.likes.splice(index, 1); liked = false; }
@@ -152,7 +152,7 @@ async function toggleLike(id) {
       return ok({ liked: liked, likeCount: post.likes.length });
     }, { reason: 'like' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 
@@ -160,10 +160,10 @@ async function toggleFavorite(id) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('登录后才能收藏');
+      if (!me) return fail('Log in to favorite posts');
       const post = findPostIn(db, id);
-      if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
-      if (!canViewPostIn(db, post, me.id)) return fail('无权操作该动态');
+      if (!post || post.status !== 'normal') return fail('This post does not exist or has been taken down');
+      if (!canViewPostIn(db, post, me.id)) return fail('You cannot perform this action on the post');
       const index = post.favorites.indexOf(me.id);
       let favorited;
       if (index > -1) { post.favorites.splice(index, 1); favorited = false; }
@@ -171,7 +171,7 @@ async function toggleFavorite(id) {
       return ok({ favorited: favorited, favoriteCount: post.favorites.length });
     }, { reason: 'favorite' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 
@@ -179,10 +179,10 @@ async function repost(id) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('登录后才能转发');
+      if (!me) return fail('Log in to repost posts');
       const post = findPostIn(db, id);
-      if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
-      if (!canViewPostIn(db, post, me.id)) return fail('无权操作该动态');
+      if (!post || post.status !== 'normal') return fail('This post does not exist or has been taken down');
+      if (!canViewPostIn(db, post, me.id)) return fail('You cannot perform this action on the post');
       const index = post.reposts.findIndex(function (item) { return item.userId === me.id; });
       let reposted;
       if (index > -1) { post.reposts.splice(index, 1); reposted = false; }
@@ -190,7 +190,7 @@ async function repost(id) {
       return ok({ reposted: reposted, repostCount: post.reposts.length });
     }, { reason: 'repost' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 
@@ -198,30 +198,30 @@ async function addComment(id, content, image, expectedAuthorId) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('登录后才能评论');
+      if (!me) return fail('Log in to comment');
       if (expectedAuthorId !== undefined && expectedAuthorId !== me.id) {
-        return fail('账号已变化，请重新提交');
+        return fail('Your account changed, please submit again');
       }
       const post = findPostIn(db, id);
-      if (!post || post.status !== 'normal') return fail('动态不存在或已下架');
-      if (!canViewPostIn(db, post, me.id)) return fail('无权评论该动态');
+      if (!post || post.status !== 'normal') return fail('This post does not exist or has been taken down');
+      if (!canViewPostIn(db, post, me.id)) return fail('You cannot comment on this post');
       const text = String(content || '').trim();
-      if (image !== undefined && image !== null && image !== '' && typeof image !== 'string') return fail('评论图片地址不合法');
+      if (image !== undefined && image !== null && image !== '' && typeof image !== 'string') return fail('Invalid comment image URL');
       const rawImage = typeof image === 'string' ? image : '';
-      if (text.length > MAX_COMMENT) return fail('评论最多 ' + MAX_COMMENT + ' 字');
-      if (text.length > 150 && rawImage) return fail('带图评论的文字请控制在 150 字以内');
+      if (text.length > MAX_COMMENT) return fail('Comments can be at most ' + MAX_COMMENT + ' characters');
+      if (text.length > 150 && rawImage) return fail('Text in a comment with an image must be within 150 characters');
       let img = '';
       if (rawImage) {
-        if (rawImage.length > 1.5 * 1024 * 1024) return fail('评论图片体积过大，请更换一张');
-        try { img = normalizeImageSrc(rawImage); } catch { return fail('评论图片地址不合法'); }
+        if (rawImage.length > 1.5 * 1024 * 1024) return fail('Comment image is too large; please choose another one');
+        try { img = normalizeImageSrc(rawImage); } catch { return fail('Invalid comment image URL'); }
       }
-      if (!text && !img) return fail('评论内容不能为空');
+      if (!text && !img) return fail('Comment cannot be empty');
       const comment = { id: genId('c'), authorId: me.id, content: text, image: img, createdAt: now() };
       post.comments.push(comment);
       return ok({ comment: enrichComment(db, comment), commentCount: post.comments.length });
     }, { reason: 'comment' });
   } catch {
-    return fail('评论失败：本地存储空间不足');
+    return fail('Comment failed: local storage is full');
   }
 }
 
@@ -229,20 +229,20 @@ async function deleteComment(postId, commentId) {
   try {
     return await mutate(function (db) {
       const me = currentUserRaw(db);
-      if (!me) return fail('请先登录');
+      if (!me) return fail('Please log in first');
       const post = findPostIn(db, postId);
-      if (!post) return fail('动态不存在或已被删除');
+      if (!post) return fail('This post does not exist or has been deleted');
       const index = post.comments.findIndex(function (comment) { return comment.id === commentId; });
-      if (index === -1) return fail('评论不存在或已被删除');
+      if (index === -1) return fail('This comment does not exist or has been deleted');
       const comment = post.comments[index];
       const admin = isAdminUser(me);
-      if (post.status === 'taken_down' && !admin) return fail('已下架动态的评论仅管理员可删除');
-      if (comment.authorId !== me.id && post.authorId !== me.id && !admin) return fail('无权删除这条评论');
+      if (post.status === 'taken_down' && !admin) return fail('Only administrators can delete comments on a taken-down post');
+      if (comment.authorId !== me.id && post.authorId !== me.id && !admin) return fail('You cannot delete this comment');
       post.comments.splice(index, 1);
       return ok({ commentCount: post.comments.length });
     }, { reason: 'delete-comment' });
   } catch {
-    return fail('删除失败：本地存储空间不足');
+    return fail('Delete failed: local storage is full');
   }
 }
 

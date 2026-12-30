@@ -30,7 +30,7 @@ export async function login(page, studentId = '2024150101', options = {}) {
     password: options.password || 'Campus@2027',
     remember: options.remember === true
   });
-  if (!result?.ok) throw new Error(`登录失败：${result?.error || studentId}`);
+  if (!result?.ok) throw new Error(`Login failed: ${result?.error || studentId}`);
   return result.user;
 }
 

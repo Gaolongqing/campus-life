@@ -18,33 +18,33 @@ import {
   MAX_TAGS, parseTags, validateTagList
 } from './rules.js';
 
-const TAG_SUGGESTIONS = ['摄影', 'Citywalk', '音乐', '运动', '读书', '美食', '电影', '旅行', '学习', '宠物', '游戏', '手作'];
+const TAG_SUGGESTIONS = ['Photography', 'Citywalk', 'Music', 'Sports', 'Reading', 'Food', 'Movies', 'Travel', 'Study', 'Pets', 'Gaming', 'Handmade'];
 
 const AGREEMENTS = {
   user: {
-    title: '用户协议',
+    title: 'User Agreement',
     html: '<div class="auth-agree-doc">'
-      + '<p>欢迎使用“荔园圈”。本平台是《基于Web的编程》课程大作业演示项目，不提供真实社交服务。注册即表示你已阅读并同意以下约定：</p>'
-      + '<h4>1. 账号与身份</h4>'
-      + '<p>请使用本人学号或演示学号注册，账号仅限本人使用，不得冒用他人身份；请妥善保管密码，因保管不善造成的损失由本人承担。</p>'
-      + '<h4>2. 内容规范</h4>'
-      + '<p>禁止发布违法违规、侵权、骚扰、虚假或不当内容。管理员有权对违规动态进行下架，并对违规账号采取临时或永久封禁措施。</p>'
-      + '<h4>3. 数据与演示说明</h4>'
-      + '<p>本平台为纯前端课程演示，所有数据仅保存在当前浏览器本地，不会上传服务器，也不构成任何服务承诺。清除浏览器站点数据或重置演示数据后，本地内容将被删除。</p>'
+      + '<p>Welcome to Liyuan Circle. This platform is a course project demo for Web-Based Programming and does not provide real social services. By registering you confirm that you have read and agree to the following terms:</p>'
+      + '<h4>1. Accounts and identity</h4>'
+      + '<p>Please register with your own or a demo student ID. Your account is for your own use only and you must not impersonate others. Keep your password safe; you are responsible for any loss caused by poor safekeeping.</p>'
+      + '<h4>2. Content rules</h4>'
+      + '<p>Do not post illegal, infringing, harassing, false or inappropriate content. Administrators may take down offending posts and temporarily or permanently ban offending accounts.</p>'
+      + '<h4>3. Data and demo notice</h4>'
+      + '<p>This is a pure front-end course demo. All data is stored only in this browser and is never uploaded to a server; it does not constitute any service commitment. Local content is deleted when you clear site data or reset the demo data.</p>'
       + '</div>'
   },
   privacy: {
-    title: '隐私说明',
+    title: 'Privacy Notice',
     html: '<div class="auth-agree-doc">'
-      + '<p>我们重视你的个人信息保护。本平台不设服务器，以下说明仅针对保存在当前浏览器本地的数据：</p>'
-      + '<h4>1. 本地保存哪些数据</h4>'
-      + '<p>注册与使用过程中会在浏览器本地保存：学号、昵称、头像、个性签名、兴趣标签、动态与互动记录。头像经压缩与 1:1 裁剪后以 base64 形式保存在本地，仅用于页面展示。</p>'
-      + '<h4>2. 如何保存</h4>'
-      + '<p>数据保存在浏览器 IndexedDB 与 Web Storage 中；勾选“记住我”时会话写入 localStorage（有效期 7 天），否则写入 sessionStorage（关闭标签页即失效）。</p>'
-      + '<h4>3. 不收集的信息</h4>'
-      + '<p>本平台不收集手机号、邮箱、位置、通讯录等敏感信息，也不会将本地数据发送给任何第三方。</p>'
-      + '<h4>4. 如何删除</h4>'
-      + '<p>清除浏览器站点数据，或由管理员在后台执行“重置演示数据”，即可删除全部本地数据。找回密码为课程演示功能，不提供短信或邮箱验证。</p>'
+      + '<p>We care about your privacy. This platform has no server; the following only covers data stored locally in this browser:</p>'
+      + '<h4>1. What is stored locally</h4>'
+      + '<p>Registration and use store the following in your browser: student ID, nickname, avatar, bio, interest tags, posts and interaction records. Avatars are compressed, cropped 1:1 and stored locally as base64 for display only.</p>'
+      + '<h4>2. How it is stored</h4>'
+      + '<p>Data is stored in the browser\'s IndexedDB and Web Storage. When "Remember me" is ticked, the session goes to localStorage (valid for 7 days); otherwise it goes to sessionStorage and expires when the tab is closed.</p>'
+      + '<h4>3. What is not collected</h4>'
+      + '<p>This platform does not collect phone numbers, email addresses, location, contacts or other sensitive information, and never sends local data to any third party.</p>'
+      + '<h4>4. How to delete it</h4>'
+      + '<p>Clear your browser site data, or have an administrator run "Reset demo data" in the Admin Console, to delete all local data. Password recovery is a course demo feature and does not offer SMS or email verification.</p>'
       + '</div>'
   }
 };
@@ -102,7 +102,7 @@ function setLoading(btn, loading, loadingText) {
   if (!btn) return;
   if (loading) {
     if (!btn.dataset.originalText) btn.dataset.originalText = btn.textContent;
-    btn.textContent = loadingText || '处理中…';
+    btn.textContent = loadingText || 'Working…';
     btn.disabled = true;
   } else {
     if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
@@ -115,11 +115,11 @@ function openAgreementModal(type, options) {
   const doc = AGREEMENTS[type];
   if (!doc) return;
   const opts = options || {};
-  const acceptText = opts.acceptText || (opts.onAccept ? '同意并继续' : '我知道了');
+  const acceptText = opts.acceptText || (opts.onAccept ? 'Agree and continue' : 'Got it');
   modal({
     title: doc.title,
     bodyHtml: doc.html,
-    actionsHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-modal-close>关闭</button>'
+    actionsHtml: '<button type="button" class="cl-btn cl-btn--ghost cl-btn--sm" data-modal-close>Close</button>'
       + '<button type="button" class="cl-btn cl-btn--primary cl-btn--sm" id="agree-accept">' + acceptText + '</button>',
     onMount: function (wrap, close) {
       const accept = wrap.querySelector('#agree-accept');
@@ -141,7 +141,7 @@ function bindCapsHint(input) {
   hint.className = 'auth-caps';
   hint.hidden = true;
   hint.setAttribute('aria-live', 'polite');
-  hint.textContent = '大写锁定已开启（Caps Lock）';
+  hint.textContent = 'Caps Lock is on';
   anchor.insertAdjacentElement('afterend', hint);
   function update(e) {
     if (!e || typeof e.getModifierState !== 'function') return;
@@ -160,15 +160,15 @@ function findTagIndex(tags, value) {
 
 function validateConfirm(password, confirmValue) {
   const v = String(confirmValue || '');
-  if (!v) return '请再次输入密码';
-  if (v !== String(password || '')) return '两次输入的密码不一致';
+  if (!v) return 'Please re-enter your password';
+  if (v !== String(password || '')) return 'The two passwords do not match';
   return '';
 }
 
 function passwordStrength(value) {
   const v = String(value || '');
   if (!v) return { level: '', label: '' };
-  if (validatePassword(v)) return { level: 'weak', label: '弱' };
+  if (validatePassword(v)) return { level: 'weak', label: 'Weak' };
   let score = 0;
   if (v.length >= 6) score++;
   if (v.length >= 10) score++;
@@ -176,9 +176,9 @@ function passwordStrength(value) {
   if (/\d/.test(v)) score++;
   if (/[^A-Za-z0-9]/.test(v)) score++;
   if (v.length >= 14) score++;
-  if (score >= 4) return { level: 'strong', label: '强' };
-  if (score >= 2) return { level: 'medium', label: '中' };
-  return { level: 'weak', label: '弱' };
+  if (score >= 4) return { level: 'strong', label: 'Strong' };
+  if (score >= 2) return { level: 'medium', label: 'Medium' };
+  return { level: 'weak', label: 'Weak' };
 }
 
 function currentAuthNext() {
@@ -209,7 +209,7 @@ function bindPasswordToggle(btnId, inputId) {
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
     btn.setAttribute('aria-pressed', show ? 'true' : 'false');
-    btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
 }
 
@@ -289,7 +289,7 @@ function initLogin() {
   }
   function checkPwd(showEmpty) {
     if (!pwd.value) {
-      setFieldError(form, 'password', showEmpty ? '请输入密码' : '');
+      setFieldError(form, 'password', showEmpty ? 'Please enter your password' : '');
       return false;
     }
     setFieldError(form, 'password', '');
@@ -336,9 +336,9 @@ function initLogin() {
         delete alertEl.dataset.locked;
         alertEl.hidden = false;
         alertEl.className = 'auth-alert auth-alert--success';
-        alertEl.textContent = '冻结已解除，可以重新登录了';
+        alertEl.textContent = 'The lock has been lifted — you can log in again';
         submit.disabled = false;
-        submit.textContent = '登录';
+        submit.textContent = 'Log in';
         return;
       }
       const totalSec = Math.ceil(remain / 1000);
@@ -347,9 +347,9 @@ function initLogin() {
       alertEl.dataset.locked = '1';
       alertEl.hidden = false;
       alertEl.className = 'auth-alert auth-alert--error';
-      alertEl.textContent = '连续输错次数过多，账号已冻结，请 ' + mm + ':' + ss + ' 后再试';
+      alertEl.textContent = 'Too many failed attempts. The account is locked — please try again in ' + mm + ':' + ss;
       submit.disabled = true;
-      submit.textContent = '账号冻结中（' + mm + ':' + ss + '）';
+      submit.textContent = 'Account frozen (' + mm + ':' + ss + ')';
     }
     tick();
     lockTimer = setInterval(tick, 250);
@@ -365,7 +365,7 @@ function initLogin() {
       (okSid ? pwd : sid).focus();
       return;
     }
-    setLoading(submit, true, '登录中…');
+    setLoading(submit, true, 'Logging in…');
     try {
       const res = await store.login({
         studentId: sid.value.trim(),
@@ -374,14 +374,14 @@ function initLogin() {
       });
       if (res && res.ok) {
         stopLockTimer();
-        setAlert(alertEl, '登录成功，正在跳转…', 'success');
-        submit.textContent = '登录成功';
+        setAlert(alertEl, 'Logged in — redirecting…', 'success');
+        submit.textContent = 'Logged in';
         const target = currentAuthNext() || 'index.html';
         setTimeout(function () { location.replace(target); }, 280);
         return;
       }
       setLoading(submit, false);
-      const msg = (res && res.error) || '登录失败，请稍后重试';
+      const msg = (res && res.error) || 'Login failed, please try again later';
       if (res && res.lockedUntil) {
         startLockCountdown(res.lockedUntil);
         return;
@@ -391,14 +391,14 @@ function initLogin() {
         return;
       }
       setAlert(alertEl, msg, 'error');
-      if (msg.indexOf('学号或密码') > -1) {
+      if (msg.indexOf('Incorrect student ID or password') > -1) {
         setFieldError(form, 'password', msg);
         pwd.select();
       }
     } catch (err) {
       setLoading(submit, false);
-      setAlert(alertEl, '登录失败，请稍后重试', 'error');
-      console.error('[auth] 登录失败', err);
+      setAlert(alertEl, 'Login failed, please try again later', 'error');
+      console.error('[auth] login failed', err);
     }
   });
 }
@@ -451,7 +451,7 @@ function initRegister() {
   const vPwd = attachLiveValidation(pwd, form, 'password', validatePassword);
   const vConfirm = attachLiveValidation(confirm, form, 'confirmPassword', function (v) { return validateConfirm(pwd.value, v); });
   const vBio = attachLiveValidation(bio, form, 'bio', function (v) {
-    return String(v || '').trim().length > 120 ? '个性签名最多 120 字' : '';
+    return String(v || '').trim().length > 120 ? 'Bio must be at most 120 characters' : '';
   });
 
   /* 密码强度与确认密码联动 */
@@ -466,7 +466,7 @@ function initRegister() {
     }
     strengthBox.hidden = false;
     strengthBox.className = 'auth-strength is-' + st.level;
-    strengthText.textContent = '密码强度：' + st.label;
+    strengthText.textContent = 'Password strength: ' + st.label;
   }
   pwd.addEventListener('input', function () {
     updateStrength();
@@ -501,7 +501,7 @@ function initRegister() {
       label.textContent = '#' + t;
       const rm = document.createElement('button');
       rm.type = 'button';
-      rm.setAttribute('aria-label', '移除标签 ' + t);
+      rm.setAttribute('aria-label', 'Remove tag ' + t);
       rm.textContent = '×';
       rm.addEventListener('click', function () { removeTag(t); });
       chip.appendChild(label);
@@ -520,13 +520,13 @@ function initRegister() {
   function addTag(raw) {
     const parsed = parseTags(raw);
     if (!parsed.length) {
-      showTagError('请输入标签内容');
+      showTagError('Please enter a tag');
       return false;
     }
     const candidate = tags.slice();
     for (const tag of parsed) {
       if (findTagIndex(candidate, tag) > -1) {
-        showTagError('该标签已添加');
+        showTagError('This tag has already been added');
         return false;
       }
       candidate.push(tag);
@@ -598,7 +598,7 @@ function initRegister() {
     if (src) {
       const img = document.createElement('img');
       img.src = src;
-      img.alt = '头像预览';
+      img.alt = 'Avatar preview';
       preview.appendChild(img);
       removeBtn.hidden = false;
       if (recropBtn) recropBtn.hidden = false;
@@ -659,7 +659,7 @@ function initRegister() {
       const confirmBtn = $('crop-confirm');
       if (confirmBtn) confirmBtn.focus();
     };
-    img.onerror = function () { toast('图片解析失败，请更换一张图片', 'error'); };
+    img.onerror = function () { toast('Could not parse the image, please choose another one', 'error'); };
     img.src = src;
   }
 
@@ -674,11 +674,11 @@ function initRegister() {
     fileInput.value = '';
     if (!file) return;
     if (!file.type || file.type.indexOf('image/') !== 0) {
-      toast('请选择图片文件', 'error');
+      toast('Please choose an image file', 'error');
       return;
     }
     if (file.size > 8 * 1024 * 1024) {
-      toast('图片过大，请选择 8MB 以内的图片', 'error');
+      toast('Image is too large; please choose one under 8MB', 'error');
       return;
     }
     try {
@@ -686,7 +686,7 @@ function initRegister() {
       lastCrop = { src: out.src, zoom: 1, offX: 0, offY: 0 };
       openCrop(out.src);
     } catch (err) {
-      toast((err && err.message) || '图片处理失败，请重试', 'error');
+      toast((err && err.message) || 'Image processing failed, please try again', 'error');
     }
   });
 
@@ -760,7 +760,7 @@ function initRegister() {
     };
     setAvatarPreview(avatarData);
     closeCrop();
-    toast('头像已裁剪', 'success');
+    toast('Avatar cropped', 'success');
   });
   document.addEventListener('keydown', function (e) {
     if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || document.querySelector('.cl-modal-backdrop')) return;
@@ -780,14 +780,14 @@ function initRegister() {
     const tagsOk = !tagError;
     if (tagError) showTagError(tagError);
     const agreed = !!(agree && agree.checked);
-    setFieldError(form, 'agree', agreed ? '' : '请先阅读并同意《用户协议》和《隐私说明》');
+    setFieldError(form, 'agree', agreed ? '' : 'Please read and agree to the User Agreement and Privacy Notice first');
     if (!okSid || !okNick || !okPwd || !okConfirm || !okBio || !tagsOk || !agreed) {
       const first = form.querySelector('.cl-field.is-invalid .cl-input, .cl-field.is-invalid .cl-textarea');
       if (first) first.focus();
       else if (!agreed && agree) agree.focus();
       return;
     }
-    setLoading(submit, true, '注册中…');
+    setLoading(submit, true, 'Registering…');
     try {
       const res = await store.register({
         studentId: sid.value.trim(),
@@ -798,22 +798,22 @@ function initRegister() {
         tags: tags.slice()
       });
       if (res && res.ok) {
-        setAlert(alertEl, '注册成功，已自动登录，正在跳转…', 'success');
-        submit.textContent = '注册成功';
-        toast('注册成功，已自动登录', 'success');
+        setAlert(alertEl, 'Registered and logged in automatically — redirecting…', 'success');
+        submit.textContent = 'Registered';
+        toast('Registered and logged in automatically', 'success');
         const target = currentAuthNext() || 'index.html';
         setTimeout(function () { location.replace(target); }, 320);
         return;
       }
       setLoading(submit, false);
-      const msg = (res && res.error) || '注册失败，请稍后重试';
-      if (msg.indexOf('学号') > -1) {
+      const msg = (res && res.error) || 'Registration failed, please try again later';
+      if (msg.toLowerCase().indexOf('student id') > -1) {
         setFieldError(form, 'studentId', msg);
         sid.focus();
-      } else if (msg.indexOf('昵称') > -1) {
+      } else if (msg.toLowerCase().indexOf('nickname') > -1) {
         setFieldError(form, 'nickname', msg);
         nick.focus();
-      } else if (msg.indexOf('密码') > -1) {
+      } else if (msg.toLowerCase().indexOf('password') > -1) {
         setFieldError(form, 'password', msg);
         pwd.focus();
       } else {
@@ -822,8 +822,8 @@ function initRegister() {
       toast(msg, 'error');
     } catch (err) {
       setLoading(submit, false);
-      setAlert(alertEl, '注册失败，请稍后重试', 'error');
-      console.error('[auth] 注册失败', err);
+      setAlert(alertEl, 'Registration failed, please try again later', 'error');
+      console.error('[auth] registration failed', err);
     }
   });
 }
@@ -889,7 +889,7 @@ function initForgot() {
       return;
     }
     setStep(2);
-    setLoading(submit, true, '重置中…');
+    setLoading(submit, true, 'Resetting…');
     try {
       const res = await store.resetPasswordByStudentId(sid.value.trim(), pwd.value);
       if (res && res.ok) {
@@ -899,8 +899,8 @@ function initForgot() {
         const desc = $('forgot-success-desc');
         if (desc) {
           desc.textContent = res.user && res.user.nickname
-            ? '「' + res.user.nickname + '」的密码已重置，请使用新密码登录，登录失败冻结状态也已一并清除。'
-            : '请使用新密码登录，登录失败冻结状态也已一并清除。';
+            ? 'The password for "' + res.user.nickname + '" has been reset. Log in with your new password; any login lockout has also been cleared.'
+            : 'Log in with your new password. Any login lockout has also been cleared.';
         }
         const successEl = $('forgot-success');
         if (successEl) {
@@ -908,15 +908,15 @@ function initForgot() {
           const backLink = successEl.querySelector('a.cl-btn');
           if (backLink) backLink.focus();
         }
-        toast('密码重置成功', 'success');
+        toast('Password reset', 'success');
         return;
       }
       setLoading(submit, false);
-      const msg = (res && res.error) || '重置失败，请稍后重试';
-      if (msg.indexOf('学号') > -1 || msg.indexOf('管理员') > -1) {
+      const msg = (res && res.error) || 'Reset failed, please try again later';
+      if (msg.toLowerCase().indexOf('student id') > -1 || msg.toLowerCase().indexOf('administrator') > -1) {
         setFieldError(form, 'studentId', msg);
         sid.focus();
-      } else if (msg.indexOf('密码') > -1) {
+      } else if (msg.toLowerCase().indexOf('password') > -1) {
         setFieldError(form, 'newPassword', msg);
         pwd.focus();
       } else {
@@ -925,8 +925,8 @@ function initForgot() {
       toast(msg, 'error');
     } catch (err) {
       setLoading(submit, false);
-      setAlert(alertEl, '重置失败，请稍后重试', 'error');
-      console.error('[auth] 重置密码失败', err);
+      setAlert(alertEl, 'Reset failed, please try again later', 'error');
+      console.error('[auth] password reset failed', err);
     }
   });
 }
@@ -946,7 +946,7 @@ async function init() {
 }
 
 function boot() {
-  init().catch(function (e) { console.error('[auth] 初始化失败', e); });
+  init().catch(function (e) { console.error('[auth] initialization failed', e); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

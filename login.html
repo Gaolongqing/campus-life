@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 登录">
-  <title>登录 · 荔园圈</title>
+  <meta name="description" content="Liyuan Circle · Log in">
+  <title>Log in · Liyuan Circle</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <script>
     (function () {
@@ -21,35 +21,35 @@
   <link rel="stylesheet" href="/src/modules/auth/auth.css">
 </head>
 <body data-page="login">
-  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+  <a class="cl-skip-link" href="#cl-main">Skip to main content</a>
 
   <div class="cl-app">
-    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="Sidebar navigation"></aside>
     <div class="cl-app-body">
       <header id="cl-topbar" class="cl-topbar"></header>
       <main id="cl-main" class="cl-main">
         <div class="auth-page">
-          <section class="auth-card" aria-label="登录">
+          <section class="auth-card" aria-label="Log in">
             <div class="auth-head">
               <img class="auth-logo" src="/assets/logo.svg" alt="" width="44" height="44">
-              <h1 class="auth-title">登录荔园圈</h1>
-              <p class="auth-sub">欢迎回来，继续分享你的校园生活</p>
+              <h1 class="auth-title">Log in to Liyuan Circle</h1>
+              <p class="auth-sub">Welcome back — keep sharing your campus life</p>
             </div>
 
             <div class="auth-alert auth-alert--error" id="login-alert" role="alert" hidden></div>
 
             <form class="auth-form" id="login-form" novalidate>
               <div class="cl-field" data-field="studentId">
-                <label class="cl-label" for="login-student-id">学号</label>
-                <input class="cl-input" id="login-student-id" name="studentId" type="text" autocomplete="username" maxlength="20" placeholder="请输入学号（管理员输入 admin）" aria-describedby="login-student-id-error">
+                <label class="cl-label" for="login-student-id">Student ID</label>
+                <input class="cl-input" id="login-student-id" name="studentId" type="text" autocomplete="username" maxlength="20" placeholder="Your student ID (admin for administrator)" aria-describedby="login-student-id-error">
                 <p class="cl-field-error" id="login-student-id-error" hidden></p>
               </div>
 
               <div class="cl-field" data-field="password">
-                <label class="cl-label" for="login-password">密码</label>
+                <label class="cl-label" for="login-password">Password</label>
                 <div class="auth-input-wrap">
-                  <input class="cl-input" id="login-password" name="password" type="password" autocomplete="current-password" maxlength="32" placeholder="请输入密码" aria-describedby="login-password-error">
-                  <button type="button" class="auth-eye" id="login-eye" aria-label="显示密码" aria-pressed="false">
+                  <input class="cl-input" id="login-password" name="password" type="password" autocomplete="current-password" maxlength="32" placeholder="Enter your password" aria-describedby="login-password-error">
+                  <button type="button" class="auth-eye" id="login-eye" aria-label="Show password" aria-pressed="false">
                     <svg class="auth-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                     <svg class="auth-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
                   </button>
@@ -60,36 +60,36 @@
               <div class="auth-row">
                 <label class="auth-check">
                   <input type="checkbox" id="login-remember" name="remember">
-                  <span>记住我（7 天内免登录）</span>
+                  <span>Remember me (stay signed in for 7 days)</span>
                 </label>
-                <a class="cl-link auth-small-link" id="login-forgot-link" href="forgot.html">忘记密码？</a>
+                <a class="cl-link auth-small-link" id="login-forgot-link" href="forgot.html">Forgot password?</a>
               </div>
 
-              <button type="submit" class="cl-btn cl-btn--primary cl-btn--lg auth-submit" id="login-submit">登录</button>
+              <button type="submit" class="cl-btn cl-btn--primary cl-btn--lg auth-submit" id="login-submit">Log in</button>
               <p class="auth-agree-row auth-login-agree">
-                <span class="auth-agree-sep">登录即表示你已阅读并同意</span>
-                <button type="button" class="auth-agree-link" data-agreement="user">《用户协议》</button>
-                <span class="auth-agree-sep">与</span>
-                <button type="button" class="auth-agree-link" data-agreement="privacy">《隐私说明》</button>
+                <span class="auth-agree-sep">By logging in, you agree to the</span>
+                <button type="button" class="auth-agree-link" data-agreement="user">User Agreement</button>
+                <span class="auth-agree-sep">and the</span>
+                <button type="button" class="auth-agree-link" data-agreement="privacy">Privacy Notice</button>
               </p>
             </form>
 
-            <div class="auth-divider"><span>还没有账号？</span></div>
-            <a class="cl-btn cl-btn--ghost auth-submit" href="register.html">立即注册</a>
+            <div class="auth-divider"><span>Don't have an account?</span></div>
+            <a class="cl-btn cl-btn--ghost auth-submit" href="register.html">Register now</a>
 
-            <div class="auth-demo" aria-label="演示账号">
-              <div class="auth-demo-title">演示账号（密码均为 Campus@2027，点击快速填入）</div>
+            <div class="auth-demo" aria-label="Demo accounts">
+              <div class="auth-demo-title">Demo accounts (password: Campus@2027, click to fill in)</div>
               <div class="auth-demo-list">
-                <button type="button" class="auth-demo-btn" data-demo-student="admin" data-demo-pass="Campus@2027">管理员 admin</button>
-                <button type="button" class="auth-demo-btn" data-demo-student="2024150101" data-demo-pass="Campus@2027">林小满 2024150101</button>
-                <button type="button" class="auth-demo-btn" data-demo-student="2024150102" data-demo-pass="Campus@2027">陈屿 2024150102</button>
+                <button type="button" class="auth-demo-btn" data-demo-student="admin" data-demo-pass="Campus@2027">Administrator (admin)</button>
+                <button type="button" class="auth-demo-btn" data-demo-student="2024150101" data-demo-pass="Campus@2027">Lin Xiaoman 2024150101</button>
+                <button type="button" class="auth-demo-btn" data-demo-student="2024150102" data-demo-pass="Campus@2027">Chen Yu 2024150102</button>
               </div>
             </div>
           </section>
         </div>
       </main>
     </div>
-    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <div id="cl-overlays"></div>

@@ -167,7 +167,7 @@ test('整体延迟 BroadcastChannel 让 storage 先同步时改密不误登出',
   expect((await authEvents(page)).some(event => event.userId === null)).toBe(false);
   expect((await authEvents(second)).some(event => event.userId === null)).toBe(false);
   await expect(second).toHaveURL(/\/index\.html$/);
-  await expect(second.locator('#cl-sidebar')).toContainText('林小满');
+  await expect(second.locator('#cl-sidebar')).toContainText('Lin Xiaoman');
   expect(await second.evaluate(() => window.__cleanShellMarker)).toBe('clean-shell');
 
   await page.evaluate(session => {
@@ -268,7 +268,7 @@ test('重置指定学号密码只吊销对应账号，真实另一页面会话�
     sessionStorage.setItem('sy_session', JSON.stringify(session));
   }, secondSession);
   await openStorePage(second, '/index.html');
-  await expect(second.locator('#cl-sidebar')).toContainText('陈屿');
+  await expect(second.locator('#cl-sidebar')).toContainText('Chen Yu');
   expect((await currentUser(page))?.id).toBe('u01');
   expect((await currentUser(second))?.id).toBe('u02');
   await recordAuthEvents(second);

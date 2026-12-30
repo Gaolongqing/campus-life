@@ -24,7 +24,7 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
   function postCard(post, opts) {
     opts = opts || {};
     var viewer = store.currentUser();
-    var author = post.author || { id: post.authorId, nickname: '未知用户', avatar: '' };
+    var author = post.author || { id: post.authorId, nickname: 'Unknown user', avatar: '' };
     var isOwn = !!(viewer && viewer.id === post.authorId);
     var likes = Array.isArray(post.likes) ? post.likes : [];
     var favorites = Array.isArray(post.favorites) ? post.favorites : [];
@@ -33,11 +33,11 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
     var liked = !!(viewer && likes.indexOf(viewer.id) > -1);
     var favorited = !!(viewer && favorites.indexOf(viewer.id) > -1);
     var imgs = imageList(post);
-    var visText = post.visibility === 'friends' ? '仅好友可见' : post.visibility === 'private' ? '仅自己可见' : '';
+    var visText = post.visibility === 'friends' ? 'Friends only' : post.visibility === 'private' ? 'Only me' : '';
     var visHtml = visText ? '<span class="cl-vis-chip">' + icon('lock') + visText + '</span>' : '';
     var createdDate = validDate(post.createdAt);
     var updatedDate = validDate(post.updatedAt);
-    var edited = createdDate && updatedDate && updatedDate.getTime() - createdDate.getTime() > 5000 ? '<span class="cl-dot">已编辑</span>' : '';
+    var edited = createdDate && updatedDate && updatedDate.getTime() - createdDate.getTime() > 5000 ? '<span class="cl-dot">Edited</span>' : '';
     var topicsHtml = topics.length
       ? '<div class="cl-post-topics">' + topics.map(function (t) {
           return '<a class="cl-chip cl-chip--topic" href="discover.html?topic=' + encodeURIComponent(t) + '">' + esc(t) + '</a>';
@@ -46,7 +46,7 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
     var gridClass = imgs.length === 1 ? 'cl-imgrid--1' : imgs.length === 2 ? 'cl-imgrid--2' : imgs.length === 4 ? 'cl-imgrid--4' : 'cl-imgrid--multi';
     var imgHtml = imgs.length
       ? '<div class="cl-imgrid ' + gridClass + '">' + imgs.map(function (src, i) {
-          return '<a href="post.html?id=' + encodeURIComponent(post.id) + '" aria-label="查看动态大图 ' + (i + 1) + '"><img src="' + esc(src) + '" alt="动态配图 ' + (i + 1) + '" loading="lazy"></a>';
+          return '<a href="post.html?id=' + encodeURIComponent(post.id) + '" aria-label="View image ' + (i + 1) + ' of the post"><img src="' + esc(src) + '" alt="Post image ' + (i + 1) + '" loading="lazy"></a>';
         }).join('') + '</div>'
       : '';
     var favCount = favorites.length;
@@ -57,7 +57,7 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
       '<article class="cl-postcard' + (imgs.length ? '' : ' cl-postcard--text') + '" data-post-id="' + esc(post.id) + '">' +
         '<header class="cl-post-head">' +
           '<div class="cl-post-author">' +
-            '<a class="cl-post-avatar-link" href="' + authorHref + '" aria-label="查看 ' + esc(author.nickname) + ' 的主页">' + avatar(author, 'md') + '</a>' +
+            '<a class="cl-post-avatar-link" href="' + authorHref + '" aria-label="View the profile of ' + esc(author.nickname) + '">' + avatar(author, 'md') + '</a>' +
             '<div class="cl-post-who">' +
               '<a class="cl-post-name" href="' + authorHref + '">' + esc(author.nickname) + '</a>' +
               '<div class="cl-post-meta">' +
@@ -67,17 +67,17 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
               '</div>' +
             '</div>' +
           '</div>' +
-          (isOwn ? '<button type="button" class="cl-icon-btn cl-action--danger" data-action="delete-post" data-id="' + esc(post.id) + '" title="删除动态" aria-label="删除动态">' + icon('trash') + '</button>' : '') +
+          (isOwn ? '<button type="button" class="cl-icon-btn cl-action--danger" data-action="delete-post" data-id="' + esc(post.id) + '" title="Delete post" aria-label="Delete post">' + icon('trash') + '</button>' : '') +
         '</header>' +
         (post.content ? '<div class="cl-post-body">' + esc(post.content) + '</div>' : '') +
         topicsHtml +
         imgHtml +
         '<footer class="cl-post-actions">' +
-          '<button type="button" class="cl-action cl-action--like' + (liked ? ' is-liked' : '') + '" data-action="like" data-id="' + esc(post.id) + '" aria-pressed="' + (liked ? 'true' : 'false') + '" aria-label="点赞">' + icon('heart') + '<span data-like-count>' + likes.length + '</span></button>' +
-          '<a class="cl-action" href="post.html?id=' + encodeURIComponent(post.id) + '" aria-label="查看评论">' + icon('comment') + '<span>' + comments.length + '</span></a>' +
-          '<button type="button" class="cl-action cl-action--fav' + (favorited ? ' is-active' : '') + '" data-action="favorite" data-id="' + esc(post.id) + '" aria-pressed="' + (favorited ? 'true' : 'false') + '" aria-label="收藏">' + icon('bookmark') + '<span data-fav-count>' + (favCount > 0 ? favCount : '收藏') + '</span></button>' +
+          '<button type="button" class="cl-action cl-action--like' + (liked ? ' is-liked' : '') + '" data-action="like" data-id="' + esc(post.id) + '" aria-pressed="' + (liked ? 'true' : 'false') + '" aria-label="Like">' + icon('heart') + '<span data-like-count>' + likes.length + '</span></button>' +
+          '<a class="cl-action" href="post.html?id=' + encodeURIComponent(post.id) + '" aria-label="View comments">' + icon('comment') + '<span>' + comments.length + '</span></a>' +
+          '<button type="button" class="cl-action cl-action--fav' + (favorited ? ' is-active' : '') + '" data-action="favorite" data-id="' + esc(post.id) + '" aria-pressed="' + (favorited ? 'true' : 'false') + '" aria-label="Favorite">' + icon('bookmark') + '<span data-fav-count>' + (favCount > 0 ? favCount : 'Favorite') + '</span></button>' +
           '<span class="cl-action-spacer"></span>' +
-          '<span class="cl-post-viewall"><a class="cl-link" href="post.html?id=' + encodeURIComponent(post.id) + '">查看详情</a></span>' +
+          '<span class="cl-post-viewall"><a class="cl-link" href="post.html?id=' + encodeURIComponent(post.id) + '">View details</a></span>' +
         '</footer>' +
       '</article>';
   }
@@ -91,7 +91,7 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
       return { title: lines[0], excerpt: lines.slice(1).join(' ') };
     }
     var text = lines[0];
-    var match = text.match(/^([\s\S]*?[。！？!?；;])\s*([\s\S]+)$/);
+    var match = text.match(/^([\s\S]*?[。！？!?；;.])\s*([\s\S]+)$/);
     if (match) return { title: match[1].trim(), excerpt: match[2].trim() };
     return { title: text, excerpt: '' };
   }
@@ -99,8 +99,8 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
   function feedCard(post, opts) {
     opts = opts || {};
     var viewer = store.currentUser();
-    var author = post.author || { id: post.authorId, nickname: '未知用户', avatar: '' };
-    var authorName = author.nickname || '同学';
+    var author = post.author || { id: post.authorId, nickname: 'Unknown user', avatar: '' };
+    var authorName = author.nickname || 'Classmate';
     var isOwn = !!(viewer && viewer.id === post.authorId);
     var likes = Array.isArray(post.likes) ? post.likes : [];
     var favorites = Array.isArray(post.favorites) ? post.favorites : [];
@@ -112,23 +112,23 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
     var cover = imgs.length ? imgs[0] : '';
     var imageCount = imgs.length;
     var parts = splitFeedContent(post.content);
-    var title = parts.title || '分享了一条动态';
+    var title = parts.title || 'Shared a post';
     var excerpt = parts.excerpt;
     var postHref = 'post.html?id=' + encodeURIComponent(post.id);
     var authorHref = isOwn ? 'profile.html' : 'user.html?id=' + encodeURIComponent(post.authorId);
     var createdDate = validDate(post.createdAt);
     var updatedDate = validDate(post.updatedAt);
     var edited = createdDate && updatedDate && updatedDate.getTime() - createdDate.getTime() > 5000;
-    var visText = post.visibility === 'friends' ? '仅好友可见' : post.visibility === 'private' ? '仅自己可见' : '';
+    var visText = post.visibility === 'friends' ? 'Friends only' : post.visibility === 'private' ? 'Only me' : '';
     var ratio = opts.ratios && cover ? opts.ratios[cover] : null;
     var ratioStyle = ratio && ratio.width && ratio.height
       ? ' style="aspect-ratio:' + Number(ratio.width) + ' / ' + Number(ratio.height) + '"'
       : '';
     var mediaHtml = cover
-      ? '<a class="feed-card-media' + (ratio ? ' is-ratio-ready' : '') + '" href="' + postHref + '" aria-label="查看动态' + (imageCount > 1 ? '，共 ' + imageCount + ' 张图片' : '') + '"' + ratioStyle + '>' +
-          '<img src="' + esc(cover) + '" alt="动态配图 1" loading="lazy" decoding="async">' +
+      ? '<a class="feed-card-media' + (ratio ? ' is-ratio-ready' : '') + '" href="' + postHref + '" aria-label="View post' + (imageCount > 1 ? ', ' + imageCount + ' images' : '') + '"' + ratioStyle + '>' +
+          '<img src="' + esc(cover) + '" alt="Post image 1" loading="lazy" decoding="async">' +
           (opts.isNew ? '<span class="feed-card-badge feed-card-badge--new">NEW</span>' : '') +
-          (imageCount > 1 ? '<span class="feed-card-badge feed-card-badge--count" aria-label="共 ' + imageCount + ' 张图片">1/' + imageCount + '</span>' : '') +
+          (imageCount > 1 ? '<span class="feed-card-badge feed-card-badge--count" aria-label="' + imageCount + ' images in total">1/' + imageCount + '</span>' : '') +
         '</a>'
       : '';
     var topicItems = topics.slice(0, 3);
@@ -140,7 +140,7 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
     var timeHtml = '<time' + (createdDate ? ' datetime="' + createdDate.toISOString() + '"' : '') + ' title="' + esc(formatDateTime(post.createdAt)) + '">' + timeAgo(post.createdAt) + '</time>';
     var metaHtml = timeHtml +
       (visText ? '<span class="cl-vis-chip">' + icon('lock') + visText + '</span>' : '') +
-      (edited ? '<span class="cl-dot">已编辑</span>' : '');
+      (edited ? '<span class="cl-dot">Edited</span>' : '');
     var newInline = opts.isNew && !cover ? '<div class="feed-card-new-row"><span class="cl-badge-new">NEW</span></div>' : '';
 
     return '' +
@@ -153,17 +153,17 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
           topicsHtml +
           '<footer class="feed-card-footer">' +
             '<div class="feed-card-author">' +
-              '<a class="feed-card-avatar" href="' + authorHref + '" aria-label="查看 ' + esc(authorName) + ' 的主页">' + avatar(author, 'xs') + '</a>' +
+              '<a class="feed-card-avatar" href="' + authorHref + '" aria-label="View the profile of ' + esc(authorName) + '">' + avatar(author, 'xs') + '</a>' +
               '<div class="feed-card-who">' +
                 '<a class="feed-card-name" href="' + authorHref + '">' + esc(authorName) + '</a>' +
                 '<div class="feed-card-meta">' + metaHtml + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="feed-card-actions">' +
-              '<button type="button" class="feed-card-action cl-action--like' + (liked ? ' is-liked' : '') + '" data-action="like" data-id="' + esc(post.id) + '" aria-pressed="' + (liked ? 'true' : 'false') + '" aria-label="点赞" title="点赞">' + icon('heart') + '<span data-like-count>' + likes.length + '</span></button>' +
-              '<a class="feed-card-action" href="' + postHref + '" aria-label="查看评论" title="查看评论">' + icon('comment') + '<span>' + comments.length + '</span></a>' +
-              '<button type="button" class="feed-card-action cl-action--fav' + (favorited ? ' is-active' : '') + '" data-action="favorite" data-id="' + esc(post.id) + '" aria-pressed="' + (favorited ? 'true' : 'false') + '" aria-label="收藏" title="收藏">' + icon('bookmark') + '<span data-fav-count>' + favorites.length + '</span></button>' +
-              (isOwn ? '<button type="button" class="feed-card-action cl-action--danger" data-action="delete-post" data-id="' + esc(post.id) + '" aria-label="删除动态" title="删除动态">' + icon('trash') + '</button>' : '') +
+              '<button type="button" class="feed-card-action cl-action--like' + (liked ? ' is-liked' : '') + '" data-action="like" data-id="' + esc(post.id) + '" aria-pressed="' + (liked ? 'true' : 'false') + '" aria-label="Like" title="Like">' + icon('heart') + '<span data-like-count>' + likes.length + '</span></button>' +
+              '<a class="feed-card-action" href="' + postHref + '" aria-label="View comments" title="View comments">' + icon('comment') + '<span>' + comments.length + '</span></a>' +
+              '<button type="button" class="feed-card-action cl-action--fav' + (favorited ? ' is-active' : '') + '" data-action="favorite" data-id="' + esc(post.id) + '" aria-pressed="' + (favorited ? 'true' : 'false') + '" aria-label="Favorite" title="Favorite">' + icon('bookmark') + '<span data-fav-count>' + favorites.length + '</span></button>' +
+              (isOwn ? '<button type="button" class="feed-card-action cl-action--danger" data-action="delete-post" data-id="' + esc(post.id) + '" aria-label="Delete post" title="Delete post">' + icon('trash') + '</button>' : '') +
             '</div>' +
           '</footer>' +
         '</div>' +
@@ -211,7 +211,7 @@ import { esc, avatar, validDate, formatDateTime, timeAgo, safeImageSrc } from '.
     return '' +
       '<div class="cl-empty">' +
         '<div class="cl-empty-art">' + (ICONS.sparkles || '') + '</div>' +
-        '<div class="cl-empty-title">' + esc(opts.title || '这里空空的') + '</div>' +
+        '<div class="cl-empty-title">' + esc(opts.title || 'Nothing here yet') + '</div>' +
         (opts.desc ? '<div class="cl-empty-desc">' + esc(opts.desc) + '</div>' : '') +
         (opts.actionHtml || '') +
       '</div>';

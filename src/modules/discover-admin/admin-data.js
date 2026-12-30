@@ -13,7 +13,7 @@ const {
 
 async function adminStats() {
   const db = await prepareRead();
-  if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可查看');
+  if (!isAdminUser(currentUserRaw(db))) return fail('No permission: administrators only');
   const t = now();
   const weekAgo = t - 7 * DAY_MS;
   const startOfToday = new Date();
@@ -63,7 +63,7 @@ async function adminStats() {
 async function listUsers(opts) {
   opts = opts || {};
   const db = await prepareRead();
-  if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可查看用户列表');
+  if (!isAdminUser(currentUserRaw(db))) return fail('No permission: only administrators can view the user list');
   const kw = String(opts.keyword || '').trim().toLowerCase();
   const items = db.users.map(publicUser).filter(function (u) {
     if (!kw) return true;
@@ -77,37 +77,37 @@ async function listUsers(opts) {
 async function banUser(userId, reason, days) {
   try {
     return await mutate(function (db) {
-      if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可执行此操作');
+      if (!isAdminUser(currentUserRaw(db))) return fail('No permission: only administrators can do this');
       const target = findUserIn(db, userId);
-      if (!target) return fail('用户不存在');
-      if (protectedAccount(target)) return fail('不能封禁管理员账号');
+      if (!target) return fail('User not found');
+      if (protectedAccount(target)) return fail('Administrator accounts cannot be banned');
       const t = now();
       let until = 0;
       if (days !== undefined && days !== null) {
-        if (typeof days === 'boolean') return fail('封禁天数不合法');
+        if (typeof days === 'boolean') return fail('Invalid ban duration');
         let numericDays;
-        try { numericDays = Number(days); } catch { return fail('封禁天数不合法'); }
+        try { numericDays = Number(days); } catch { return fail('Invalid ban duration'); }
         if (!Number.isInteger(numericDays) || numericDays < 1 || numericDays > 3650) {
-          return fail('封禁天数不合法');
+          return fail('Invalid ban duration');
         }
         until = t + numericDays * DAY_MS;
       }
-      const cleanReason = String(reason || '').trim().slice(0, 60) || '违反社区规范';
+      const cleanReason = String(reason || '').trim().slice(0, 60) || 'Violation of community guidelines';
       target.banned = { active: true, reason: cleanReason, until: until };
       target.sessionRevokedAt = Math.max(t + 1, (target.sessionRevokedAt || 0) + 1);
       return ok({ user: publicUser(target) });
     }, { reason: 'ban-user' });
   } catch {
-    return fail('保存失败，请稍后重试');
+    return fail('Save failed, please try again later');
   }
 }
 
 async function unbanUser(userId) {
   try {
     return await mutate(function (db, ctx) {
-      if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可执行此操作');
+      if (!isAdminUser(currentUserRaw(db))) return fail('No permission: only administrators can do this');
       const target = findUserIn(db, userId);
-      if (!target) return fail('用户不存在');
+      if (!target) return fail('User not found');
       if (!target.banned) {
         ctx.skipCommit();
         return ok({ user: publicUser(target) });
@@ -116,34 +116,34 @@ async function unbanUser(userId) {
       return ok({ user: publicUser(target) });
     }, { reason: 'unban-user' });
   } catch {
-    return fail('保存失败，请稍后重试');
+    return fail('Save failed, please try again later');
   }
 }
 
 async function resetUserProfile(userId) {
   try {
     return await mutate(function (db) {
-      if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可执行此操作');
+      if (!isAdminUser(currentUserRaw(db))) return fail('No permission: only administrators can do this');
       const target = findUserIn(db, userId);
-      if (!target) return fail('用户不存在');
-      if (protectedAccount(target)) return fail('不能重置管理员资料');
+      if (!target) return fail('User not found');
+      if (protectedAccount(target)) return fail('Administrator profiles cannot be reset');
       target.avatar = '';
       target.bio = '';
       target.tags = [];
       return ok({ user: publicUser(target) });
     }, { reason: 'reset-profile' });
   } catch {
-    return fail('保存失败，请稍后重试');
+    return fail('Save failed, please try again later');
   }
 }
 
 async function takeDownPost(id, reason) {
   try {
     return await mutate(function (db, ctx) {
-      if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可下架动态');
+      if (!isAdminUser(currentUserRaw(db))) return fail('No permission: only administrators can take down posts');
       const post = findPostIn(db, id);
-      if (!post) return fail('动态不存在');
-      const cleanReason = String(reason || '').trim().slice(0, 60) || '违反社区规范';
+      if (!post) return fail('Post not found');
+      const cleanReason = String(reason || '').trim().slice(0, 60) || 'Violation of community guidelines';
       if (post.status === 'taken_down' && post.takedownReason === cleanReason) {
         ctx.skipCommit();
         return ok({ post: enrichPost(db, post) });
@@ -153,16 +153,16 @@ async function takeDownPost(id, reason) {
       return ok({ post: enrichPost(db, post) });
     }, { reason: 'take-down' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 
 async function restorePost(id) {
   try {
     return await mutate(function (db, ctx) {
-      if (!isAdminUser(currentUserRaw(db))) return fail('无权限：仅管理员可恢复动态');
+      if (!isAdminUser(currentUserRaw(db))) return fail('No permission: only administrators can restore posts');
       const post = findPostIn(db, id);
-      if (!post) return fail('动态不存在');
+      if (!post) return fail('Post not found');
       if (post.status === 'normal' && !post.takedownReason) {
         ctx.skipCommit();
         return ok({ post: enrichPost(db, post) });
@@ -172,7 +172,7 @@ async function restorePost(id) {
       return ok({ post: enrichPost(db, post) });
     }, { reason: 'restore-post' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 

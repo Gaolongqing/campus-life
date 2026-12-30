@@ -7,9 +7,9 @@ test('本地登录由表单延时回跳，跨标签页远端登录立即回跳',
   await openStorePage(page, '/login.html?next=publish.html');
   await page.locator('[data-demo-student="2024150101"]').click();
   await page.locator('#login-submit').click();
-  await expect(page.locator('#login-alert')).toContainText('登录成功');
+  await expect(page.locator('#login-alert')).toContainText('Logged in');
   await expect(page).toHaveURL(/\/publish\.html$/);
-  await expect(page.locator('#cl-sidebar')).toContainText('林小满');
+  await expect(page.locator('#cl-sidebar')).toContainText('Lin Xiaoman');
   const second = await context.newPage();
   await openSessionStorePage(second);
   expect((await callStore(second, 'logout')).ok).toBe(true);
@@ -28,7 +28,7 @@ test('mountShell 初始 guest 守卫让已登录用户直接离开登录页', as
   await login(page, '2024150101');
   await page.goto('/login.html?next=publish.html');
   await expect(page).toHaveURL(/\/publish\.html$/);
-  await expect(page.locator('#cl-sidebar')).toContainText('林小满');
+  await expect(page.locator('#cl-sidebar')).toContainText('Lin Xiaoman');
 });
 
 test('guest、authenticated、admin 守卫与无权限提示在真实页面生效', async ({ page, context }) => {
@@ -40,8 +40,8 @@ test('guest、authenticated、admin 守卫与无权限提示在真实页面生�
 
   await login(page, '2024150101');
   await page.goto('/admin.html');
-  await expect(page.locator('#cl-main')).toContainText('无访问权限');
-  await expect(page.locator('#cl-main')).toContainText('仅管理员可访问管理后台');
+  await expect(page.locator('#cl-main')).toContainText('No access');
+  await expect(page.locator('#cl-main')).toContainText('Only administrators can access the Admin Console');
   await expect(page.locator('#cl-sidebar .cl-nav-item')).not.toHaveCount(0);
   await expect(page).toHaveURL(/\/admin\.html$/);
 
@@ -53,8 +53,8 @@ test('guest、authenticated、admin 守卫与无权限提示在真实页面生�
   await login(page, 'admin');
   await page.goto('/admin.html');
   await expect(page.locator('html')).toHaveClass(/cl-shell-ready/);
-  await expect(page.locator('#cl-main')).not.toContainText('无访问权限');
-  await expect(page.locator('#cl-sidebar')).toContainText('管理员');
+  await expect(page.locator('#cl-main')).not.toContainText('No access');
+  await expect(page.locator('#cl-sidebar')).toContainText('Administrator');
 });
 
 test('导航高亮、active 空值与收藏 Tab 由真实页面状态派生', async ({ page }) => {
@@ -70,15 +70,15 @@ test('导航高亮、active 空值与收藏 Tab 由真实页面状态派生', as
 
   await login(page, '2024150101');
   await page.goto('/profile.html?tab=favorites');
-  await expect(page.locator('#cl-sidebar a[title="我的收藏"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#cl-sidebar a[title="My favorites"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#cl-bottomnav a').last()).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#cl-bottomnav a').last()).toContainText('我的');
+  await expect(page.locator('#cl-bottomnav a').last()).toContainText('Me');
 });
 
 test('同账号资料更新保留搜索值、焦点、选区与当前文档', async ({ page }) => {
   await loginAndOpen(page, '/index.html');
-  const search = page.getByRole('searchbox', { name: '站内搜索' });
-  await search.fill('图书馆');
+  const search = page.getByRole('searchbox', { name: 'Search the site' });
+  await search.fill('library');
   await search.focus();
   await search.evaluate(input => input.setSelectionRange(1, 3));
   await page.evaluate(() => { window.__shellDocumentMarker = 'same-document'; });
@@ -87,7 +87,7 @@ test('同账号资料更新保留搜索值、焦点、选区与当前文档', as
   expect(result.ok).toBe(true);
   await expect(page.locator('#cl-sidebar')).toContainText('新昵称');
   await expect(page.locator('#cl-topbar')).toContainText('新昵称');
-  await expect(search).toHaveValue('图书馆');
+  await expect(search).toHaveValue('library');
   await expect(search).toBeFocused();
   expect(await search.evaluate(input => [input.selectionStart, input.selectionEnd])).toEqual([1, 3]);
   expect(await page.evaluate(() => window.__shellDocumentMarker)).toBe('same-document');
@@ -117,7 +117,7 @@ test('profile 远端切号刷新真实文档，不保留旧账号视图', async 
   expect(switched.ok).toBe(true);
   await page.waitForFunction(() => window.__profileDocumentMarker !== 'before-switch');
   await expect(page).toHaveURL(/\/profile\.html$/);
-  await expect(page.locator('#cl-sidebar')).toContainText('陈屿');
+  await expect(page.locator('#cl-sidebar')).toContainText('Chen Yu');
   expect((await currentUser(page))?.id).toBe('u02');
   await second.close();
 });
@@ -130,11 +130,11 @@ test('publish 有草稿时远端登出保留正文与焦点，刷新壳层并提
   await openSessionStorePage(second);
 
   expect((await callStore(second, 'logout')).ok).toBe(true);
-  await expect(page.locator('#cl-toast-wrap')).toContainText('请先保存草稿或重新登录');
+  await expect(page.locator('#cl-toast-wrap')).toContainText('Save your draft or log in again first');
   await expect(page).toHaveURL(/\/publish\.html$/);
   await expect(page.locator('#browser-test-draft')).toHaveValue('尚未提交的草稿');
   await expect(page.locator('#browser-test-draft')).toBeFocused();
-  await expect(page.locator('#cl-sidebar')).toContainText('登录');
+  await expect(page.locator('#cl-sidebar')).toContainText('Log in');
   expect(await page.evaluate(() => window.__publishDocumentMarker)).toBe('keep-draft');
   await second.close();
 });
@@ -194,7 +194,7 @@ test('叠层 Modal 处理 Escape、输入法、焦点陷阱与遮罩拖拽，并
   await expect(page.locator('.cl-modal-backdrop')).toHaveCount(1);
 
   const save = page.getByRole('button', { name: '保存', exact: true });
-  const close = page.getByRole('button', { name: '关闭', exact: true });
+  const close = page.getByRole('button', { name: 'Close', exact: true });
   await save.focus();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();

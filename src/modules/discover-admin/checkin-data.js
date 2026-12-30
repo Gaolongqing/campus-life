@@ -48,10 +48,10 @@ async function checkin(userId) {
     return await mutate(function (db, ctx) {
       const today = dayKey(new Date());
       const me = currentUserRaw(db);
-      if (!me) return fail('登录后才能签到');
+      if (!me) return fail('Log in to check in');
       if (userId !== undefined) {
-        if (typeof userId !== 'string' || !userId.trim()) return fail('签到参数不合法');
-        if (userId.trim() !== me.id) return fail('只能为当前登录账号签到');
+        if (typeof userId !== 'string' || !userId.trim()) return fail('Invalid check-in parameters');
+        if (userId.trim() !== me.id) return fail('You can only check in for the currently logged-in account');
       }
       const dates = cleanCheckinDates(db.checkins[me.id], today);
       const already = dates.indexOf(today) > -1;
@@ -66,7 +66,7 @@ async function checkin(userId) {
       return ok(Object.assign({ already: already, today: today }, calcCheckinStats(dates, today)));
     }, { reason: 'checkin' });
   } catch {
-    return fail('保存失败：本地存储空间不足');
+    return fail('Save failed: local storage is full');
   }
 }
 
@@ -75,7 +75,7 @@ async function getCheckin(userId) {
   const me = currentUserRaw(db);
   let uid = me ? me.id : null;
   if (userId !== undefined) {
-    if (!me || typeof userId !== 'string' || userId.trim() !== me.id) return fail('无权查看他人签到记录');
+    if (!me || typeof userId !== 'string' || userId.trim() !== me.id) return fail("You cannot view another user's check-in records");
     uid = me.id;
   }
   const today = dayKey(new Date());
