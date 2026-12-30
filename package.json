@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "荔园圈 —— 深大人的校园生活交友平台（HTML5 + CSS3 + 原生 JS + Vite 工程化）",
+  "description": "Liyuan Circle — a campus life and friend-making platform for Shenzhen University students (HTML5 + CSS3 + vanilla JavaScript + Vite)",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },

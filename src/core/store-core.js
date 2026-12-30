@@ -383,7 +383,7 @@ function initStore(opts) {
       }
 
       /* Legacy Chinese seed data: replace it once with the English seed so the UI and content match. */
-      if (data !== null && !(data.meta && data.meta.seedLang) && data.users && data.users[0] && data.users[0].id === 'u_admin' && data.users[0].nickname === '管理员') {
+      if (data !== null && !(data.meta && data.meta.seedLang) && data.users && data.users[0] && data.users[0].id === 'u_admin' && data.users[0].nickname === '\u7ba1\u7406\u5458' /* legacy Chinese seed nickname "admin" */) {
         const legacyRevision = (data.meta && data.meta.revision) || 0;
         const freshSeed = buildSeedDb();
         freshSeed.meta.revision = legacyRevision + 1;
