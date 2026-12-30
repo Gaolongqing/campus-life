@@ -1050,7 +1050,7 @@ async function initProfilePage() {
         var file = fileInput.files && fileInput.files[0];
         fileInput.value = '';
         if (!file) return;
-        if (!/^image\//.test(file.type || '')) { setAvatarError('请选择图片文件'); return; }
+        if (!/^image\//.test(file.type || '')) { setAvatarError('Please choose an image file'); return; }
         if (file.size > 8 * 1024 * 1024) { setAvatarError('Image is too large; please choose one under 8MB'); return; }
         setAvatarError('');
         try {

@@ -1,185 +1,185 @@
-# 荔园圈 · 校园生活圈
+# Liyuan Circle · Campus Life Circle
 
-> 《基于Web的编程》大作业 · 题目一「校园生活交友平台」｜ 5 人小组协作项目
-> **HTML5 + CSS3 + 原生 JavaScript（ES Module）+ Vite 工程化**，无后端、无数据库服务，业务数据持久化在浏览器 `IndexedDB`（不可用时自动回退 `localStorage`）。
+> Course project for *Web-Based Programming* · Topic 1 "Campus Life and Friend-Making Platform" | 5-member team project
+> **HTML5 + CSS3 + vanilla JavaScript (ES Modules) + Vite**, no back end and no database service; business data is persisted in the browser's `IndexedDB` (falling back to `localStorage` when unavailable).
 
-![status](https://img.shields.io/badge/status-v2%20%E5%B7%A5%E7%A8%8B%E5%8C%96%E5%9F%BA%E5%BA%A7-1f7a5c)
+![status](https://img.shields.io/badge/status-v2%20Engineering%20Base-1f7a5c)
 ![stack](https://img.shields.io/badge/stack-HTML5%20%2B%20CSS3%20%2B%20ES%20Module%20%2B%20Vite-e0483e)
 ![license](https://img.shields.io/badge/use-course--project-b87a14)
 
 ---
 
-## 1. 项目简介
+## 1. Project Overview
 
-**荔园圈**是一个面向大学生的校园生活分享与交友平台：用户可以注册登录、发布多图图文动态、参与话题、点赞 / 收藏 / 转发 / 评论，关注感兴趣的同学并浏览「关注动态」，在个人主页查看历史动态与相册，管理员可以管理用户与动态。
+**Liyuan Circle** is a campus life sharing and friend-making platform for university students: users can register and log in, publish image-and-text posts with multiple images, join topics, like / favorite / repost / comment, follow classmates and browse the "Following" feed, and view post history and albums on their profile; administrators can manage users and posts.
 
-- **视觉体系**：沿用软件工程课程项目「拾影」v3.0 的双主题设计（浅色 Porcelain Sunlight / 深色 Obsidian Studio），令牌前缀 `--cl-`，代码为原生重写。
-- **工程形态**：`npm + Vite + ES Module` 多页面工程；按 5 人职责垂直划分 `src/modules/`，每人拥有自己的数据逻辑、页面逻辑与样式。
-- **不做的事**：不做真实后端、不接外部数据库服务、不做音视频上传（题目只要求图文动态，图片支持本地上传与链接两种来源）。
+- **Visual system**: follows the dual-theme design of the Software Engineering course project "Shiying" v3.0 (light theme Porcelain Sunlight / dark theme Obsidian Studio), with the `--cl-` token prefix and a native rewrite.
+- **Engineering form**: an `npm + Vite + ES Module` multi-page project; `src/modules/` is split vertically by the five members' responsibilities, each owning their own data logic, page logic and styles.
+- **Out of scope**: no real back end, no external database service, no audio/video upload (the topic only requires image-and-text posts; images can be uploaded locally or added by link).
 
-**在线预览（GitHub Pages）**：<https://gaolongqing.github.io/campus-life/>（`main` 更新后由 GitHub Actions 自动构建部署）
+**Online preview (GitHub Pages)**: <https://gaolongqing.github.io/campus-life/> (automatically built and deployed by GitHub Actions whenever `main` updates)
 
 ---
 
-## 2. 当前进度
+## 2. Current Progress
 
-| 阶段 | 状态 | 说明 |
+| Phase | Status | Notes |
 |---|---|---|
-| **P0 骨架 v0.1** | ✅ 已完成（2026-12-16） | GitHub 仓库 + 公共层 + 种子数据 + 可运行的首页信息流 + 9 个空页面骨架 + 文档 + CI |
-| **v2 工程化基座** | ✅ 已完成（2026-12-17） | npm + Vite + ES Module、5 个垂直模块目录、IndexedDB 存储适配器、单元测试、ESLint、Pages 工作流 |
-| P1 核心功能 v0.5 | ⬜ 12/21–12/27 | B 用户系统、C 发布与详情、D 个人主页与社交、E 发现页与后台，A 联调 |
-| P2 可选功能与打磨 v1.0 | ⬜ 12/28–1/3 | 可选功能全部实现、响应式与异常态走查 |
-| P3 验收与报告 v1.1 | ⬜ 1/4–1/8 | 集成回归、报告与截图、答辩准备 |
+| **P0 Skeleton v0.1** | ✅ Done (2026-12-16) | GitHub repository + shared layer + seed data + runnable home feed + 9 empty page skeletons + docs + CI |
+| **v2 Engineering Base** | ✅ Done (2026-12-17) | npm + Vite + ES Modules, 5 vertical module directories, IndexedDB storage adapter, unit tests, ESLint, Pages workflow |
+| P1 Core features v0.5 | ⬜ 12/21–12/27 | B User system, C Publishing & details, D Profile & social, E Discover & admin, A integration |
+| P2 Optional features & polish v1.0 | ⬜ 12/28–1/3 | All optional features, responsive and error-state walkthrough |
+| P3 Acceptance & report v1.1 | ⬜ 1/4–1/8 | Integration regression, report and screenshots, presentation prep |
 
-v2 基座已具备：
+The v2 base provides:
 
-- **工程化脚本**：`npm run dev`（本地开发）、`npm run build`（多页面生产构建）、`npm run preview`（本地预览构建产物）、`npm run lint`（ESLint 9）、`npm run check`（页面结构 / 资源 / 边界静态检查）、`npm test`（Node 内置测试 + `fake-indexeddb`）、`npm run test:browser`（Playwright + 真实 Chromium）、`npm run verify`（一键执行全量检查与构建）。
-- **垂直模块**：`src/modules/feed`（A）、`auth`（B）、`post`（C）、`social`（D）、`discover-admin`（E），每个模块内自带数据接口、页面入口与样式。
-- **薄公共层**：`src/core/`（存储适配、事件总线、基础模型与可见性规则、数据层装配）、`src/modules/auth/rules.js`（学号/密码/昵称格式校验）、`src/modules/auth/password.js`（SHA-256 与加盐哈希）、`src/components/`（按壳层、图标、格式化、路由、主题、弹层、动态卡片与图片压缩拆分的公共 UI ES Module）、`src/styles/`（设计令牌、基础样式、公共壳层样式）。
-- **IndexedDB 数据层**：主数据库 `campus-life`（对象仓库 `kv`，键 `sy_db_v1`），保留 `store` 全部 48 个对外接口（42 业务 + 6 基础）与返回值；首次打开自动从旧版 `localStorage.sy_db_v1` 迁移；IndexedDB 不可用时自动回退 `localStorage`。
-- **首页信息流**：全站 / 关注 Tab、最新 / 最热排序、骨架屏、`IntersectionObserver` 无限加载、游客欢迎条、NEW 标记 + 最新动态跑马灯、右栏（每日签到卡 / 热门推荐 Top5 / 热门话题 / 推荐关注）。
-- **CI 与 Pages**：`.github/workflows/ci.yml` 在 PR / push main 时执行 lint → check → Node 单测 → Chromium 浏览器测试 → build；`.github/workflows/pages.yml` 自动构建并部署 `dist/`。
+- **Engineering scripts**: `npm run dev` (local dev), `npm run build` (multi-page production build), `npm run preview` (preview the build), `npm run lint` (ESLint 9), `npm run check` (static checks for page structure / assets / boundaries), `npm test` (Node built-in test runner + `fake-indexeddb`), `npm run test:browser` (Playwright + real Chromium), `npm run verify` (one-shot full checks and build).
+- **Vertical modules**: `src/modules/feed` (A), `auth` (B), `post` (C), `social` (D), `discover-admin` (E); each module contains its own data interfaces, page entry and styles.
+- **Thin shared layer**: `src/core/` (storage adapter, event bus, base models and visibility rules, data-layer assembly), `src/modules/auth/rules.js` (student ID / password / nickname format validation), `src/modules/auth/password.js` (SHA-256 and salted hashing), `src/components/` (shared UI ES Modules split into shell, icons, format, routing, theme, overlay, post card and image compression), `src/styles/` (design tokens, base styles, shared shell styles).
+- **IndexedDB data layer**: main database `campus-life` (object store `kv`, key `sy_db_v1`), keeping all 48 public `store` interfaces (42 business + 6 base) and their return values; automatically migrates from legacy `localStorage.sy_db_v1` on first open; falls back to `localStorage` when IndexedDB is unavailable.
+- **Home feed**: All posts / Following tabs, Latest / Hottest sort, skeleton screens, `IntersectionObserver` infinite loading, guest welcome banner, NEW badges + latest-posts marquee, right rail (daily check-in card / Hot picks Top 5 / Hot topics / Suggested follows).
+- **CI and Pages**: `.github/workflows/ci.yml` runs lint → check → Node unit tests → Chromium browser tests → build on PRs and pushes to main; `.github/workflows/pages.yml` builds and deploys `dist/` automatically.
 
 ---
 
-## 3. 演示账号
+## 3. Demo Accounts
 
-种子账号密码统一为 **`Campus@2027`**：
+All seed accounts share the password **`Campus@2027`**:
 
-| 角色 | 学号 | 昵称 | 说明 |
+| Role | Student ID | Nickname | Notes |
 |---|---|---|---|
-| 管理员 | `admin` | 管理员 | 可进入 `admin.html`，管理用户与动态 |
-| 学生（组长演示号） | `2024150101` | 林小满 | 关注了 u02/u03/u04/u06，可见好友动态 `p12` |
-| 学生 | `2024150102` | 陈屿 | 与 u01 互关；有一条仅自己可见的动态 `p17` |
-| 学生 | `2024150103` | 周予安 | 与 u01、u06 互关；发有多图与纯文字读书笔记 |
-| 其余 | `2024150104`–`2024150107` | 许知夏 / 梁一鸣 / 苏禾 / 顾北 | 密码同上 |
+| Administrator | `admin` | Administrator | Can enter `admin.html` and manage users and posts |
+| Student (team lead demo account) | `2024150101` | Lin Xiaoman | Follows u02/u03/u04/u06; can see the friends-only post `p12` |
+| Student | `2024150102` | Chen Yu | Mutual follow with u01; has a private post `p17` |
+| Student | `2024150103` | Zhou Yuan | Mutual follow with u01 and u06; posts multi-image and text-only reading notes |
+| Others | `2024150104`–`2024150107` | Xu Zhixia / Liang Yiming / Su He / Gu Bei | Same password |
 
-> 密码以「16 字节随机盐 + SHA-256（`salt:password`）」形式存在本地数据库（`src/modules/auth/password.js`），源码与存储中均不出现明文。
+> Passwords are stored in the local database as a "16-byte random salt + SHA-256 (`salt:password`)" hash (`src/modules/auth/password.js`); no plaintext password appears in the source or in storage.
 
 ---
 
-## 4. 本地运行
+## 4. Running Locally
 
-需要 Node.js `^20.19.0 || >=22.12.0`（Vite 8 要求；推荐 Node.js 22 LTS，开发环境使用 v22.23.2）与 npm，可先执行 `node -v` 自查。
+Requires Node.js `^20.19.0 || >=22.12.0` (required by Vite 8; Node.js 22 LTS recommended, the dev environment uses v22.23.2) and npm; check with `node -v` first.
 
 ```bash
-npm install          # 安装 Vite / ESLint / fake-indexeddb / Playwright
-npx playwright install chromium  # 首次运行浏览器测试前安装 Chromium
-npm run dev          # 开发服务器，默认 http://localhost:5173/
-npm test             # Node 纯函数、数据层与故障注入单测
-npm run test:browser # 自动启动 Vite，在真实 Chromium 中运行集成测试
-npm run build        # 生产构建到 dist/（base 为 /campus-life/）
-npm run preview      # 预览构建产物，默认 http://localhost:4173/campus-life/
-npm run verify       # lint + check + Node 单测 + 浏览器测试 + build
+npm install          # install Vite / ESLint / fake-indexeddb / Playwright
+npx playwright install chromium  # install Chromium before running browser tests for the first time
+npm run dev          # dev server, default http://localhost:5173/
+npm test             # Node unit tests for pure functions, data layer and fault injection
+npm run test:browser # starts Vite automatically and runs integration tests in a real Chromium
+npm run build        # production build to dist/ (base is /campus-life/)
+npm run preview      # preview the build, default http://localhost:4173/campus-life/
+npm run verify       # lint + check + Node unit tests + browser tests + build
 ```
 
-浏览器测试使用 Playwright 直接打开独立测试端口 `127.0.0.1:5174` 上的真实 Vite 页面，每个测试使用独立 Browser Context，覆盖真实 DOM、IndexedDB、Web Storage、BroadcastChannel 与焦点交互。Node 单测继续覆盖纯函数、数据契约，以及慢 IndexedDB、配额失败、延迟密码摘要等需要稳定注入的底层故障。
+Browser tests use Playwright to open the real Vite pages on a dedicated test port `127.0.0.1:5174`; every test uses its own browser context and covers the real DOM, IndexedDB, Web Storage, BroadcastChannel and focus interactions. Node unit tests continue to cover pure functions, data contracts, and low-level faults that need deterministic injection such as slow IndexedDB, quota failures and delayed password digest.
 
-> v2 使用 ES Module 与 Vite，**不能直接双击 HTML 以 `file://` 打开**；请通过 `npm run dev` 或 `npm run preview` 访问。
+> v2 uses ES Modules and Vite, so **you cannot open the HTML files directly via `file://`**; access them through `npm run dev` or `npm run preview`.
 
-**重置演示数据**：管理员登录后在 `admin.html` 点「重置演示数据」；或在浏览器控制台执行 `SY.store.resetDemo()`；也可以清除站点数据后刷新（会重新写入种子数据）。
+**Reset demo data**: log in as administrator and click "Reset demo data" on `admin.html`, or run `SY.store.resetDemo()` in the browser console, or clear the site data and refresh (the seed data is written again).
 
 ---
 
-## 5. 目录结构
+## 5. Directory Structure
 
 ```text
 campus-life/
-├── package.json                # npm 脚本：dev / build / preview / lint / check / test / test:browser / verify
-├── vite.config.js              # Vite 多页面入口 + base（开发 /，构建与预览 /campus-life/）
-├── playwright.config.js        # 固定 127.0.0.1:5174 的 Vite + Chromium 集成测试
-├── eslint.config.js            # ESLint 9 扁平配置
-├── index.html                  # 首页信息流（A 高龙青）
-├── login.html / register.html / forgot.html   # 用户系统（B 何宇迪）
-├── publish.html / post.html    # 动态发布与详情（C 曾子煜 · 核心模块）
-├── profile.html / user.html    # 个人主页与用户主页（D 邓文锐）
-├── discover.html / admin.html  # 发现页与管理员后台（E 张逸）
+├── package.json                # npm scripts: dev / build / preview / lint / check / test / test:browser / verify
+├── vite.config.js              # Vite multi-page entries + base (dev /, build and preview /campus-life/)
+├── playwright.config.js        # Vite + Chromium integration tests pinned to 127.0.0.1:5174
+├── eslint.config.js            # ESLint 9 flat config
+├── index.html                  # Home feed (A Gao Longqing)
+├── login.html / register.html / forgot.html   # User system (B He Yudi)
+├── publish.html / post.html    # Post publishing and details (C Zeng Ziyu · core module)
+├── profile.html / user.html    # Profile and user profile pages (D Deng Wenrui)
+├── discover.html / admin.html  # Discover page and admin console (E Zhang Yi)
 ├── public/
-│   └── assets/                 # Logo、头像、种子配图（构建时复制到 dist/assets/）
+│   └── assets/                 # Logo, avatars, seed images (copied to dist/assets/ at build time)
 ├── src/
-│   ├── styles/                 # 全局底座：tokens.css / base.css / shell.css
-│   ├── core/                   # 公共数据层
-│   │   ├── storage.js          # IndexedDB 适配器 + localStorage 回退 + Web Storage 封装
-│   │   ├── store-core.js       # 常量、事件总线、可见性、会话、事务与持久化核心
-│   │   ├── seed.js             # 种子数据工厂 createSeed(now)
-│   │   └── index.js            # 装配 5 个模块的数据接口 → store
-│   ├── components/             # 公共 UI：icons / format / routing / theme / overlay / post-card / image / shell
-│   └── modules/                # 按 5 人职责垂直切分：数据 + 页面 + 样式都归本人
-│       ├── feed/               # A：page.js / checkin.js / seen.js / feed.css
-│       ├── auth/               # B：page.js / data.js / rules.js / password.js / auth.css
-│       ├── post/               # C：publish-page.js / detail-page.js / data.js / query.js / publish.css / post.css
-│       ├── social/             # D：page.js / data.js / profile.css
-│       └── discover-admin/     # E：discover-page.js / admin-page.js / data.js / discover-data.js / checkin-data.js / admin-data.js / discover.css / admin.css
-├── scripts/check.mjs           # 本地与 CI 共用的结构与边界检查
+│   ├── styles/                 # Global foundation: tokens.css / base.css / shell.css
+│   ├── core/                   # Shared data layer
+│   │   ├── storage.js          # IndexedDB adapter + localStorage fallback + Web Storage wrapper
+│   │   ├── store-core.js       # Constants, event bus, visibility, session, transactions and persistence core
+│   │   ├── seed.js             # Seed data factory createSeed(now)
+│   │   └── index.js            # Assembles the 5 modules' data interfaces into store
+│   ├── components/             # Shared UI: icons / format / routing / theme / overlay / post-card / image / shell
+│   └── modules/                # Vertically split by the five members' responsibilities: data + page + styles
+│       ├── feed/               # A: page.js / checkin.js / seen.js / feed.css
+│       ├── auth/               # B: page.js / data.js / rules.js / password.js / auth.css
+│       ├── post/               # C: publish-page.js / detail-page.js / data.js / query.js / publish.css / post.css
+│       ├── social/             # D: page.js / data.js / profile.css
+│       └── discover-admin/     # E: discover-page.js / admin-page.js / data.js / discover-data.js / checkin-data.js / admin-data.js / discover.css / admin.css
+├── scripts/check.mjs           # Static structure and boundary checks shared by local and CI runs
 ├── tests/
-│   ├── *.test.mjs              # Node 纯函数、数据层与底层故障注入单测
-│   └── browser/                # Playwright 真实页面、跨标签页与注册交互测试
+│   ├── *.test.mjs              # Node unit tests for pure functions, data layer and low-level fault injection
+│   └── browser/                # Playwright tests for real pages, cross-tab sessions and registration interactions
 ├── docs/
-│   ├── 架构说明.md             # 分层、目录职责、垂直模块、边界规则与分工对应
-│   ├── 数据契约.md             # 数据模型 + store 接口说明（写代码先看这个）
-│   ├── 设计规范.md             # 令牌 / 布局 / 组件 / 命名规范
-│   ├── 分工与验收对照.md       # 5 人分工、F01–F30 验收表、协作流程、报告要求
-│   ├── 方案.md                 # 完整方案（分工、排期、F01–F30）
-│   ├── contributing.md         # 分支与 PR 规则（对齐软工「拾影」）
-│   ├── page-template.html      # 新页面模板
-│   └── report-shots/           # 各人报告截图目录
+│   ├── 架构说明.md             # Layers, directory responsibilities, vertical modules, boundary rules and ownership
+│   ├── 数据契约.md             # Data model + store interface reference (read this first when coding)
+│   ├── 设计规范.md             # Tokens / layout / components / naming conventions
+│   ├── 分工与验收对照.md       # 5-member division, F01–F30 acceptance matrix, collaboration flow, report requirements
+│   ├── 方案.md                 # Full plan (division, schedule, F01–F30)
+│   ├── contributing.md         # Branch and PR rules (aligned with the SE project "Shiying")
+│   ├── page-template.html      # New page template
+│   └── report-shots/           # Report screenshots per member
 └── .github/
     ├── pull_request_template.md
-    ├── CODEOWNERS              # 按模块目录分配 owner
+    ├── CODEOWNERS              # Assigns owners by module directory
     └── workflows/
-        ├── ci.yml              # lint + check + Node 单测 + Chromium 浏览器测试 + build
-        └── pages.yml           # 构建并部署 GitHub Pages
+        ├── ci.yml              # lint + check + Node unit tests + Chromium browser tests + build
+        └── pages.yml           # Build and deploy to GitHub Pages
 ```
 
 ---
 
-## 6. 协作者快速上手
+## 6. Quick Start for Contributors
 
-1. **先读三份文档**：`docs/数据契约.md` → `docs/架构说明.md` → `docs/设计规范.md`（再对照 `docs/分工与验收对照.md` 找到自己的模块与 F 编号）。
-2. **拉代码、切分支并安装依赖**：
+1. **Read three documents first**: `docs/数据契约.md` → `docs/架构说明.md` → `docs/设计规范.md` (then check `docs/分工与验收对照.md` to find your module and F numbers).
+2. **Clone, switch branch and install dependencies**:
 
    ```bash
    git clone https://github.com/Gaolongqing/campus-life.git
    cd campus-life
-   git checkout -b feat/auth   # 换成你的分支：feat/feed / feat/publish / feat/social / feat/discover-admin
+   git checkout -b feat/auth   # use your branch: feat/feed / feat/publish / feat/social / feat/discover-admin
    npm install
    npm run dev
    ```
 
-3. **只改自己的模块目录**：
-   - B 改 `src/modules/auth/` 与 `login.html / register.html / forgot.html`；
-   - C 改 `src/modules/post/` 与 `publish.html / post.html`；
-   - D 改 `src/modules/social/` 与 `profile.html / user.html`；
-   - E 改 `src/modules/discover-admin/` 与 `discover.html / admin.html`；
-   - A 负责 `src/core/`、`src/components/`、`src/styles/`、`src/modules/feed/`、工程配置与文档。
-4. **页面入口写法**：HTML 只保留一个 `<script type="module" src="/src/modules/你的模块/page.js">`；入口脚本先 `import { store } from '../../core/index.js'`，并从 `src/components/` 按需导入具名函数（例如 `import { mountShell } from '../../components/shell.js'`），在 `init()` 中 `await store.ready()` 后再调用 `mountShell({ active: 'xxx' })`。业务数据只走 `store.*`，界面能力只走具名模块导出，不要直接读写 `localStorage` / `IndexedDB`。
-5. **提交与 PR**：commit 遵循 `feat(scope): 简述`（如 `feat(auth): 登录页记住我`）；推送后在 GitHub 发起 PR 到 `main`，按模板填写「改动内容 / 自测结果 / 接口与配置」；本地先跑 `npm run verify`，CI 通过且无冲突后可自行合并（必需审批 0 人，可按需邀请他人审查，详见 `docs/contributing.md`）；每周日 21:00 合并窗口 + 站会集中联调。
-6. **截图**：放到 `docs/report-shots/<姓名或代号>/`，每张截图提交前逐张检查内容正确、数据与报告文字一致。
+3. **Only change your own module directory**:
+   - B changes `src/modules/auth/` and `login.html / register.html / forgot.html`;
+   - C changes `src/modules/post/` and `publish.html / post.html`;
+   - D changes `src/modules/social/` and `profile.html / user.html`;
+   - E changes `src/modules/discover-admin/` and `discover.html / admin.html`;
+   - A owns `src/core/`, `src/components/`, `src/styles/`, `src/modules/feed/`, engineering config and docs.
+4. **Page entry convention**: keep only one `<script type="module" src="/src/modules/your-module/page.js">` in the HTML; the entry script first does `import { store } from '../../core/index.js'` and imports named functions from `src/components/` as needed (for example `import { mountShell } from '../../components/shell.js'`), then in `init()` calls `mountShell({ active: 'xxx' })` after `await store.ready()`. Business data only goes through `store.*`, and UI capabilities only through named module exports; do not read or write `localStorage` / `IndexedDB` directly.
+5. **Commits and PRs**: follow `feat(scope): short description` (e.g. `feat(auth): remember me on the login page`); push and open a PR to `main` on GitHub, filling in "Changes / Self-test results / Interfaces and config" per the template; run `npm run verify` locally first, and merge yourself once CI passes with no conflicts (0 required approvals; invite reviewers as needed; see `docs/contributing.md`); weekly merge window and stand-up integration every Sunday at 21:00.
+6. **Screenshots**: put them in `docs/report-shots/<name-or-code>/`; check each screenshot before submitting to ensure the content is correct and matches the data and text in the report.
 
 ---
 
-## 7. 文档索引
+## 7. Document Index
 
-| 文档 | 内容 |
+| Document | Contents |
 |---|---|
-| [docs/架构说明.md](docs/架构说明.md) | 总体分层、目录职责、5 个垂直模块、IndexedDB 适配器、边界规则与选型说明 |
-| [docs/contributing.md](docs/contributing.md) | 分支与 Pull Request 规则（对齐软工「拾影」：PR 必需审批 0 人、作者自测通过可自行合并） |
-| [docs/数据契约.md](docs/数据契约.md) | IndexedDB / Web Storage 键、数据模型、全部 `store` 接口签名与返回值、可见性规则、种子数据、安全与编码约定 |
-| [docs/设计规范.md](docs/设计规范.md) | 双主题令牌表、响应式断点、公共组件与用法、命名规范、各模块视觉要点 |
-| [docs/分工与验收对照.md](docs/分工与验收对照.md) | 5 位成员任务清单与报告截图清单、F01–F30 验收对照、排期、协作流程、报告格式要求 |
-| [docs/方案.md](docs/方案.md) | 完整项目方案：选题分析、页面与权限、F01–F30、5 人分工、排期、报告与答辩口径 |
-| [docs/page-template.html](docs/page-template.html) | 新页面模板（已适配 Vite / ES Module 目录） |
+| [docs/架构说明.md](docs/架构说明.md) | Overall layers, directory responsibilities, 5 vertical modules, IndexedDB adapter, boundary rules and technology choices |
+| [docs/contributing.md](docs/contributing.md) | Branch and Pull Request rules (aligned with "Shiying": 0 required approvals, authors merge after self-test passes) |
+| [docs/数据契约.md](docs/数据契约.md) | IndexedDB / Web Storage keys, data model, all `store` interface signatures and return values, visibility rules, seed data, security and coding conventions |
+| [docs/设计规范.md](docs/设计规范.md) | Dual-theme token tables, responsive breakpoints, shared components and usage, naming conventions, visual notes per module |
+| [docs/分工与验收对照.md](docs/分工与验收对照.md) | Task lists and screenshot lists for the 5 members, F01–F30 acceptance matrix, schedule, collaboration flow, report format |
+| [docs/方案.md](docs/方案.md) | Full project plan: topic analysis, pages and permissions, F01–F30, 5-member division, schedule, report and presentation guidelines |
+| [docs/page-template.html](docs/page-template.html) | New page template (already adapted to the Vite / ES Module layout) |
 
 ---
 
-## 8. 小组成员与分工
+## 8. Team Members and Division of Work
 
-| 代号 | 姓名 | 学号 | 模块 | 目录 | 分支 |
+| Code | Name | Student ID | Module | Directory | Branch |
 |---|---|---|---|---|---|
-| A | 高龙青（组长） | 2024150179 | 公共框架 + 首页信息流 | `src/core/`、`src/components/`、`src/styles/`、`src/modules/feed/` | `feat/feed` |
-| B | 何宇迪 | 2024150081 | 用户系统（注册 / 登录 / 找回密码） | `src/modules/auth/` | `feat/auth` |
-| C | 曾子煜 | 2024150078 | 动态发布与详情（核心模块） | `src/modules/post/` | `feat/publish` |
-| D | 邓文锐 | 2024150054 | 个人主页与社交关系 | `src/modules/social/` | `feat/social` |
-| E | 张逸 | 2024150149 | 发现页与管理员后台 | `src/modules/discover-admin/` | `feat/discover-admin` |
+| A | Gao Longqing (team lead) | 2024150179 | Shared framework + home feed | `src/core/`, `src/components/`, `src/styles/`, `src/modules/feed/` | `feat/feed` |
+| B | He Yudi | 2024150081 | User system (register / login / password recovery) | `src/modules/auth/` | `feat/auth` |
+| C | Zeng Ziyu | 2024150078 | Post publishing and details (core module) | `src/modules/post/` | `feat/publish` |
+| D | Deng Wenrui | 2024150054 | Profiles and social relationships | `src/modules/social/` | `feat/social` |
+| E | Zhang Yi | 2024150149 | Discover page and admin console | `src/modules/discover-admin/` | `feat/discover-admin` |
 
-> 仅用于《基于Web的编程》课程大作业演示与学习交流。
+> For demonstration and learning purposes only, as the course project of *Web-Based Programming*.
