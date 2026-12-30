@@ -63,7 +63,7 @@ All seed accounts share the password **`Campus@2027`**:
 
 ## 4. Running Locally
 
-Requires Node.js `^20.19.0 || >=22.12.0` (required by Vite 8; Node.js 22 LTS recommended, the dev environment uses v22.23.2) and npm; check with `node -v` first.
+Requires Node.js `^20.19.0 || >=22.12.0` (required by Vite 8; Node.js 22 LTS or newer recommended, verification runs used v24.22.3) and npm; check with `node -v` first.
 
 ```bash
 npm install          # install Vite / ESLint / fake-indexeddb / Playwright
