@@ -1,11 +1,11 @@
-# 荔园圈 · 代码所有者（CODEOWNERS）
-# 规则：涉及某路径的 PR 会自动请求对应 owner review；涉及公共层必须由组长 @Gaolongqing review。
-# 成员对应：A 高龙青 @Gaolongqing ｜ B 何宇迪 @heshao218 ｜ C 曾子煜 @awu123-create ｜ D 邓文锐 @rainbow-dance ｜ E 张逸 @toolate041
+# Liyuan Circle · Code owners (CODEOWNERS)
+# Rule: a PR touching a path automatically requests a review from the matching owner; changes to the shared layer must be reviewed by the team lead @Gaolongqing.
+# Members: A Gao Longqing @Gaolongqing | B He Yudi @heshao218 | C Zeng Ziyu @awu123-create | D Deng Wenrui @rainbow-dance | E Zhang Yi @toolate041
 
-# 默认所有文件由组长把关
+# By default the team lead reviews everything
 *                               @Gaolongqing
 
-# 工程配置 / 公共层 / 公共组件 / 静态资源 / 文档 / CI（仅 A 维护）
+# Engineering config / shared layer / shared components / static assets / docs / CI (maintained by A only)
 /package.json                   @Gaolongqing
 /package-lock.json              @Gaolongqing
 /vite.config.js                 @Gaolongqing
@@ -19,27 +19,27 @@
 /docs/                          @Gaolongqing
 /.github/                       @Gaolongqing
 
-# A · 首页信息流（高龙青 @Gaolongqing）
+# A · Home feed (Gao Longqing @Gaolongqing)
 /index.html                     @Gaolongqing
 /src/modules/feed/              @Gaolongqing
 
-# B · 用户系统（何宇迪 @heshao218）
+# B · User system (He Yudi @heshao218)
 /login.html                     @heshao218
 /register.html                  @heshao218
 /forgot.html                    @heshao218
 /src/modules/auth/              @heshao218
 
-# C · 动态发布与详情（曾子煜 @awu123-create · 核心模块，公共层技术协办）
+# C · Post publishing and details (Zeng Ziyu @awu123-create · core module, shared-layer technical co-maintainer)
 /publish.html                   @awu123-create
 /post.html                      @awu123-create
 /src/modules/post/              @awu123-create
 
-# D · 个人主页与社交（邓文锐 @rainbow-dance）
+# D · Profile and social (Deng Wenrui @rainbow-dance)
 /profile.html                   @rainbow-dance
 /user.html                      @rainbow-dance
 /src/modules/social/            @rainbow-dance
 
-# E · 发现页与管理员后台（张逸 @toolate041）
+# E · Discover page and admin console (Zhang Yi @toolate041)
 /discover.html                  @toolate041
 /admin.html                     @toolate041
 /src/modules/discover-admin/    @toolate041

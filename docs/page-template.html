@@ -1,24 +1,24 @@
 <!DOCTYPE html>
 <!-- ============================================================
-     荔园圈 · 页面模板（docs/page-template.html，v2 工程化版）
-     用法：复制本文件为 <你的页面>.html 后按注释修改 4 处：
-       1. <title>、meta description
-       2. body 的 data-page
-       3. 引入的模块 CSS（/src/modules/<模块>/xxx.css）
-       4. 引入的模块入口脚本（/src/modules/<模块>/xxx-page.js），并改 mountShell 的 active
-     注意：不要修改 src/styles/*、src/core/*、src/components/*；页面模块禁止直接读写 localStorage / IndexedDB，
-     业务数据通过 import { store } from '../../core/index.js' 访问，界面能力从 components 对应模块按需具名导入。
-     公共层由高龙青（A）统一维护。
+     Liyuan Circle · Page template (docs/page-template.html, v2 engineering edition)
+     Usage: copy this file to <your-page>.html and change 4 things as noted below:
+       1. <title> and the meta description
+       2. the body's data-page
+       3. the module CSS to include (/src/modules/<module>/xxx.css)
+       4. the module entry script (/src/modules/<module>/xxx-page.js), and the active value of mountShell
+     Note: do not modify src/styles/*, src/core/* or src/components/*; page modules must not read or write localStorage / IndexedDB directly.
+     Business data is accessed through import { store } from '../../core/index.js'; UI helpers are imported by name from the matching module in components.
+     The shared layer is maintained by Gao Longqing (A).
      ============================================================ -->
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="荔园圈 · 页面描述">
-  <title>页面标题 · 荔园圈</title>
+  <meta name="description" content="Liyuan Circle · page description">
+  <title>Page title · Liyuan Circle</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
 
-  <!-- 防主题闪烁（FOUC）：必须保留，且放在所有 CSS 之前 -->
+  <!-- Anti-FOUC (theme flash) guard: must be kept and placed before all CSS -->
   <script>
     (function () {
       try {
@@ -29,60 +29,60 @@
     })();
   </script>
 
-  <!-- CSS 引入顺序固定：tokens → base → shell → 模块私有样式 -->
+  <!-- Fixed CSS order: tokens → base → shell → module-private styles -->
   <link rel="stylesheet" href="/src/styles/tokens.css">
   <link rel="stylesheet" href="/src/styles/base.css">
   <link rel="stylesheet" href="/src/styles/shell.css">
-  <!-- 把模块/文件名换成你自己的样式：feed/feed.css、auth/auth.css、post/publish.css、post/post.css、social/profile.css、discover-admin/discover.css、discover-admin/admin.css -->
+  <!-- Replace module/file with your own stylesheet: feed/feed.css, auth/auth.css, post/publish.css, post/post.css, social/profile.css, discover-admin/discover.css, discover-admin/admin.css -->
   <link rel="stylesheet" href="/src/modules/feed/feed.css">
 </head>
-<!-- 把 home 换成你的页面标识：login / register / forgot / publish / post / profile / user / discover / admin -->
+<!-- Replace home with your page key: login / register / forgot / publish / post / profile / user / discover / admin -->
 <body data-page="home">
-  <a class="cl-skip-link" href="#cl-main">跳到主要内容</a>
+  <a class="cl-skip-link" href="#cl-main">Skip to main content</a>
 
-  <!-- 壳层：不要改动 id，内容由 mountShell({ active }) 注入 -->
+  <!-- Shell: do not change the ids; content is injected by mountShell({ active }) -->
   <div class="cl-app">
-    <aside id="cl-sidebar" class="cl-sidebar" aria-label="侧边导航"></aside>
+    <aside id="cl-sidebar" class="cl-sidebar" aria-label="Sidebar navigation"></aside>
 
     <div class="cl-app-body">
       <header id="cl-topbar" class="cl-topbar"></header>
 
       <main id="cl-main" class="cl-main">
-        <!-- ↓↓↓ 在这里写你的页面内容 ↓↓↓ -->
+        <!-- ↓↓↓ Write your page content here ↓↓↓ -->
         <div class="cl-page-head">
           <div>
-            <h1 class="cl-page-title">页面标题</h1>
-            <p class="cl-page-sub">一句简短的说明</p>
+            <h1 class="cl-page-title">Page title</h1>
+            <p class="cl-page-sub">A short one-line description</p>
           </div>
         </div>
 
         <section class="cl-placeholder">
-          <h2>页面内容区域</h2>
-          <p>页面专属 class 请加统一前缀（feed- / auth- / pub- / post- / prof- / disc- / admin-）。</p>
+          <h2>Page content area</h2>
+          <p>Prefix page-specific classes consistently (feed- / auth- / pub- / post- / prof- / disc- / admin-).</p>
         </section>
-        <!-- ↑↑↑ 页面内容结束 ↑↑↑ -->
+        <!-- ↑↑↑ End of page content ↑↑↑ -->
       </main>
     </div>
 
-    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="底部导航"></nav>
+    <nav id="cl-bottomnav" class="cl-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <div id="cl-overlays"></div>
 
-  <!-- 只保留一个 ES Module 入口；入口脚本模板：
+  <!-- Keep exactly one ES Module entry; entry script template:
   import { store } from '../../core/index.js';
   import { mountShell } from '../../components/shell.js';
 
   async function init() {
     await store.ready();
     mountShell({ active: 'home' });
-    // TODO：页面业务逻辑
+    // TODO: page business logic
   }
-  function boot() { init().catch(function (e) { console.error('[page] 初始化失败', e); }); }
+  function boot() { init().catch(function (e) { console.error('[page] initialisation failed', e); }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   -->
-  <!-- 把路径换成你的模块入口：feed/page.js、auth/page.js、post/publish-page.js、post/detail-page.js、social/page.js、discover-admin/discover-page.js、discover-admin/admin-page.js -->
+  <!-- Replace the path with your module entry: feed/page.js, auth/page.js, post/publish-page.js, post/detail-page.js, social/page.js, discover-admin/discover-page.js, discover-admin/admin-page.js -->
   <script type="module" src="/src/modules/feed/page.js"></script>
 </body>
 </html>
